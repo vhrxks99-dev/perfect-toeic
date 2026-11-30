@@ -46,6 +46,7 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
   <label>휴대폰<input id="f_phone" placeholder="01012345678" inputmode="numeric"></label>
   <label>첫 문제 받는 날(평일)<input id="f_start" type="date"></label>
   <label>이용 기간<select id="f_plan"><option value="365">365일 · 39,990원 (정가 79,980)</option><option value="180">180일 · 32,500원 (정가 65,000)</option></select></label>
+  <label>받는 시간(평일)<select id="f_hour"><option value="7">오전 7시</option><option value="8">오전 8시</option><option value="12">오후 12시</option><option value="18">오후 6시</option><option value="21">오후 9시</option><option value="22">오후 10시</option></select></label>
   <label>결제 금액<input id="f_amount" type="number" value="39990"></label>
   <label>결제일<input id="f_paid" type="date"></label>
   <label>결제 방법<select id="f_method"><option>결제선생</option><option>계좌이체</option><option>카드</option></select></label>
@@ -115,7 +116,7 @@ $('#f_save').onclick=async()=>{
  const v={product:$('#f_product').value,name:$('#f_name').value.trim(),phone:$('#f_phone').value.replace(/\D/g,''),start_date:$('#f_start').value,amount:+$('#f_amount').value||0,paid_at:$('#f_paid').value||null,pay_method:$('#f_method').value,memo:$('#f_memo').value.trim()||null};
  if(!v.name||v.phone.length<10||!v.start_date){alert('이름·휴대폰·첫 날을 확인해 주세요.');return}
  if(dow(v.start_date)%6==0){alert('첫 날은 평일로 골라 주세요.');return}
- v.plan_days=+$('#f_plan').value;v.list_price=PLAN[v.plan_days].list;v.end_date=addD(addD(v.start_date,v.plan_days),-1);
+ v.send_hour=+$('#f_hour').value||7;v.plan_days=+$('#f_plan').value;v.list_price=PLAN[v.plan_days].list;v.end_date=addD(addD(v.start_date,v.plan_days),-1);
  const dup=SUBS.find(s=>s.phone==v.phone&&s.product==v.product&&s.status=='active');if(dup&&!confirm(`${dup.name}(${dup.phone}) ${v.product.toUpperCase()}반이 이미 이용 중이에요. 그래도 등록할까요?`))return;
  const r=await sb.from('daily_subs').insert(v).select().single();if(r.error){alert(r.error.message);return}
  const o=$('#f_out');o.classList.add('show');o.innerHTML=`<b>${esc(r.data.name)}</b> 등록됐어요. 개인 링크: <code>${LINK(r.data.token)}</code><div class="msg">${esc(msgFor(r.data))}</div><button class="btn s" style="margin-top:8px" id="cp">안내문 복사</button>`;

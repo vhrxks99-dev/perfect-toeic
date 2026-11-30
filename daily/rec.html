@@ -24,6 +24,7 @@ a{color:inherit}button{font-family:inherit}
 .stat .hot b{color:var(--warn)}.stat .hot svg{vertical-align:-3px;margin-right:2px}
 .sec{margin:14px 16px 0;background:var(--surface);border-radius:var(--r);padding:20px 18px;box-shadow:0 4px 16px rgba(18,36,90,.06)}
 .sec h2{font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px}
+.hrg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.hrg button{border:1.5px solid #d6dff2;background:#fff;border-radius:12px;padding:11px 0;font:700 15px Pretendard,sans-serif;color:var(--ink,#121c2e);cursor:pointer}.hrg button small{display:block;font-weight:500;font-size:11px;color:#8a96ab;margin-top:2px}.hrg button.on{background:#1f5fe0;border-color:#1f5fe0;color:#fff}.hrg button.on small{color:#dce6ff}.hrm{font-size:13px;color:var(--sub,#5a6478);margin-top:10px;min-height:18px}
 .sec h2 small{font-size:12.5px;font-weight:600;color:var(--sub);margin-left:auto}
 .lead{font-size:13.5px;color:var(--sub);margin-top:4px}
 /* 선생님 한마디 */
@@ -133,7 +134,8 @@ a{color:inherit}button{font-family:inherit}
  </div>
 
  <section class="sec coach rv" id="coach" aria-live="polite"></section>
- <section class="sec rv" id="parts"></section>
+ <section class="sec rv" id="hr" style="display:none"><h2>문제 받는 시간<small id="hrnow"></small></h2><p class="hrm" style="margin-top:6px">평일 이 시간에 카톡으로 오늘 문제가 와요. 바꾸면 다음 발송부터 적용돼요.</p><div class="hrg" id="hrg"></div><p class="hrm" id="hrmsg" aria-live="polite"></p></section>
+<section class="sec rv" id="parts"></section>
  <section class="sec rv" id="types"></section>
  <section class="sec rv" id="voca" style="display:none"></section>
  <section class="sec rv" id="weeks"></section>
@@ -297,6 +299,20 @@ function detail(){
  if(k==R.today)h+=`<a class="again" href="${LINK()}">${kd=='full'?'오늘 문제 다시 보기':'오늘 문제 이어서 풀기'}</a>`;
  else h+=`<a class="again${kd=='full'?' sub':''}" href="${LINK(k)}">이날 문제 다시 풀기</a><p class="tip">다시 풀어도 처음 푼 기록은 그대로 남아요.</p>`;
  const dd=$('#dd');dd.innerHTML=h;dd.classList.remove('sw');void dd.offsetWidth;dd.classList.add('sw')}
+// 받는 시간 고르기 (2026-11-30 원장님·창희쌤)
+const HOURS=[[7,'오전 7시','출근 전'],[8,'오전 8시','출근길'],[12,'오후 12시','점심'],[18,'오후 6시','퇴근길'],[21,'오후 9시','저녁'],[22,'오후 10시','자기 전']];
+async function renderHour(){
+ let h=7;try{h=MOCK?8:await rpc('daily_hour',{p_token:TOKEN})}catch(e){return}
+ if(typeof h!=='number')return;
+ const el=$('#hr'),g=$('#hrg');el.style.display='';
+ const paint=()=>{g.innerHTML=HOURS.map(([v,a,b])=>`<button type="button" data-h="${v}" class="${v===h?'on':''}" aria-pressed="${v===h}">${a}<small>${b}</small></button>`).join('');$('#hrnow').textContent=(HOURS.find(x=>x[0]===h)||[0,''])[1]};
+ paint();
+ g.onclick=async(e)=>{const b=e.target.closest('button');if(!b)return;const v=+b.dataset.h;if(v===h)return;
+  $('#hrmsg').textContent='바꾸는 중…';
+  try{const r=MOCK?{ok:true}:await rpc('daily_set_hour',{p_token:TOKEN,p_hour:v});
+   if(r&&r.ok){h=v;paint();$('#hrmsg').textContent='다음 발송부터 '+(HOURS.find(x=>x[0]===v)||[0,''])[1]+'에 와요.'}else $('#hrmsg').textContent='바꾸지 못했어요. 잠시 뒤 다시 눌러 주세요.'}
+  catch(_){$('#hrmsg').textContent='인터넷 연결을 확인해 주세요.'}}
+}
 function wrongs(){
  const ks=Object.keys(R.days).filter(k=>k!=R.today).sort().reverse();const out=[];
  for(const k of ks){const p=R.days[k];let w=0;for(const x of['p5','p6','p7','lc'])if(p[x])w+=p[x].t-p[x].s;if(w>0)out.push([k,w]);if(out.length>=6)break}
@@ -311,7 +327,7 @@ function wrongs(){
   const t=dt(R.today<R.start_date?R.start_date:R.today);ym=new Date(t.getFullYear(),t.getMonth(),1);sel=R.today<R.start_date?R.start_date:R.today;
   $('#pv').onclick=()=>{ym=new Date(ym.getFullYear(),ym.getMonth()-1,1);cal()};$('#nx').onclick=()=>{ym=new Date(ym.getFullYear(),ym.getMonth()+1,1);cal()};
   if(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent))$('#appl').href='https://apps.apple.com/kr/app/id6815950208';
-  $('#go').href=LINK();$('#app').style.display='';cal();detail();wrongs();motion();
+  renderHour();$('#go').href=LINK();$('#app').style.display='';cal();detail();wrongs();motion();
  }catch(e){msg('warn','인터넷 연결을 확인하고 다시 열어 주세요.')}
 })();
 </script></body></html>
