@@ -143,7 +143,8 @@ $('#paybtn').onclick = async () => {
   busy = true;
   const b = $('#paybtn'); b.disabled = true; b.textContent = '결제창 여는 중…';
   try {
-    const nm = nameOf(user);
+    // 다날 userName 은 20자까지(12/1 이메일 로그인 때 메일 주소 통째로 넣어 막힘) → 메일이면 @ 앞만, 그래도 20자로 자름
+    const nm = String(nameOf(user) || '').split('@')[0].slice(0, 20);
     const { data: o, error } = await sb.rpc('web_order_new', { p_product: plan, p_name: nm || null });
     if (error) throw new Error('주문을 만들지 못했어요.');
     if (o.error) {
