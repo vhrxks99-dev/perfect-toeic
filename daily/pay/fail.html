@@ -21,13 +21,15 @@ h1{font-size:24px;font-weight:800;line-height:1.35}
  <h1 id="t">결제가 되지 않았어요</h1>
  <p class="lead" id="l">돈은 빠져나가지 않았어요.</p>
  <div class="why" id="why" hidden></div>
- <a class="btn dk" href="../rc/#buy">다시 결제하기</a>
+ <a class="btn dk" id="again" href="../rc/#buy">다시 결제하기</a>
  <a class="btn ky" href="https://pf.kakao.com/_JCLYG/chat" target="_blank" rel="noopener">카톡으로 물어보기</a>
 </div>
 <p class="note">같은 문제가 계속 나오면 다른 결제수단으로 해 보시거나 카톡으로 알려 주세요.</p>
 </div>
 <script>
 const q=new URLSearchParams(location.search);
+// 12/1 수업료 결제(/pay/)에서 왔으면 그리로 돌려보낸다
+try{if(localStorage.getItem('pt.payfrom')==='tuition')document.getElementById('again').href='/pay/'}catch(e){}
 const code=q.get('code')||'',msg=q.get('m')||q.get('message')||'';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // 자주 나오는 것만 우리 말로

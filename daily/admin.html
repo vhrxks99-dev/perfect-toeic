@@ -78,16 +78,16 @@ const PLAN={365:{price:39990,list:79980},180:{price:32500,list:65000}};
 function refund(s){if(s.status!=='active')return'-';const L=(PLAN[s.plan_days]||PLAN[365]).list,pd=s.plan_days||365;const used=Math.max(0,Math.round((new Date(TODAY)-new Date(s.start_date))/864e5)+1);if(TODAY<s.start_date)return won(s.amount)+' (시작 전)';if(used<=3)return won(s.amount)+' (3일 안)';const v=Math.floor(s.amount-L*used/pd-L*0.2);return won(Math.max(0,v))+` (${used}일)`}
 function msgFor(s){return `${s.name}님, 완벽한토익 데일리 ${s.product=='rc'?'RC':'LC'}반 결제 확인됐어요.\n\n${s.start_date}(평일) 아침 7시부터 매일 카카오 알림톡으로 오늘의 문제가 가요.\n알림톡의 「오늘의 학습 페이지 바로가기」를 누르면 아래 개인 페이지가 열려요. 다른 사람과 공유하지 말아 주세요.\n\n${LINK(s.token)}\n\n이용 기간: ${s.start_date} ~ ${s.end_date}`}
 async function loadBank(){
- const {data,error}=await sb.from('pay_orders').select('order_id,name,phone,amount,plan_days,depositor,created_at').eq('status','wait_bank').order('created_at',{ascending:false});
+ const {data,error}=await sb.from('pay_orders').select('order_id,name,phone,amount,plan_days,depositor,created_at,product,order_name').eq('status','wait_bank').order('created_at',{ascending:false});
  if(error){$('#bk_list').innerHTML=`<tr><td colspan="6" class="muted">${esc(error.message)}</td></tr>`;return}
  $('#bk_n').textContent=data.length?data.length+'건':'';
  $('#bk_list').innerHTML=data.length?data.map(o=>{const t=new Date(new Date(o.created_at).getTime()+9*3600e3).toISOString().slice(5,16).replace('T',' ');
-  return `<tr><td>${t}</td><td><b>${esc(o.depositor)}</b><div class="muted">${esc(o.name)}</div></td><td>${won(o.amount)}</td><td>${o.plan_days}일</td><td class="hide-m">${esc(o.phone)}</td>
+  return `<tr><td>${t}</td><td><b>${esc(o.depositor)}</b><div class="muted">${esc(o.name)}</div></td><td>${won(o.amount)}</td><td>${o.product==='tuition'?'<b>수업료</b><div class="muted">'+esc(String(o.order_name||'').replace('완벽한토익 ',''))+'</div>':o.plan_days+'일'}</td><td class="hide-m">${esc(o.phone)}</td>
   <td style="white-space:nowrap"><button class="btn s" data-ok="${o.order_id}">입금 확인</button> <button class="btn s" style="background:#eee;color:#666" data-no="${o.order_id}">취소</button></td></tr>`}).join(''):'<tr><td colspan="6" class="muted">대기 중인 신청 없음</td></tr>';
  $$('[data-ok]').forEach(b=>b.onclick=async()=>{const o=data.find(x=>x.order_id==b.dataset.ok);if(!confirm(`${o.depositor} ${won(o.amount)} 입금 확인했나요? 누르면 바로 이용이 시작돼요.`))return;
   b.disabled=true;const {data:r,error:e}=await sb.rpc('pay_order_bank_confirm',{p_order_id:o.order_id});
   if(e||(r&&r.error)){alert('처리 못 함: '+(e?e.message:r.error));b.disabled=false;return}
-  alert(`${o.name}님 등록 완료. 다음 평일 아침부터 알림톡이 가요.`);loadBank();load()});
+  alert(o.product==='tuition'?`${o.name}님 수업료 입금 확인 완료. 앱 수납에 넣어 주세요.`:`${o.name}님 등록 완료. 다음 평일 아침부터 알림톡이 가요.`);loadBank();load()});
  $$('[data-no]').forEach(b=>b.onclick=async()=>{const o=data.find(x=>x.order_id==b.dataset.no);if(!confirm(`${o.depositor} 신청을 취소할까요? (입금 안 한 경우)`))return;
   const {error:e}=await sb.rpc('pay_order_bank_cancel',{p_order_id:o.order_id});if(e){alert(e.message);return}loadBank()});
 }

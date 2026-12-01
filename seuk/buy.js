@@ -52,7 +52,7 @@ async function render() {
   $('#b_owned').hidden = true;
   if (!user) return;
   const prov = (user.app_metadata && user.app_metadata.provider) || '';
-  const pv = { kakao: '카카오', google: '구글', apple: '애플' }[prov] || '';
+  const pv = { kakao: '카카오', google: '구글', apple: '애플', email: '이메일' }[prov] || '';
   $('#who').textContent = (pv ? pv + ' · ' : '') + (nameOf(user) || '로그인됨');
   if (await owned()) { $('#b_owned').hidden = false; return; }
   $('#b_pay').hidden = false;
@@ -81,6 +81,16 @@ async function login(provider) {
 }
 $('#lg_kakao').onclick = () => login('kakao');
 $('#lg_google').onclick = () => login('google');
+// 12/1 다날 「테스트 계정이 카카오·구글이면 심사 불가」 → 이메일·비밀번호 로그인(가입은 없음, 서버에서 만든 계정만)
+$('#lg_go').onclick = async () => {
+  const email = $('#lg_email').value.trim(), password = $('#lg_pw').value;
+  if (!email || !password) { alert('이메일과 비밀번호를 넣어 주세요.'); return; }
+  store(K_OPEN, '1');
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) { alert('이메일 또는 비밀번호가 맞지 않아요.'); return; }
+  $('#lg_pw').value = '';
+  render();
+};
 $('#logout').onclick = async () => { await sb.auth.signOut(); render(); };
 $('#f_agree').addEventListener('change', () => $('#w_agree').classList.remove('bad'));
 document.querySelectorAll('.pmb').forEach((b) => b.addEventListener('click', () => {

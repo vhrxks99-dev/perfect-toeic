@@ -84,6 +84,7 @@ details p{color:#bdbdbd;font-size:15.5px;margin-top:8px}
 .buy .bs{font-size:14.5px;color:var(--sub);margin:6px 0 12px}
 .sbtn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:800;font-size:16px;cursor:pointer;margin-top:10px}
 .sbtn.kakao{background:#fee500;color:#191919}.sbtn.google{background:#fff;color:#111}
+.emaillg{margin-top:6px;font-size:13px;opacity:.85}.emaillg summary{cursor:pointer;padding:6px 0}.emaillg input{display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:11px 12px;border-radius:10px;border:1px solid #444;background:#111;color:#fff;font-size:15px}
 .who{display:flex;justify-content:space-between;align-items:center;font-size:15px;margin-bottom:12px}
 .who button{background:none;border:1px solid #333;color:#bdbdbd;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
 .agree{display:flex;gap:10px;align-items:flex-start;background:#181818;border-radius:14px;padding:14px;cursor:pointer;font-size:14px;color:#cfcfcf}
@@ -219,6 +220,11 @@ footer nav a{color:#bdbdbd}
       <button class="sbtn kakao" id="lg_kakao" type="button">카카오로 로그인</button>
       <button class="sbtn google" id="lg_google" type="button">구글로 로그인</button>
       <p class="bs">애플로 가입했다면 아이폰 스윽 앱 안에서 구매해 주세요.</p>
+      <details class="emaillg"><summary>이메일로 로그인</summary>
+        <input id="lg_email" type="email" autocomplete="username" placeholder="이메일">
+        <input id="lg_pw" type="password" autocomplete="current-password" placeholder="비밀번호">
+        <button class="sbtn google" id="lg_go" type="button">이메일로 로그인</button>
+      </details>
     </div>
     <div id="b_pay" hidden>
       <div class="who"><span id="who"></span><button type="button" id="logout">다른 계정</button></div>

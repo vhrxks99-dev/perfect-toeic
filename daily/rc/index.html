@@ -274,6 +274,7 @@ $('#paybtn').onclick=async()=>{
  try{
   const o=await rpc('pay_order_create_daily',{p_plan:plan,p_name:name,p_phone:phone});
   if(o.error){const m={bad_name:'이름을 다시 확인해 주세요.',bad_phone:'휴대폰 번호를 다시 확인해 주세요.',too_many:'주문이 너무 여러 번 만들어졌어요. 10분 뒤 다시 해 주세요.'};throw new Error(m[o.error]||'주문을 만들지 못했어요.')}
+  try{localStorage.setItem('pt.payfrom','daily')}catch(e){}
   await DanalPayments(DANAL_CLIENT_KEY).requestPayment({
    merchantId:DANAL_MID, orderId:o.order_id, orderName:o.order_name, amount:o.amount,
    userId:'d'+phone.slice(-8), userName:name, userPhoneNumber:phone,

@@ -67,6 +67,17 @@ function done(r){
  $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(r.link)}catch(e){const t=document.createElement('textarea');t.value=r.link;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}$('#cp').textContent='복사됐어요'};
 }
 
+// 수업료 결제(12/1) — /pay/ 에서 온 주문
+function doneTuition(r){
+ $('#app').innerHTML=`
+ <div class="card"><div class="ico">${CHECK}</div><h1>결제 완료</h1><p class="lead">${esc(r.name)}님, 수업료 결제가 확인됐어요.</p></div>
+ <div class="card"><div class="row"><span>수업</span><b>${esc(String(r.order_name||'').replace('완벽한토익 ',''))}</b></div><div class="row"><span>결제 금액</span><b>${won(r.amount)}</b></div><div class="row"><span>결제 방법</span><b>신용·체크카드</b></div></div>
+ <div class="card"><h2>다음 순서</h2><ul class="tip">
+  <li>담당 선생님이 결제할 때 적은 번호로 연락드려 첫 수업 날짜를 잡아요.</li>
+  <li>완벽한토익 앱에 가입해 두면 수업 일정·숙제·남은 횟수를 앱에서 볼 수 있어요.</li></ul>
+  <a class="btn ky" style="margin-top:16px" href="https://pf.kakao.com/_JCLYG/chat" target="_blank" rel="noopener">완벽한토익 카톡 채널</a></div>`;
+}
+
 function fail(title,body){
  $('#app').innerHTML=`<div class="card err"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01" stroke="#e5484d" stroke-width="3" stroke-linecap="round"/></svg></div><h1>${title}</h1><p class="lead">${body}</p>
  <div class="btns" style="margin-top:20px"><a class="btn dk" href="../rc/#buy">다시 결제하기</a><a class="btn ky" href="https://pf.kakao.com/_JCLYG/chat" target="_blank" rel="noopener">카톡 문의</a></div></div>`}
@@ -78,6 +89,7 @@ function fail(title,body){
  for(let k=0;k<6;k++){
   try{
    const r=await rpc('pay_order_result',{p_order_id:oid});
+   if(r.status==='paid'&&r.product==='tuition'){doneTuition(r);return}
    if(r.status==='paid'&&r.link){done(r);return}
    if(r.status==='failed'){fail('결제가 승인되지 않았어요',esc(r.fail_msg||'')+'<br>돈이 빠져나갔다면 카톡으로 알려 주세요.');return}
    if(r.error){fail('주문을 찾지 못했어요','판매 페이지에서 다시 시작해 주세요.');return}
