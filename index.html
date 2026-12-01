@@ -2386,12 +2386,14 @@ window.kISO=kISO; window.kBack=kBack; window.kp2=kp2;
   // 2026-10-15 원장님 「단어시험지·단어시험 시작은 가입만 한 학생은 못 하게 — 앱·웹 둘 다」 — 직원·수강 등록 학생만(서버 can_voca_sheet)
   async function vtSheetOk(){
     var ok=false; try{ var r=await sb.rpc('can_voca_sheet'); ok=(!r.error && r.data===true); }catch(e){}
-    if(!ok){ if(confirm('단어시험은 수강 등록 후 이용할 수 있어요.\n수강 신청은 카카오톡 「완벽한토익」 채널로 문의해 주세요.\n\n카카오톡 채널을 열까요?')) window.open('https://pf.kakao.com/_JCLYG/chat','_blank','noopener'); }
+    if(!ok){ if(confirm('단어시험은 수강 등록 후 이용할 수 있어요.
+수강 신청은 카카오톡 「완벽한토익」 채널로 문의해 주세요.
+
+카카오톡 채널을 열까요?')) window.open('https://pf.kakao.com/_JCLYG/chat','_blank','noopener'); }
     return ok;
   }
+  // 2026-12-01 원장님 「시험지 만들기 모든 사람들한테 열어놔 — 코드 상관없이」 → 로그인·수강 확인 없이 누구나 인쇄·PDF
   $('vtPrint').onclick=async function(){
-    if(!vtLoggedIn()){ vtUpdateGate(); return; }
-    if(!(await vtSheetOk())) return;
     if(sheetKind==='all') printAio(); else printSheet();
   };
   // ── All-in-One 시험지 (2026-10-09 원장님) — 앱 lib/allinone.ts 와 같은 모양. 자료 = voca_allinone.json(앱 assets/voca/allinone.json 과 같은 파일)
@@ -2513,7 +2515,7 @@ window.kISO=kISO; window.kBack=kBack; window.kp2=kp2;
       .catch(function(e){ w.document.body.innerHTML='<p style="font-family:sans-serif;padding:20px">시험지를 만들지 못했어요: '+esc(e.message||String(e))+'</p>'; });
   }
 
-  $('vtStart').onclick=async function(){ if(!vtLoggedIn()){ vtUpdateGate(); return; } if(!(await vtSheetOk())) return; start(); };
+  $('vtStart').onclick=async function(){ if(!vtLoggedIn()){ if(window.waOpenLogin) window.waOpenLogin(); else { var o=document.getElementById('waOpen'); if(o) o.click(); } return; } if(!(await vtSheetOk())) return; start(); };
   $('vtAgain').onclick=function(){ build(); idx=0; correct=0; wrong=[]; $('vtTot').textContent=Q.length; render(); pane('vtQuiz'); };
   $('vtRetry2').onclick=function(){ pane('vtSetup'); };
 
@@ -2527,7 +2529,7 @@ window.kISO=kISO; window.kBack=kBack; window.kp2=kp2;
   };
   $('vtReviewBtn').onclick=function(){ var r=$('vtReview'); r.classList.toggle('on'); this.textContent=r.classList.contains('on')?'오답노트 닫기':'틀린 단어 · 정답 보기'; };
   function vtLoggedIn(){ return !!window.WT_LOGGED_IN; }
-  function vtUpdateGate(){ var s=$('vtSetup'); if(!s) return; if(vtLoggedIn()) s.classList.remove('locked'); else s.classList.add('locked'); }
+  function vtUpdateGate(){ var s=$('vtSetup'); if(!s) return; s.classList.remove('locked'); } // 12/1 누구나 DAY 고르고 시험지 받기(시험 시작만 로그인)
   var vtgl=$('vtGateLogin'); if(vtgl) vtgl.onclick=function(){ if(window.waOpenLogin) window.waOpenLogin(); else { var o=document.getElementById('waOpen'); if(o) o.click(); } };
   window.addEventListener('wt-auth', vtUpdateGate);
   window.addEventListener('hashchange', vtUpdateGate);
