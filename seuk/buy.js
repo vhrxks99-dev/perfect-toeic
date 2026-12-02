@@ -7,7 +7,10 @@ const MOBILE_ITEM = '1270000000';
 const TEST = true;
 // 11/26 원장님: 스윽 앱이 스토어에 나오기 전까지 웹 결제를 막아 둔다(웹에서 사도 받을 앱이 없음).
 //   앱 출시하면 OPEN = true. 시험할 때는 주소 끝에 ?open=1
-const OPEN = false || new URLSearchParams(location.search).get('open') === '1';
+const QOPEN = new URLSearchParams(location.search).get('open') === '1';
+const OPEN = true;   // 12/2 앱스토어·플레이스토어 출시 → 열림(원장님 「올려」)
+// 다날 실제 키 전(TEST)에는 카드 결제를 손님에게 숨기고 무통장입금만 받는다. 시험은 ?open=1 이면 카드도 보임.
+const CARD_OK = !TEST || QOPEN;
 // ────────────────────────────────────────────
 const SB_URL = 'https://rdocmjqemozmykgkfvkp.supabase.co';
 const SB_KEY = 'sb_publishable_UCqT5rdfWMhd3o-Yx5n4JQ_COQ6IB4e';
@@ -15,7 +18,7 @@ const RET = SB_URL + '/functions/v1/seuk-danal-return';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true } });
 const $ = (s) => document.querySelector(s);
 const K_OPEN = 'seuk.buy.open';
-let user = null, busy = false, pm = 'card';
+let user = null, busy = false, pm = CARD_OK ? 'card' : 'bank';
 const PLANS = {
   lv1: { name: '스윽 기초', price: 20300 },
   lv2: { name: '스윽 실전', price: 34300 },
@@ -29,7 +32,13 @@ function showPlan() {
   $('#paybtn').textContent = won(PLANS[plan].price) + (pm === 'bank' ? ' 무통장입금 신청' : ' 결제하기');
 }
 
-if (TEST) $('#testband').hidden = false;
+if (TEST && CARD_OK) $('#testband').hidden = false;
+if (!CARD_OK) {
+  const cb = document.querySelector('.pmb[data-pm="card"]'); if (cb) cb.remove();
+  const bb = document.querySelector('.pmb[data-pm="bank"]'); if (bb) bb.classList.add('on');
+  const wb = document.querySelector('#w_bname'); if (wb) wb.hidden = false;
+  const pn = document.querySelector('#pm_note'); if (pn) pn.textContent = '신청하면 입금할 계좌와 입금자명이 나와요. 입금이 확인되면 이 계정에 이용권이 열려요(평일 낮에는 보통 몇 시간 안에 확인). 카드 결제는 곧 열려요.';
+}
 
 function store(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* 없음 */ } }
 function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
