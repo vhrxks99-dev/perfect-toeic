@@ -2388,10 +2388,7 @@ window.kISO=kISO; window.kBack=kBack; window.kp2=kp2;
   // 2026-10-15 원장님 「단어시험지·단어시험 시작은 가입만 한 학생은 못 하게 — 앱·웹 둘 다」 — 직원·수강 등록 학생만(서버 can_voca_sheet)
   async function vtSheetOk(){
     var ok=false; try{ var r=await sb.rpc('can_voca_sheet'); ok=(!r.error && r.data===true); }catch(e){}
-    if(!ok){ if(confirm('단어시험은 수강 등록 후 이용할 수 있어요.
-수강 신청은 카카오톡 「완벽한토익」 채널로 문의해 주세요.
-
-카카오톡 채널을 열까요?')) window.open('https://pf.kakao.com/_JCLYG/chat','_blank','noopener'); }
+    if(!ok){ if(confirm('단어시험은 수강 등록 후 이용할 수 있어요.\n수강 신청은 카카오톡 「완벽한토익」 채널로 문의해 주세요.\n\n카카오톡 채널을 열까요?')) window.open('https://pf.kakao.com/_JCLYG/chat','_blank','noopener'); }
     return ok;
   }
   // 2026-12-01 원장님 「시험지 만들기 모든 사람들한테 열어놔 — 코드 상관없이」 → 로그인·수강 확인 없이 누구나 인쇄·PDF
