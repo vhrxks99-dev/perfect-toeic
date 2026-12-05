@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>수업 설문 · 완벽한토익</title>
+<link rel="icon" href="/favicon-32.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* 2026-12-05 원장님 — 6회차 수업 설문 웹 링크 (?k=토큰, 로그인 없이). 앱 설문과 같은 질문·같은 서버(feedback_by_token / feedback_submit_token) */
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fd;font-family:Pretendard,'Noto Sans KR',sans-serif;color:#111;-webkit-font-smoothing:antialiased}
+.top{background:#1f5fe0;padding:18px 20px 22px;color:#fff}
+.top img{height:34px;display:block}
+.top h1{font-size:21px;line-height:1.4;margin:14px 0 6px;font-weight:800;word-break:keep-all}
+.top p{margin:0;font-size:14px;line-height:1.6;opacity:.9;word-break:keep-all}
+.wrap{max-width:520px;margin:0 auto;padding:18px 18px 40px}
+.gift{background:#fff;border-radius:14px;padding:12px 14px;font-size:14px;font-weight:700;color:#1f5fe0;margin-bottom:16px;box-shadow:0 2px 10px #1f5fe014;word-break:keep-all}
+.bar{height:6px;background:#dfe6f3;border-radius:6px;margin:6px 0 18px}
+.bar i{display:block;height:6px;background:#1f5fe0;border-radius:6px;transition:width .2s}
+.count{font-size:13px;color:#777;font-weight:700}
+.q{font-size:20px;font-weight:800;line-height:1.45;margin:0;word-break:keep-all}
+.qs{font-size:13px;color:#777;margin-top:6px}
+.opts{margin-top:18px;display:flex;flex-direction:column;gap:9px}
+.stars{margin-top:18px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.nps{margin-top:18px;display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+button.o{font:inherit;background:#fff;border:2px solid #d6e0f5;border-radius:12px;padding:13px 14px;font-size:15px;font-weight:700;color:#111;text-align:left;cursor:pointer}
+.stars button.o,.nps button.o{text-align:center;padding:14px 0;font-size:18px;font-weight:800;color:#555}
+button.o.on{border-color:#1f5fe0;background:#eaf0ff;color:#1f5fe0}
+textarea{width:100%;min-height:110px;border:1.5px solid #d6e0f5;border-radius:12px;padding:12px;font:inherit;font-size:15px;resize:vertical;margin-top:18px}
+.nav{display:flex;gap:10px;margin-top:22px}
+.nav button{font:inherit;border:0;border-radius:12px;padding:15px;font-size:16px;font-weight:800;cursor:pointer}
+.prev{background:#fff;border:1.5px solid #dfe6f3 !important;color:#111;padding:15px 22px !important}
+.next{flex:1;background:#1f5fe0;color:#fff}
+.next:disabled{opacity:.4}
+.small{font-size:12px;color:#999;margin-top:8px}
+.notice{font-size:12px;color:#999;text-align:center;margin-top:16px;line-height:1.6;word-break:keep-all}
+.card{background:#fff;border-radius:16px;padding:22px 18px;text-align:center;box-shadow:0 2px 10px #1f5fe014}
+.card h2{margin:0 0 8px;font-size:20px}
+.card p{margin:0;color:#555;line-height:1.6;font-size:15px;word-break:keep-all}
+.err{color:#c0392b;font-size:14px;margin-top:10px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="top">
+  <img src="/daily/logo_w.png" alt="완벽한토익">
+  <h1 id="title">수업 설문, 꼭 부탁드려요</h1>
+  <p id="ask">앞으로 수업의 질을 더 좋게 만들기 위한 설문이에요. 1분이면 끝나니 꼭 참여 부탁드려요.</p>
+</div>
+<div class="wrap">
+  <div id="app"><div class="card"><p>불러오는 중…</p></div></div>
+  <div class="notice">담당 선생님은 누가 썼는지 절대 알 수 없어요. 그래프로만 익명으로 나타나요.</div>
+</div>
+<script>
+const SB='https://guaqfsuwrvqjffmbiwpw.supabase.co', KEY='sb_publishable_0bsxx0fJt86WQFuuZeoH-g_9pxVxh-C';
+const TOKEN=new URLSearchParams(location.search).get('k')||'';
+const REWARD='참여하신 분 중 추첨을 통해 스타벅스 기프티콘을 드려요.';
+async function rpc(fn,body){
+  const r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const t=await r.text(); if(!r.ok){let m=t;try{m=JSON.parse(t).message||t}catch(e){} throw new Error(m)} return t?JSON.parse(t):null;
+}
+const HW={few:'적어요',ok:'적당해요',many:'많아요'};
+const SC={yes:'네',little:'조금',no:'아니요',notyet:'아직 시험 안 봤어요'};
+const CO={yes:'네, 이어서 들을게요',thinking:'고민 중이에요',stop:'이번까지만 할 것 같아요'};
+const RS={cost:'수업료가 부담돼요',time:'시간·일정이 안 맞아요',noprogress:'점수가 오르는지 모르겠어요',goal:'목표 점수를 이뤘어요',self:'혼자 해 볼 생각이에요',teacher:'선생님과 잘 안 맞아요',etc:'기타'};
+const $=s=>document.querySelector(s), app=$('#app');
+let S=null, A={overall:null,explain:null,weak:null,homework:null,score:null,cont:null,reasons:[],recommend:null,comment:'',wantChange:false}, I=0, busy=false;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function steps(){return S.kind==='exit'?['reasons','comment']:['overall','explain','weak','homework','score','cont',...(A.cont&&A.cont!=='yes'?['reasons']:[]),'recommend','comment']}
+function ok(st){return st==='comment'||(st==='reasons'?A.reasons.length>0:A[st]!=null)}
+function msg(h,p){app.innerHTML=`<div class="card"><h2>${h}</h2><p>${p}</p></div>`}
+function render(){
+  const ss=steps(); I=Math.min(I,ss.length-1); const st=ss[I], last=I===ss.length-1, n=S.lesson_no||6;
+  let q='',sub='',body='';
+  const stars=k=>`<div class="stars">${[1,2,3,4,5].map(v=>`<button class="o ${A[k]===v?'on':''}" data-k="${k}" data-v="${v}">${v}</button>`).join('')}</div>`;
+  const ch=(k,map)=>`<div class="opts">${Object.keys(map).map(v=>`<button class="o ${A[k]===v?'on':''}" data-k="${k}" data-s="${v}">${map[v]}</button>`).join('')}</div>`;
+  if(st==='overall'){q=`${n}회 수업, 전체적으로 얼마나 만족하세요?`;sub='1 아쉬워요 · 5 아주 좋아요';body=stars('overall')}
+  if(st==='explain'){q='선생님 설명이 이해하기 쉬웠나요?';sub='1 어려웠어요 · 5 쉬웠어요';body=stars('explain')}
+  if(st==='weak'){q='내 약점을 정확히 짚어 주나요?';sub='1 아니요 · 5 정확해요';body=stars('weak')}
+  if(st==='homework'){q='숙제 양은 어땠어요?';body=ch('homework',HW)}
+  if(st==='score'){q='점수가 오르고 있다고 느끼나요?';body=ch('score',SC)}
+  if(st==='cont'){q='다음 8회도 이어서 들을 생각이 있나요?';sub='솔직하게 골라 주세요.';body=ch('cont',CO)}
+  if(st==='reasons'){q=S.kind==='exit'?'그만두시는 이유를 모두 골라 주세요':'고민되는 이유를 모두 골라 주세요';
+    body=`<div class="opts">${Object.keys(RS).map(v=>`<button class="o ${A.reasons.includes(v)?'on':''}" data-r="${v}">${A.reasons.includes(v)?'✓ ':''}${RS[v]}</button>`).join('')}</div>`}
+  if(st==='recommend'){q='친구에게 완벽한토익을 추천하고 싶나요?';sub='0 전혀 · 10 꼭 추천해요';
+    body=`<div class="nps">${Array.from({length:11},(_,v)=>`<button class="o ${A.recommend===v?'on':''}" data-k="recommend" data-v="${v}">${v}</button>`).join('')}</div>`}
+  if(st==='comment'){q=S.kind==='exit'?'하고 싶은 말이 있으면 남겨 주세요':'좋았던 점이나 바라는 점이 있으면 한 줄 남겨 주세요';sub='안 써도 괜찮아요.';
+    body=`<textarea id="cm" maxlength="500" placeholder="예) 오답 정리해 주시는 게 좋아요">${esc(A.comment)}</textarea>
+      <div class="opts"><button class="o ${A.wantChange?'on':''}" data-w="1">${A.wantChange?'✓ ':''}담당 선생님 변경 상담을 원해요</button></div>
+      <div class="small">이 칸은 담당 선생님께는 보이지 않아요.</div>`}
+  app.innerHTML=`<div class="gift">☕ ${REWARD}</div>
+    <div class="count">${I+1} / ${ss.length}</div><div class="bar"><i style="width:${(I+1)/ss.length*100}%"></i></div>
+    <p class="q">${q}</p>${sub?`<div class="qs">${sub}</div>`:''}${body}
+    <div class="nav">${I>0?'<button class="prev" id="pv">이전</button>':''}<button class="next" id="nx" ${ok(st)&&!busy?'':'disabled'}>${last?(busy?'보내는 중…':'보내기'):'다음'}</button></div>
+    <div class="err" id="er"></div>`;
+  app.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;A[k]=b.dataset.v!=null?+b.dataset.v:b.dataset.s;if(k==='cont'&&A.cont==='yes')A.reasons=[];render()});
+  app.querySelectorAll('button[data-r]').forEach(b=>b.onclick=()=>{const r=b.dataset.r;A.reasons=A.reasons.includes(r)?A.reasons.filter(x=>x!==r):[...A.reasons,r];render()});
+  const w=app.querySelector('button[data-w]'); if(w) w.onclick=()=>{A.wantChange=!A.wantChange;keepCm();render()};
+  const cm=$('#cm'); if(cm) cm.oninput=()=>{A.comment=cm.value};
+  const pv=$('#pv'); if(pv) pv.onclick=()=>{keepCm();I--;render()};
+  $('#nx').onclick=()=>{keepCm(); if(!ok(st))return; if(last) send(); else {I++;render();window.scrollTo(0,0)}};
+}
+function keepCm(){const cm=$('#cm'); if(cm) A.comment=cm.value}
+async function send(){
+  if(busy)return; busy=true; render();
+  try{
+    await rpc('feedback_submit_token',{p_token:TOKEN,p_overall:A.overall,p_explain:A.explain,p_weak:A.weak,p_homework:A.homework,p_score:A.score,
+      p_continue:A.cont,p_reasons:(S.kind!=='exit'&&A.cont==='yes')?[]:A.reasons,p_recommend:A.recommend,p_comment:A.comment,p_want_change:A.wantChange});
+    msg('고마워요! 설문을 받았어요 🙌', REWARD+' 답해 주신 내용은 앞으로 수업을 더 좋게 만드는 데 쓸게요.');
+  }catch(e){busy=false;render();$('#er').textContent='보내지 못했어요: '+e.message}
+}
+(async()=>{
+  if(TOKEN.length!==64){msg('링크가 올바르지 않아요','받으신 링크를 다시 눌러 주세요. 계속 안 되면 카톡 채널 「완벽한토익」으로 알려 주세요.');return}
+  try{
+    const r=await rpc('feedback_by_token',{p_token:TOKEN}); S=(r||[])[0];
+    if(!S){msg('링크가 올바르지 않아요','받으신 링크를 다시 눌러 주세요. 계속 안 되면 카톡 채널 「완벽한토익」으로 알려 주세요.');return}
+    if(S.kind==='exit'){$('#title').textContent='그동안 수업 들어 주셔서 고마워요';$('#ask').textContent='그만두시는 이유를 알려 주시면 앞으로 수업을 더 좋게 만드는 데 쓸게요. 30초면 끝나니 꼭 부탁드려요.'}
+    else $('#title').textContent=`${S.lesson_no||6}회 수업 설문, 꼭 부탁드려요`;
+    if(S.done){msg('이미 답해 주셨어요','고마워요! '+REWARD);return}
+    render();
+  }catch(e){msg('잠시 뒤 다시 열어 주세요','설문을 불러오지 못했어요. ('+esc(e.message)+')')}
+})();
+</script>
+</body>
+</html>
