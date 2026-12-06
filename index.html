@@ -12143,7 +12143,7 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     var rows=[];
     try{
       var r=await sb.from('schedule_change_requests')
-                    .select('id,req_kind,student_name,teacher_name,requested_by_name,reason,note,old_starts_at,new_starts_at,new_ends_at,created_at')
+                    .select('id,schedule_id,new_room_id,req_kind,student_name,teacher_name,requested_by_name,reason,note,old_starts_at,new_starts_at,new_ends_at,created_at')
                     .eq('status','pending')
                     .order('created_at',{ascending:true});
       if(r.error){ box.innerHTML=''; return; }
@@ -12151,6 +12151,31 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     }catch(e){ box.innerHTML=''; return; }
     if(!rows.length){ box.innerHTML=''; return; }
     var canDecide=isOps();
+    // 2026-12-06 원장님 — 강의장도 같이 보여 주고, 새 시간·새 강의장에 이미 수업이 있으면 경고
+    //   (혜인쌤 30분 미루기가 강의장 C 로 가는 요청이었는데 시간만 보여 A 의 16시 인태 수업과 겹치는 줄 알았다)
+    var roomInfo={};
+    try{
+      var tq=rows.filter(function(q){ return (q.req_kind||'time')==='time' && q.new_starts_at && q.new_ends_at; });
+      if(tq.length){
+        var rr=await sb.from('rooms').select('id,name');
+        var oo=await sb.from('schedules').select('id,room_id').in('id', tq.map(function(q){return q.schedule_id;}));
+        var rn={}; (rr.data||[]).forEach(function(x){ rn[String(x.id)]=x.name; });
+        var orm={}; (oo.data||[]).forEach(function(x){ orm[String(x.id)]=x.room_id==null?null:String(x.room_id); });
+        var pend={}; rows.forEach(function(q){ pend[String(q.schedule_id)]=1; });
+        var nm=function(id){ return id ? (rn[id]||'강의장') : '강의장 없음'; };
+        for(var i=0;i<tq.length;i++){
+          var q0=tq[i], from=orm[String(q0.schedule_id)]||null, to=q0.new_room_id==null?null:String(q0.new_room_id);
+          var info={moved:from!==to, room:(from!==to? nm(from)+' → '+nm(to) : nm(to)), clash:[]};
+          if(to){
+            var cc=await sb.from('schedules').select('id,student_name,teacher_name,starts_at,ends_at,status')
+              .eq('room_id',to).lt('starts_at',q0.new_ends_at).gt('ends_at',q0.new_starts_at);
+            info.clash=(cc.data||[]).filter(function(x){ return !pend[String(x.id)] && x.status!=='canceled' && x.status!=='noshow'; })
+              .map(function(x){ return fmtDT(x.starts_at)+' '+(x.teacher_name||'')+'쌤 · '+(x.student_name||'학생'); });
+          }
+          roomInfo[q0.id]=info;
+        }
+      }
+    }catch(e){}
     var lis=rows.map(function(q){
       var btns = canDecide
         ? '<button class="wa-al-approve" data-chgok="'+esc(String(q.id))+'">승인</button>'
@@ -12164,6 +12189,12 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
       var when = k==='cancel' ? esc(fmtDT(q.old_starts_at))+' 수업을 휴강 <span style="color:var(--muted)">(횟수 차감 없음)</span>'
                : k==='delete' ? esc(fmtDT(q.old_starts_at))+' 수업을 <b style="color:#c0342b">삭제</b> <span style="color:var(--muted)">(수업이 사라지고 횟수 1회 돌아감)</span>'
                :                esc(fmtDT(q.old_starts_at))+' → '+esc(fmtDT(q.new_starts_at));
+      var ri=roomInfo[q.id];
+      if(ri){
+        when += ' <span style="'+(ri.moved?'color:#1f5fe0;font-weight:800':'color:var(--muted)')+'">· '+esc(ri.room)+'</span>'
+              + (ri.clash.length ? ' <span style="color:#d93025;font-weight:800">⚠ 그 시간 그 강의장에 수업 있음: '+esc(ri.clash.join(', '))+'</span>'
+                                 : ' <span style="color:#1e8e3e;font-weight:800">✓ 그 강의장 비어 있음</span>');
+      }
       return '<li>'+what
         + '<b>'+esc(q.student_name||'학생 미지정')+'</b> — ' + when
         + (isTime||q.reason ? ' <span style="color:#c0342b;font-weight:800">'+esc(chgReasonLabel(q.reason))+'</span>' : '')
