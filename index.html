@@ -15075,6 +15075,8 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     /** 카드사가 실제로 떼는 % · 1.5% 중 나머지(잉여금) % */
     const CARD_REAL = 0.4;
     const CARD_SURPLUS = 1.1;
+    /** 온라인·다른 사업을 5:5 에 넣기 시작한 달 — 그 전 달(이미 정산 끝난 10·11월)은 그대로 둔다 */
+    const SIDE_FROM = '2026-12';
     const ACADEMY_KINDS = ['book', 'study', 'rental', 'mock'];
     const n = (v) => Number(v) || 0;
     const R = (x) => Math.round(x);
@@ -15092,8 +15094,11 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
         const d = day(s);
         return d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : '';
     }
+    const sideItem = (x) => ({ date: md(x.date), label: x.label, who: x.who, what: x.what, amount: n(x.amount), personal: !!x.personal });
+    const sideSort = (a, b) => day(a.date).localeCompare(day(b.date));
     function computeSettle(inp, deps) {
         const { rows } = inp;
+        const sideAll = inp.month >= SIDE_FROM ? (inp.side || []).slice().sort(sideSort) : [];
         const feeRate = (r) => (r.card_fee_rate != null ? n(r.card_fee_rate) : deps.cardFeeRate(r.method));
         // 선생님 → 통장. 지도에 없으면 그 선생님 줄이 더 많이 들어간 통장
         const tName = new Map();
@@ -15329,9 +15334,16 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
             // 보정 — 실제 돈이 다른 통장으로 오갔을 때 (수납·선생님 정산은 그대로)
             const adjItems = inp.adj.slice().sort((a, b) => day(a.ymd).localeCompare(day(b.ymd)) || a.id - b.id);
             const adj = { items: adjItems, total: adjItems.reduce((t, a) => t + n(A.key === 'wanto' ? a.wanto : a.ajlabs), 0) };
-            const left = ot.total + lesson.total + book.total - exp.total - refund.total - adv.total - card.f4 + adj.total;
+            // 온라인·다른 사업 — 이 통장으로 들어온(나간) 돈
+            const sideRows = sideAll.filter((x) => x.acct === A.key);
+            const side = {
+                items: sideRows.map(sideItem),
+                total: sideRows.reduce((t, x) => t + n(x.amount), 0),
+                personal: sideRows.filter((x) => x.personal).reduce((t, x) => t + n(x.amount), 0),
+            };
+            const left = ot.total + lesson.total + book.total + side.total - exp.total - refund.total - adv.total - card.f4 + adj.total;
             const academy = left - vat.total - card.f11 - wh.total - pay.total;
-            return { key: A.key, name: A.name, bank: A.bank, teachers, ot, lesson, book, exp, refund, adv, vat, card, wh, pay, adj, commonExp, left, academy };
+            return { key: A.key, name: A.name, bank: A.bank, teachers, ot, lesson, book, exp, refund, adv, vat, card, wh, pay, adj, side, commonExp, left, academy };
         });
         const academySum = accts.reduce((t, a) => t + a.academy, 0);
         const half = R(academySum / 2);
@@ -15344,6 +15356,10 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
             simple: isSimple(inp.month),
             toCh: half - (aj ? aj.academy : 0),
             moim: accts.reduce((t, a) => t + a.card.f11, 0),
+            jointSide: (() => {
+                const J = sideAll.filter((x) => x.acct !== 'wanto' && x.acct !== 'ajlabs');
+                return { items: J.map(sideItem), total: J.reduce((t, x) => t + n(x.amount), 0) };
+            })(),
         };
     }
     // ── PDF·프린트용 HTML (settle_v2.png 모양, A4) ─────────────────────────────
@@ -15368,6 +15384,11 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     function monthTitle(month) {
         return `${month.slice(0, 4)}년 ${Number(month.slice(5, 7))}월`;
     }
+    /** 온라인·다른 사업 표 — 수입 +, 지출 − (빨강) */
+    function sideTable(title, items, total, cls) {
+        return table(title, ['날짜', '사업', '내용', '금액'], items.map((x) => [x.date, esc(x.label), esc([x.who, x.what].filter(Boolean).join(' · ')) + (x.personal ? ' <span class="s">(개인 통장)</span>' : ''),
+            x.amount < 0 ? `<b class="red">${w(x.amount)}</b>` : w(x.amount)]), ['', `${items.length}건`, '', `${total < 0 ? '' : '+'}${w(total)}`], cls);
+    }
     /** 통장 하나 — 1~10 전부 펼친 것 */
     /** noAdjTable — 웹 화면은 보정을 노란 상자(고치기·지우기)로 따로 그려서 표를 뺀다 */
     function acctHtml(a, month, asOf, noAdjTable = false) {
@@ -15375,6 +15396,8 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
         out.push(table('1. OT 비용' + (a.key === 'wanto' ? ' (모든 선생님)' : ''), ['날짜', '학생', '선생님', '금액'], a.ot.items.map((x) => [x.date, esc(x.student), esc(x.teacher), w(x.amount)]), ['', `${a.ot.items.length}건`, '', w(a.ot.total)]));
         out.push(table(`2. 수업료 (${a.teachers.map(esc).join('·')})`, ['날짜', '학생', '선생님', '결제', '금액'], a.lesson.items.map((x) => [x.date, esc(x.student) + (x.unusedNote ? ` <span class="s">(${esc(x.unusedNote)})</span>` : ''), esc(x.teacher), esc(x.method), w(x.amount)]), ['', `${a.lesson.items.length}건`, '', '', w(a.lesson.total)]));
         out.push(table(`3. ${a.book.title}`, ['날짜', '학생', '내용', '결제', '금액'], a.book.items.map((x) => [x.date, esc(x.student), esc(x.what), esc(x.method), w(x.amount)]), ['', `${a.book.items.length}건`, '', '', w(a.book.total)]));
+        if (month >= SIDE_FROM)
+            out.push(sideTable('3-1. 온라인·다른 사업 (스윽 · 데일리 RC · 자소서 · 퍼펙트웹 — 5:5)', a.side.items, a.side.total, 'side'));
         out.push(table('4. 지출', ['날짜', '어디', '분류', '메모', '금액'], a.exp.items.map((x) => [x.date, esc(x.vendor), esc(x.category), esc(x.memo), w(x.amount)]), ['', `${a.exp.items.length}건`, '', '', w(a.exp.total)], 'out'));
         out.push(table('5. 환불 내역', ['날짜', '학생', '결제한 금액', '학생에게 환불', '선생님 몫', '학원 몫', '참고'], a.refund.items.map((x) => [x.date, esc(x.student), w(x.paid), `<b class="red">${w(x.refund)}</b>`, `${w(x.teacher)}${x.used ? `<br><span class="s">${esc(x.used)}</span>` : ''}`, w(x.academy), `<span class="s">${esc(x.memo)}</span>`]), ['', `${a.refund.items.length}건`, '', `<b class="red">${w(a.refund.total)}</b>`, '', '', ''], 'out'));
         out.push(table('6. 미리 정산', ['날짜', '받은 사람', '메모', '금액'], a.adv.items.map((x) => [x.date, esc(x.name), `<span class="s">${esc(x.memo)}</span>`, w(x.amount)]), ['', '', '', w(a.adv.total)], 'out'));
@@ -15394,6 +15417,8 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
         sumrows += sr('OT 비용', `+${w(a.ot.total)}`);
         sumrows += sr('수업료', `+${w(a.lesson.total)}`);
         sumrows += sr(a.book.title, `+${w(a.book.total)}`);
+        if (month >= SIDE_FROM)
+            sumrows += sr('온라인·다른 사업', `${a.side.total < 0 ? '' : '+'}${w(a.side.total)}`, a.side.total < 0 ? 'red' : '');
         sumrows += sr('지출', `−${w(a.exp.total)}`, 'red');
         sumrows += sr('환불', `−${w(a.refund.total)}`, 'red');
         sumrows += sr('미리 정산', `−${w(a.adv.total)}`, 'red');
@@ -15412,7 +15437,9 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     }
     /** 통장에 남아 있어야 할 돈 — 부가세·원천세·잉여금을 아직 안 옮겼을 때 / 옮긴 뒤 */
     function bankExpect(a) {
-        return { before: a.left, after: a.left - a.vat.total - a.wh.total - a.card.f11 };
+        // 개인 통장으로 받은 온라인·다른 사업 돈은 이 사업자 통장에 없다
+        const p = a.side ? a.side.personal : 0;
+        return { before: a.left - p, after: a.left - p - a.vat.total - a.wh.total - a.card.f11 };
     }
     /** 새 방식 요약 — 학원 몫 · 창희쌤께 보낼 돈 · 모임통장 · 통장 맞춰보기 숫자 */
     function simpleSplitHtml(r) {
@@ -15441,7 +15468,19 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
             + `<div class="pl fin"><span>보낼 돈</span><b>${send}</b></div></div>${ajNote}`
             + `<div class="pcs two" style="margin-top:8px">${r.accts.map(col).join('')}</div>`
             + `<div class="pc" style="margin-top:8px"><div class="pl k"><span>카카오뱅크 모임통장으로 보낼 카드 잉여금</span><b>${w(r.moim)}</b></div><div class="pl"><span>${moim}</span><b></b></div></div>`
-            + `<div class="pc" style="margin-top:8px"><div class="pl k"><span>통장 맞춰보기 — 실제 잔액이 둘 중 하나와 같으면 맞아요</span><b></b></div>${bank}</div></div>`;
+            + `<div class="pc" style="margin-top:8px"><div class="pl k"><span>통장 맞춰보기 — 실제 잔액이 둘 중 하나와 같으면 맞아요</span><b></b></div>${bank}</div>`
+            + jointSideHtml(r) + `</div>`;
+    }
+    /** 공동 통장으로 들어온 온라인·다른 사업 돈 — 나누지 않고 보여만 준다 */
+    function jointSideHtml(r) {
+        if (r.month < SIDE_FROM)
+            return '';
+        const J = r.jointSide;
+        const sideSum = r.accts.map((a) => `${esc(a.name)} 통장 ${a.side.total < 0 ? '' : '+'}${w(a.side.total)}`).join(' · ');
+        return `<div class="pc" style="margin-top:8px"><div class="pl k"><span>온라인·다른 사업 — 학원 몫에 들어감 (5:5)</span><b>${sideSum}</b></div>`
+            + `<div class="pl"><span>공동 통장(카카오뱅크 모임통장 등)으로 들어온 돈 — 이미 같이 가진 돈이라 나누지 않음</span><b>${J.total < 0 ? '' : '+'}${w(J.total)}</b></div>`
+            + J.items.map((x) => `<div class="pl"><span>　${x.date} ${esc(x.label)} · ${esc([x.who, x.what].filter(Boolean).join(' · '))}</span><b>${w(x.amount)}</b></div>`).join('')
+            + `</div>`;
     }
     /** 학원 몫 5:5 */
     function splitHtml(r) {
@@ -15477,6 +15516,7 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     .stp .blk.card{border:1.5px solid #7A5BD0}.stp .blk.card h2{color:#5B3FB0}
     .stp .blk.wh{border:1.5px solid #0E9F8E}.stp .blk.wh h2{color:#0B7A6D}
     .stp .blk.pay{border:1.5px solid #1d1b19}
+    .stp .blk.side{border:1.5px solid #8974FB}.stp .blk.side h2{color:#5B3FB0}
     .stp .blk.adj{border:1.5px dashed #E0A33A;background:#FFFBEF}.stp .blk.adj h2{color:#B07510}
     .stp .pcs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.stp .pcs.two{grid-template-columns:1fr 1fr}
     .stp .pc{background:#FAF8F5;border-radius:6px;padding:6px 8px}.stp .pc h3{margin:0 0 4px;font-size:12px}
@@ -15501,7 +15541,7 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     function settleDocHtml(r, asOf) {
         return `<!doctype html><html><head><meta charset="utf-8"><title>${monthTitle(r.month)} 월말정산</title><style>${SETTLE_CSS}</style></head><body style="margin:0">${settleBodyHtml(r, asOf)}</body></html>`;
     }
-    return { SETTLE_FROM:SETTLE_FROM, SIMPLE_FROM:SIMPLE_FROM, isSimple:isSimple, bankExpect:bankExpect, computeSettle:computeSettle, acctHtml:acctHtml, splitHtml:splitHtml, settleBodyHtml:settleBodyHtml, monthTitle:monthTitle, SETTLE_CSS:SETTLE_CSS, w:w, md:md };
+    return { SETTLE_FROM:SETTLE_FROM, SIMPLE_FROM:SIMPLE_FROM, SIDE_FROM:SIDE_FROM, isSimple:isSimple, bankExpect:bankExpect, computeSettle:computeSettle, acctHtml:acctHtml, splitHtml:splitHtml, settleBodyHtml:settleBodyHtml, monthTitle:monthTitle, SETTLE_CSS:SETTLE_CSS, w:w, md:md };
   })();
   var _st = { month:'', tab:'wanto', data:null, open:false, editId:null, busy:false };
   var ST_COLS='id,biz,kind,student_id,student_name,teacher_id,teacher_name,method,amount,vat,pay_rate,withhold_rate,card_fee_rate,paid_at,month,memo,sessions';
@@ -15510,7 +15550,33 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
   // 「10/1~10/24 기록」 — 서울 날짜(kymd)로만 센다
   function stAsOf(month){ var t=kymd(), m=+month.slice(5,7); return t.slice(0,7)===month ? (m+'/1~'+m+'/'+(+t.slice(8,10))+' 기록') : (m+'/1~'+m+'월 말 기록'); }
   function stSign(v){ return (v>0?'+':'')+settleCore.w(v); }
+  // 온라인·다른 사업 (2026-12-07 원장님 「스윽·데일리RC·자소서·퍼펙트웹 돈도 전부 5:5」) — 앱 lib/settle.ts fetchSide 와 같다
+  // side_income.biz: wanto/ajlabs = 그 통장, tw_personal/ch_personal = 그 사람 몫(개인 통장 표시), 빈 값 = 공동 통장(나누지 않음)
+  // 데일리 RC·스윽: 무통장 계좌가 기업은행 043-133434-01-013(완벽한토익), 다날도 같은 가맹점 → 김태완 통장
+  var ST_SIDE_ACCT={ wanto:['wanto',false], ajlabs:['ajlabs',false], tw_personal:['wanto',true], ch_personal:['ajlabs',true] };
+  async function stFetchSide(month){
+    if(month < settleCore.SIDE_FROM) return [];
+    var y=+month.slice(0,4), m=+month.slice(5,7), next=(m===12?(y+1)+'-01':y+'-'+kp2(m+1));
+    var from=month+'-01T00:00:00+09:00', to=next+'-01T00:00:00+09:00';
+    var res=await Promise.all([
+      sb.from('side_income').select('kind,biz_name,biz,client,item,amount,method,paid_on').gte('paid_on',month+'-01').lt('paid_on',next+'-01'),
+      sb.from('pay_orders').select('order_id,plan_days,amount,name,method,paid_at').eq('product','daily_rc').eq('status','paid').gte('paid_at',from).lt('paid_at',to),
+      sb.from('seuk_orders_mirror').select('order_no,order_name,amount,buyer_name,method,paid_at').eq('status','paid').gte('paid_at',from).lt('paid_at',to)
+    ]);
+    if(res[0].error) throw new Error(res[0].error.message);
+    if(res[1].error) throw new Error(res[1].error.message);
+    function pw(x){ return x==='BANK'?'무통장':x==='CARD'?'카드':String(x||''); }
+    var out=[];
+    (res[0].data||[]).forEach(function(r){ var a=r.biz?ST_SIDE_ACCT[r.biz]:null, amt=Number(r.amount)||0;
+      out.push({ date:r.paid_on, label:r.biz_name||'다른 사업', who:r.client||'', what:r.item||'', amount:r.kind==='expense'?-amt:amt, acct:a?a[0]:null, personal:a?a[1]:false }); });
+    (res[1].data||[]).forEach(function(r){
+      out.push({ date:kymd(new Date(r.paid_at)), label:'데일리 RC', who:r.name||'', what:(r.plan_days||'')+'일 이용권 · '+pw(r.method), amount:Number(r.amount)||0, acct:'wanto' }); });
+    if(!res[2].error) (res[2].data||[]).forEach(function(r){
+      out.push({ date:kymd(new Date(r.paid_at)), label:'스윽', who:r.buyer_name||'', what:(r.order_name||'')+' · '+pw(r.method), amount:Number(r.amount)||0, acct:'wanto' }); });
+    return out;
+  }
   async function stFetch(month){
+    var side=await stFetchSide(month);
     var res=await Promise.all([
       sb.from('payments').select(ST_COLS).eq('month',month),
       sb.from('expenses').select('id,spent_on,biz,category,vendor,amount,memo').eq('month',month),
@@ -15529,7 +15595,8 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     return settleCore.computeSettle({
       month:month, rows:rows, hist:hist, exp:res[1].data||[],
       // 표가 아직 없는 DB 에서도 화면은 뜬다
-      adv:res[2].error?[]:(res[2].data||[]), adj:res[3].error?[]:(res[3].data||[])
+      adv:res[2].error?[]:(res[2].data||[]), adj:res[3].error?[]:(res[3].data||[]),
+      side:side
     }, { payShare:payShare, cardFeeRate:cardFeeRate });
   }
   function stCssOnce(){
