@@ -75,9 +75,21 @@
     td.b{padding-top:10px}.btns{justify-content:stretch}.btns .dl{flex:1;display:flex;justify-content:center}
     .top nav a{margin-left:12px;font-size:13.5px}
   }
+.iab{display:none;background:#fff7d6;border-bottom:1px solid #f0d77a;padding:12px 16px;font-size:14px;line-height:1.55;color:#3a2f00}
+.iab b{color:#b54700}.iab a{display:inline-block;margin-top:8px;background:#1f5fe0;color:#fff;border-radius:10px;padding:8px 14px;font-weight:700;text-decoration:none}
 </style>
 </head>
 <body>
+<div class="iab" id="iab"></div>
+<script>
+// 12/7 창희쌤: 인스타 안 브라우저(아이폰)는 PDF 「다운로드」를 막는다 → 안내 띠
+(function(){var u=navigator.userAgent||'';if(!/Instagram|FBAN|FBAV|KAKAOTALK|NAVER\(inapp|Line\//i.test(u))return;
+var el=document.getElementById('iab'),ios=/iPhone|iPad|iPod/i.test(u),url=location.href;
+if(/KAKAOTALK/i.test(u)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(url);return;}
+el.innerHTML=ios?'<b>앱 안에서는 PDF 저장이 안 돼요.</b><br>오른쪽 위 <b>⋯</b> 를 누르고 <b>「외부 브라우저에서 열기」</b>를 고르세요. Safari에서 PDF를 연 뒤 공유 버튼(□↑) → 「파일에 저장」 하면 받아져요.'
+ :'<b>앱 안에서는 PDF 저장이 안 될 수 있어요.</b><br><a href="intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end">Chrome으로 열기</a>';
+el.style.display='block';})();
+</script>
 <div class="bar"><header class="top">
   <a class="logo" href="/">완벽한토익</a>
   <nav><a href="/#nx-ph-leveltest">레벨 테스트</a><a class="on" href="/free/">무료 학습</a><a href="/#apply-form">수강신청</a></nav>
