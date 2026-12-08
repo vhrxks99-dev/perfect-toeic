@@ -20,10 +20,7 @@ const $ = (s) => document.querySelector(s);
 const K_OPEN = 'seuk.buy.open';
 let user = null, busy = false, pm = CARD_OK ? 'card' : 'bank';
 const PLANS = {
-  lv1: { name: '스윽 기초', price: 29000 },
-  lv2: { name: '스윽 실전', price: 49000 },
-  lv3: { name: '스윽 고득점', price: 39000 },
-  set: { name: '스윽 완성 (세트)', price: 79000 },
+  set: { name: '스윽 평생권', price: 79000 },
 };
 let plan = 'set';
 const won = (n) => n.toLocaleString('ko-KR') + '원';
