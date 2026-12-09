@@ -16607,7 +16607,8 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
   // 수수료는 '어느 통로로 받았나'로 갈린다(원장 2026-08-24). 그래서 통로를 고르게 한다.
   // 카드사는 옆의 별도 칸(card_issuer)에 따로 담는다.
   // 2026-10-06 원장님 「PG 는 앞으로 안 쓸 거라 없애」 — 고르는 목록에서만 뺐다(예전 줄의 요율은 그대로)
-  var PAY_CATS=['카드결제','계좌이체','현금','결제선생'];
+  // 2026-12-09 원장님 「네이버페이 추가하면서 카카오페이도 추가」 — 요율은 FEE_BY_METHOD(2.5%)대로, 카드수수료와 별도
+  var PAY_CATS=['카드결제','계좌이체','현금','결제선생','네이버페이','카카오페이'];
   var CARD_ISSUERS=['삼성카드','현대카드','신한카드','KB국민카드','롯데카드','BC카드','하나카드','우리카드','NH농협카드','기타 카드'];
   function fillMethods(){
     var cats=PAY_CATS.map(function(m){return '<option>'+m+'</option>';}).join('');
