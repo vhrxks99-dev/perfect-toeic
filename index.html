@@ -15436,6 +15436,11 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
             sumrows += sr('온라인·다른 사업', `${a.side.total < 0 ? '' : '+'}${w(a.side.total)}`, a.side.total < 0 ? 'red' : '');
         sumrows += sr('지출', `−${w(a.exp.total)}`, 'red');
         sumrows += sr('환불', `−${w(a.refund.total)}`, 'red');
+        {
+            // 2026-12-12 원장님 — 환불 수수료(학원 몫)를 따로 한 줄. 금액은 이미 학원 몫에 들어 있어 더하지 않는다
+            const fee = a.refund.items.reduce((t, x) => t + Math.max(0, x.academy), 0);
+            if (fee) sumrows += sr(`└ 그중 환불 수수료 (학원 몫, ${a.refund.items.filter((x) => x.academy > 0).map((x) => esc(x.student)).join('·')})`, `${w(fee)}`);
+        }
         sumrows += sr('미리 정산', `−${w(a.adv.total)}`, 'red');
         sumrows += sr('카드사 수수료 0.4% (이미 빠져서 들어옴)', `−${w(a.card.f4)}`, 'red');
         if (a.adj.items.length)
