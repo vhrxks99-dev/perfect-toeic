@@ -5497,6 +5497,7 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
                그래서 '학생' 한 칸을 '수강중'·'수강종료' 두 칸으로 쪼갰다. -->
           <button class="cal-mode on" type="button" data-mrole="all">전체 <span class="mem-n" data-cnt="all"></span></button>
           <button class="cal-mode" type="button" data-mrole="active">수강중 <span class="mem-n" data-cnt="active"></span></button>
+          <button class="cal-mode" type="button" data-mrole="signup">가입만 <span class="mem-n" data-cnt="signup"></span></button>
           <button class="cal-mode" type="button" data-mrole="ended">수강종료 <span class="mem-n" data-cnt="ended"></span></button>
           <button class="cal-mode" type="button" data-mrole="staff">선생님 <span class="mem-n" data-cnt="staff"></span></button>
         </div>
@@ -7146,7 +7147,7 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     role:       function(u){ var r=ROLE_RANK[u.role]; return r==null?null:r; },
     lesson_mode:function(u){ return u.role==='student' ? (u.lesson_mode||null) : null; },
     score:      function(u){ return u.role==='student' ? (numOf(u.current_score)!=null?numOf(u.current_score):numOf(u.goal_score)) : null; },
-    status:     function(u){ return u.role==='student' ? (u.status==='ended'?1:0) : null; },
+    status:     function(u){ return u.role==='student' ? (u.status==='ended'?2:u.status==='signup'?1:0) : null; },
     // 스터디 참여자가 위로 오게(0=참여). 선생님 행은 항상 아래로.
     study:      function(u){ return u.role==='student' ? (u.study?0:1) : null; },
     created_at: function(u){ return u.created_at||null; }
@@ -7174,6 +7175,8 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
   // 수강 종료 여부. status 는 'active'/'ended' 인데 값이 비어 있는 옛 회원이 있으므로
   // 'ended' 인 것만 종료로 보고 나머지는 전부 수강중으로 친다(비어 있다고 종료 처리하면 안 된다).
   function isEnded(u){ return String(u && u.status || '')==='ended'; }
+  // 12/12 원장님 「수강중 / 가입만 / 수강종료」 — 가입만 = 결제 전(status 'signup'), 첫 결제가 들어오면 서버가 수강중으로
+  function isSignupSt(u){ return String(u && u.status || '')==='signup'; }
   // ── 중복 가입 · 정보 미입력 경고 ────────────────────────────────
   // 원장 지적(2026-08-09): "채채가 강민채인데 왜 중복으로 또 가입이 되나, 김효민도 중복이다."
   // 원인은 카카오 로그인이다. OAuth 는 계정을 먼저 만들어 놓고 우리에게 넘기므로
@@ -7248,17 +7251,18 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
   function drawMembers(){
     var all=window.__wtMembers||[];
     var q=(($('waSearch')&&$('waSearch').value)||'').trim().toLowerCase();
-    var nActive=0, nEnded=0, nStaff=0;
+    var nActive=0, nEnded=0, nStaff=0, nSignup=0;
     all.forEach(function(u){
       if(isStaffRole(u.role)) nStaff++;
       else if(isEnded(u)) nEnded++;
+      else if(isSignupSt(u)) nSignup++;
       else nActive++;
     });
     var fl=$('waRoleFilter');
     if(fl){
       fl.querySelectorAll('.cal-mode').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-mrole')===memberFilter); });
       var setN=function(k,v){ var el=fl.querySelector('[data-cnt="'+k+'"]'); if(el) el.textContent=v; };
-      setN('all',all.length); setN('active',nActive); setN('ended',nEnded); setN('staff',nStaff);
+      setN('all',all.length); setN('active',nActive); setN('ended',nEnded); setN('staff',nStaff); setN('signup',nSignup);
     }
     // 담당강사 필터 목록은 실제 강사 명단으로 매번 다시 채운다(새 강사가 생겨도 자동 반영).
     var tf=$('waTeacherFilter');
@@ -7275,12 +7279,14 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     var scoped = memberFilter==='all'    ? all
                : memberFilter==='staff'  ? all.filter(function(u){ return isStaffRole(u.role); })
                : memberFilter==='ended'  ? all.filter(function(u){ return !isStaffRole(u.role) && isEnded(u); })
-               /* active */              : all.filter(function(u){ return !isStaffRole(u.role) && !isEnded(u); });
+               : memberFilter==='signup' ? all.filter(function(u){ return !isStaffRole(u.role) && isSignupSt(u); })
+               /* active */              : all.filter(function(u){ return !isStaffRole(u.role) && !isEnded(u) && !isSignupSt(u); });
     if(tsel==='none') scoped=scoped.filter(function(u){ return !isStaffRole(u.role) && !u.teacher_id; });
     else if(tsel) scoped=scoped.filter(function(u){ return u.teacher_id===tsel; });
     var m=q?scoped.filter(function(u){ return ((u.name||'').toLowerCase().indexOf(q)>=0)||((u.phone||'').toLowerCase().indexOf(q)>=0)||((u.email||'').toLowerCase().indexOf(q)>=0); }):scoped;
     var label = memberFilter==='staff' ? '선생님'
               : memberFilter==='ended' ? '수강 종료'
+              : memberFilter==='signup' ? '가입만(결제 전)'
               : memberFilter==='active' ? '수강중 학생' : '전체 회원';
     if(tsel==='none') label='담당강사 미배정 학생';
     else if(tsel){ var tn0=all.filter(function(x){return x.id===tsel;})[0]; label=(tn0?tn0.name:'')+' 담당 학생'; }
@@ -7306,8 +7312,8 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     // 수강 상태: '수강 종료'로 두면 알림에서 빠진다.
     function statusCell(u){
       if(u.role!=='student') return '<td style="color:var(--muted)">-</td>';
-      var ended=(u.status==='ended');
-      var st=ended?pickStyle('#e5b4b0','#fdf0ef','#c0342b'):pickStyle('var(--line,#e3e6ea)','#fff','var(--ink,#222)');
+      var ended=(u.status==='ended'), signup=isSignupSt(u);
+      var st=ended?pickStyle('#e5b4b0','#fdf0ef','#c0342b'):signup?pickStyle('#e8c650','#fff6d6','#7a5b00'):pickStyle('var(--line,#e3e6ea)','#fff','var(--ink,#222)');
       // 기타로 종료한 학생은 적어 둔 사유까지 같이 보여 준다(원장 요청 2026-08-10).
       // 2026-09-29: 개인 사정 추가. 옛 '기타'는 증빙 없이 고른 것이라 「기타(옛 기록)」로 구분해 보인다.
       var whyTxt = u.end_reason==='quit' ? '중도 퇴원' : u.end_reason==='graduated' ? '수료'
@@ -7315,7 +7321,8 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
       if((u.end_reason==='etc'||u.end_reason==='personal') && u.end_memo) whyTxt += ' · ' + u.end_memo;
       var why = ended ? ('<br><span style="color:var(--muted);font-size:11.5px">'+esc(whyTxt)+'</span>') : '';
       return '<td style="white-space:nowrap"><select data-status-for="'+esc(u.id)+'" style="'+st+'">'
-           + '<option value="active"'+(ended?'':' selected')+'>수강 중</option>'
+           + '<option value="signup"'+(signup?' selected':'')+'>가입만</option>'
+           + '<option value="active"'+(ended||signup?'':' selected')+'>수강 중</option>'
            + '<option value="ended"'+(ended?' selected':'')+'>수강 종료</option></select>'+why+'</td>';
     }
     // 주말 스터디 참여 자격(원장 확정 2026-08-10). 학생이 스스로 못 켜고 여기서만 켠다.
@@ -7437,10 +7444,12 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     if(memberFilter==='all'){
       // 수강중 → 수강종료 → 선생님 순. 종료한 학생이 수강생 사이에 섞여 있으면
       // 지금 다니는 사람이 몇인지 한눈에 안 잡힌다(원장 지적 2026-08-10).
-      var gStu=m.filter(function(u){ return !isStaffRole(u.role) && !isEnded(u); });
+      var gStu=m.filter(function(u){ return !isStaffRole(u.role) && !isEnded(u) && !isSignupSt(u); });
+      var gSign=m.filter(function(u){ return !isStaffRole(u.role) && isSignupSt(u); });
       var gEnd=m.filter(function(u){ return !isStaffRole(u.role) && isEnded(u); });
       var gStaff=m.filter(function(u){ return isStaffRole(u.role); });
       if(gStu.length){ h+=groupHead('🎓 수강중', gStu.length); gStu.forEach(function(u){ h+=rowOf(u); }); }
+      if(gSign.length){ h+=groupHead('📝 가입만 (결제 전)', gSign.length); gSign.forEach(function(u){ h+=rowOf(u); }); }
       if(gEnd.length){ h+=groupHead('🏁 수강 종료', gEnd.length); gEnd.forEach(function(u){ h+=rowOf(u); }); }
       if(gStaff.length){ h+=groupHead('👩‍🏫 원장 · 부원장 · 실장 · 선생님', gStaff.length); gStaff.forEach(function(u){ h+=rowOf(u); }); }
     } else {
@@ -8128,7 +8137,7 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     var id=sid||mid||pid||yid||tid||tabid; if(!id) return;
     var u=(window.__wtMembers||[]).filter(function(x){return String(x.id)===String(id);})[0];
     var v=sel.value;
-    var prev = sid ? ((u&&u.status==='ended')?'ended':'active')
+    var prev = sid ? ((u&&u.status==='ended')?'ended':(u&&u.status==='signup')?'signup':'active')
              : mid ? ((u&&(u.lesson_mode==='online'||u.lesson_mode==='offline'||u.lesson_mode==='mixed'))?u.lesson_mode:'')
              : pid ? ((u&&u.parking)?'1':'')
              : tid ? ((u&&u.study)?'1':'0')
