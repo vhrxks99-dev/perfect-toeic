@@ -702,6 +702,12 @@
   .pr21-sw{display:flex !important;align-items:center;gap:8px;font-weight:700;font-size:13.5px;margin:0 !important;cursor:pointer}
   .pr21-sw input{width:auto !important;margin:0}
   .pr21-hint{display:block;font-size:12px;color:#6b7280;margin-top:4px}
+.wk-wifi{font-size:12.5px;font-weight:700;border-radius:20px;padding:5px 11px;background:#e8f7f0;color:#12855c}.wk-wifi.no{background:#fdefed;color:#d2483c}
+.wk-sub{font-weight:800;font-size:13px;margin:14px 0 6px}.wk-tl{position:relative;height:30px;background:var(--line);border-radius:8px;overflow:hidden}
+.wk-tl i{position:absolute;top:0;bottom:0;border-radius:4px}.wk-hr{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:3px}
+.wk-lg{font-size:12.5px;color:var(--muted);margin-top:6px}.wk-lg b{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:-1px}
+.wk-bar{height:22px;display:flex;background:var(--line);border-radius:8px;overflow:hidden;margin:4px 0}.wk-nm{display:flex;justify-content:space-between;font-weight:800;font-size:14px}
+.wk-adm{border:1.5px dashed var(--line-strong)}
 </style>
 
 <a href="#apply-form" class="btn btn-primary" style="position:absolute;left:-9999px">본문 바로가기</a>
@@ -5933,8 +5939,22 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
         <div id="workToday" class="dash-note" style="margin-top:0"></div>
         <div class="wa-admin-actions" style="margin-top:10px">
           <button class="btn btn-primary" id="workIn" type="button">🟢 출근</button>
+          <button class="btn btn-ghost" id="workBreak" type="button">🍚 휴식</button>
           <button class="btn btn-ghost" id="workOut" type="button">🔴 퇴근</button>
+          <span id="wkWifi" class="wk-wifi"></span>
         </div>
+        <!-- 2026-12-14 원장님 B안: 오늘 하루 타임라인 + 달 누적(근무 = 수업 + 데스크, 수업 중엔 데스크로 안 셈, 보기만) -->
+        <div class="wk-sub">오늘 하루</div>
+        <div class="wk-tl" id="wkTl"></div>
+        <div class="wk-hr"><span>9</span><span>11</span><span>13</span><span>15</span><span>17</span><span>19</span><span>21</span><span>23</span></div>
+        <div class="wk-lg" id="wkLg"></div>
+      </div>
+      <div class="dash-list-head" id="wkMonthHead">월 누적</div>
+      <div class="dash-form" id="wkMonth"></div>
+      <div class="dash-form wk-adm" id="wkAdm" style="display:none">
+        <b>강의장 와이파이</b> <span id="wkAdmInfo" style="color:var(--muted)"></span><br>
+        <button class="btn btn-ghost" id="wkReg" type="button" style="margin-top:8px">지금 이 와이파이를 강의장으로 등록</button>
+        <button class="btn btn-ghost" id="wkClr" type="button" style="margin-top:8px">등록 지우기</button>
       </div>
       <div class="dash-list-head" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">📅 출퇴근 캘린더
         <span style="flex:1"></span>
@@ -17500,6 +17520,7 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     if(sb){ var r=await sb.from('work_logs').select('*').order('work_date',{ascending:false}).order('clock_in',{ascending:false}).limit(300); if(!r.error&&r.data) rows=r.data; }
     window.__wtWork=rows;
     renderWorkCal();
+    wkRender();
     var td=kymd();
     var mine=rows.filter(function(x){return x.staff_id===(profile&&profile.id) && x.work_date===td;})[0];
     if($('workWho')) $('workWho').textContent=profile?('· '+profile.name):'';
@@ -17558,25 +17579,95 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
       await loadWork(); return;
     }
   });
-  if($('workIn')) $('workIn').onclick=async function(){
+  // 2026-12-14: 찍기는 서버 work_punch — 강의장 와이파이(공인 IP)에서만 된다. 휴식 = 밥 먹는 시간.
+  async function wkPunch(kind, failMsg){
     if(!sb||!profile) return;
+    var r=await sb.rpc('work_punch',{p_kind:kind});
+    if(r.error){ alert(failMsg+': '+r.error.message); return; }
+    await loadWork();
+  }
+  if($('workIn')) $('workIn').onclick=async function(){
     var td=kymd();
     var ex=(window.__wtWork||[]).filter(function(x){return x.staff_id===profile.id && x.work_date===td;})[0];
     if(ex && ex.clock_in && !confirm('오늘 이미 출근 기록이 있습니다. 출근 시간을 새로 기록할까요?')) return;
-    var r = ex ? await sb.from('work_logs').update({clock_in:new Date().toISOString()}).eq('id',ex.id)
-               : await sb.from('work_logs').insert({staff_id:profile.id, staff_name:profile.name, work_date:td, clock_in:new Date().toISOString()});
-    if(r.error){ alert('출근 기록 실패: '+r.error.message); return; }
-    await loadWork();
+    await wkPunch('in','출근 기록 실패');
   };
-  if($('workOut')) $('workOut').onclick=async function(){
-    if(!sb||!profile) return;
-    var td=kymd();
-    var ex=(window.__wtWork||[]).filter(function(x){return x.staff_id===profile.id && x.work_date===td;})[0];
-    var r = ex ? await sb.from('work_logs').update({clock_out:new Date().toISOString()}).eq('id',ex.id)
-               : await sb.from('work_logs').insert({staff_id:profile.id, staff_name:profile.name, work_date:td, clock_out:new Date().toISOString()});
-    if(r.error){ alert('퇴근 기록 실패: '+r.error.message); return; }
-    await loadWork();
+  if($('workOut')) $('workOut').onclick=function(){ wkPunch('out','퇴근 기록 실패'); };
+  if($('workBreak')) $('workBreak').onclick=function(){ wkPunch(window.__wkOnBreak?'break_end':'break_start','휴식 기록 실패'); };
+  if($('wkReg')) $('wkReg').onclick=async function(){
+    if(!confirm('지금 연결된 인터넷(와이파이)을 강의장으로 등록할까요?\n\n본관 4층 와이파이에 연결된 상태에서만 누르세요. 등록하면 이 와이파이에서만 출퇴근이 찍힙니다.')) return;
+    var r=await sb.rpc('work_wifi_register',{p_label:'본관 4층'}); if(r.error){ alert('등록 실패: '+r.error.message); return; }
+    alert('등록했어요.'); wkRender();
   };
+  if($('wkClr')) $('wkClr').onclick=async function(){
+    if(!confirm('등록한 강의장 와이파이를 지울까요?\n지우면 어디서나 찍힙니다.')) return;
+    var r=await sb.rpc('work_wifi_clear'); if(r.error){ alert('실패: '+r.error.message); return; }
+    wkRender();
+  };
+
+  // 근무 = 수업 + 데스크. 앱 lib/workhours.ts 와 같은 계산 — 한쪽 고치면 같이.
+  function wkMerge(a){ a=a.filter(function(x){return x.e>x.s;}).sort(function(x,y){return x.s-y.s;}); var o=[]; a.forEach(function(x){ var l=o[o.length-1]; if(l&&x.s<=l.e) l.e=Math.max(l.e,x.e); else o.push({s:x.s,e:x.e}); }); return o; }
+  function wkTot(a){ return wkMerge(a).reduce(function(n,x){return n+(x.e-x.s);},0); }
+  function wkSub(a,b){ var cur=wkMerge(a); wkMerge(b).forEach(function(c){ var nx=[]; cur.forEach(function(x){ if(c.e<=x.s||c.s>=x.e){ nx.push(x); return; } if(c.s>x.s) nx.push({s:x.s,e:c.s}); if(c.e<x.e) nx.push({s:c.e,e:x.e}); }); cur=nx; }); return cur; }
+  function wkIsLesson(l){ return l.status==='confirmed'||l.status==='noshow'; }
+  function wkDay(w, les){
+    var now=Date.now(), td=kymd();
+    var L=les.filter(wkIsLesson).map(function(l){return {s:+new Date(l.starts_at), e:+new Date(l.ends_at)};});
+    var work=null;
+    if(w&&w.clock_in){ var s0=+new Date(w.clock_in), e0=w.clock_out?+new Date(w.clock_out):NaN; if(!w.clock_out&&w.work_date===td) e0=now; if(!isNaN(e0)&&e0>s0) work={s:s0,e:e0}; }
+    var B=((w&&w.breaks)||[]).map(function(b){return {s:+new Date(b.s), e:b.e?+new Date(b.e):(w.work_date===td?now:+new Date(b.s))};});
+    B = work ? wkMerge(B).map(function(b){return {s:Math.max(b.s,work.s), e:Math.min(b.e,work.e)};}).filter(function(b){return b.e>b.s;}) : [];
+    var D = work ? wkSub([work], B.concat(L)) : [];
+    return {work:work, les:wkMerge(L), brk:B, desk:D, lh:wkTot(L)/36e5, dh:wkTot(D)/36e5, bh:wkTot(B)/36e5};
+  }
+  function wkH(h){ var m=Math.round(h*60); if(m<60) return m+'분'; var hh=Math.floor(m/60), mm=m%60; return mm?(hh+'시간 '+mm+'분'):(hh+'시간'); }
+  async function wkRender(){
+    if(!$('wkTl')||!sb||!profile) return;
+    var td=kymd(), from=td.slice(0,8)+'01';
+    var st=await sb.rpc('work_wifi_status'); var wf=st.error?null:st.data;
+    var ok=wf?wf.ok:true;
+    $('wkWifi').className='wk-wifi'+(ok?'':' no');
+    $('wkWifi').textContent = (wf&&wf.registered===0)?'● 강의장 와이파이 미등록':(ok?'● 강의장 와이파이 연결됨':'● 강의장 와이파이 아님 — 4층 와이파이에 연결하세요');
+    var master=profile.role==='master';
+    var me={id:profile.id, name:profile.name||'나'};
+    var ppl=[me];
+    if(master){ var o=await sb.from('profiles').select('id,name').eq('role','master').order('name'); if(!o.error&&o.data&&o.data.length){ ppl=o.data.map(function(x){return {id:x.id,name:x.name||''};}); if(!ppl.some(function(x){return x.id===me.id;})) ppl.unshift(me); } }
+    var ids=ppl.map(function(x){return x.id;});
+    var rw=await sb.from('work_logs').select('id,staff_id,staff_name,work_date,clock_in,clock_out,breaks').in('staff_id',ids).gte('work_date',from).lte('work_date',td).limit(2000);
+    var nextDay=new Date(kISO(td,'00:00')); nextDay=new Date(nextDay.getTime()+864e5).toISOString();
+    var rl=await sb.from('schedules').select('teacher_id,starts_at,ends_at,status').in('teacher_id',ids).gte('starts_at',kISO(from,'00:00')).lt('starts_at',nextDay).limit(5000);
+    var logs=rw.data||[], les=rl.data||[];
+    // 오늘 하루
+    var mine=logs.filter(function(w){return w.staff_id===me.id&&w.work_date===td;})[0]||null;
+    var d=wkDay(mine, les.filter(function(l){return l.teacher_id===me.id&&kymd(l.starts_at)===td;}));
+    var base=+new Date(kISO(td,'09:00')), span=14*36e5;
+    function P(t){ return Math.max(0,Math.min(100,(t-base)/span*100)); }
+    function seg(x,c){ return '<i style="left:'+P(x.s)+'%;width:'+(P(x.e)-P(x.s))+'%;background:'+c+'"></i>'; }
+    var DESK='rgba(31,98,224,.35)';
+    $('wkTl').innerHTML=(d.work?seg(d.work,DESK):'')+d.brk.map(function(x){return seg(x,'#a3a3ad');}).join('')+d.les.map(function(x){return seg(x,'var(--accent)');}).join('');
+    $('wkLg').innerHTML='<b style="background:var(--accent)"></b>수업 '+wkH(d.lh)+'<b style="background:'+DESK+'"></b>데스크 '+wkH(d.dh)+'<b style="background:#a3a3ad"></b>휴식 '+wkH(d.bh);
+    window.__wkOnBreak=!!(mine&&mine.breaks&&mine.breaks.some(function(b){return !b.e;}));
+    $('workBreak').textContent=window.__wkOnBreak?'🍚 휴식 끝':'🍚 휴식';
+    $('workBreak').disabled=!ok||!mine||!mine.clock_in||!!mine.clock_out;
+    $('workIn').disabled=!ok; $('workOut').disabled=!ok;
+    // 달 누적
+    var sums=ppl.map(function(p){
+      var lh=wkTot(les.filter(function(l){return l.teacher_id===p.id&&wkIsLesson(l);}).map(function(l){return {s:+new Date(l.starts_at),e:+new Date(l.ends_at)};}))/36e5, dh=0, miss=0;
+      logs.filter(function(w){return w.staff_id===p.id;}).forEach(function(w){
+        dh+=wkDay(w, les.filter(function(l){return l.teacher_id===p.id&&kymd(l.starts_at)===w.work_date;})).dh;
+        if(w.clock_in&&!w.clock_out&&w.work_date!==td) miss++;
+      });
+      return {name:p.name, lh:lh, dh:dh, miss:miss};
+    });
+    var mx=Math.max.apply(null,[1].concat(sums.map(function(x){return x.lh+x.dh;})));
+    $('wkMonthHead').textContent='📊 '+(+td.slice(5,7))+'월 누적 (근무 = 수업 + 데스크 · 보기만)';
+    $('wkMonth').innerHTML=sums.map(function(x){
+      return '<div class="wk-nm"><span>'+esc(x.name)+'</span><span>'+wkH(x.lh+x.dh)+'</span></div>'
+        +'<div class="wk-bar"><div style="width:'+(x.lh/mx*100)+'%;background:var(--accent)"></div><div style="width:'+(x.dh/mx*100)+'%;background:'+DESK+'"></div></div>'
+        +'<div style="font-size:12.5px;color:var(--muted);margin-bottom:12px">수업 '+wkH(x.lh)+' · 데스크 '+wkH(x.dh)+(x.miss?(' · <span style="color:#d2483c">퇴근 없음 '+x.miss+'일(계산에서 빠짐)</span>'):'')+'</div>';
+    }).join('')+'<div style="font-size:12px;color:var(--muted)">결석 수업도 수업으로, 휴강은 빼고 셉니다. 수업 중인 시간은 데스크로 안 셉니다.</div>';
+    if($('wkAdm')){ $('wkAdm').style.display=master?'':'none'; if(master) $('wkAdmInfo').textContent=wf&&wf.registered?('· 등록 '+wf.registered+'곳 · 지금 주소 '+(wf.ip||'-')):'· 아직 등록 안 됨 (등록 전에는 어디서나 찍힘)'; }
+  }
 
   // ---- 운영일지 (원장·매니저 작성/열람) ----
   function fillOpAuthors(sel){
