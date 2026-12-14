@@ -115,7 +115,7 @@ el.style.display='block';})();
   </div>
   <p class="count" id="count"></p>
   <table>
-    <thead><tr><th style="text-align:center">번호</th><th>분류</th><th>자료</th><th>올린 날</th><th></th></tr></thead>
+    <thead><tr><th style="text-align:center">번호</th><th>분류</th><th>자료</th><th>게시일</th><th></th></tr></thead>
     <tbody id="list"></tbody>
   </table>
 
@@ -149,6 +149,39 @@ function draw(){
       '<a class="dl" href="' + esc(x.file) + '" download="' + esc(x.fileName) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>다운로드</a></div></td></tr>';
   }).join('') : '<tr><td colspan="5" class="empty">아직 이 분류에 올린 자료가 없어요.</td></tr>';
 }
+// 2026-12-14 조회·다운로드·들어온 곳 기록(원장·부원장만 관리 화면에서 봄, 손님 화면엔 숫자 안 보임)
+var FE = (function(){
+  var U='https://guaqfsuwrvqjffmbiwpw.supabase.co/rest/v1/free_events', K='sb_publishable_0bsxx0fJt86WQFuuZeoH-g_9pxVxh-C';
+  var sid; try{ sid=sessionStorage.getItem('fe_sid'); if(!sid){ sid=Math.random().toString(36).slice(2,12)+Date.now().toString(36); sessionStorage.setItem('fe_sid',sid); } }catch(e){ sid='x'+Math.random().toString(36).slice(2,10); }
+  var qs=new URLSearchParams(location.search);
+  var tag=(qs.get('v')?'v'+qs.get('v'):'')||qs.get('from')||qs.get('utm_source')||'';
+  var refRaw=document.referrer||'', ref='', host='';
+  try{ if(refRaw){ var u=new URL(refRaw); host=u.hostname.replace(/^www\.|^m\./,''); ref=(u.hostname+u.pathname).slice(0,300); } }catch(e){}
+  var src;
+  if(qs.get('v')) src='insta_dm';
+  else if(/^(blog|naver_blog)$/i.test(tag)) src='blog';
+  else if(/instagram|^l\.instagram|litt\.ly|lit\.link/.test(host)) src='instagram';
+  else if(/blog\.naver/.test(refRaw)) src='blog';
+  else if(/naver\.com$/.test(host)) src='naver';
+  else if(/google\./.test(host)) src='google';
+  else if(/perfect-toeic\.com$/.test(host)) src='site';
+  else if(/kakao/.test(host)) src='kakao';
+  else if(/daum\.net$/.test(host)) src='daum';
+  else if(host) src=host.slice(0,40);
+  else src=tag?tag.slice(0,40):'direct';
+  var mob=/Mobi|Android|iPhone/i.test(navigator.userAgent);
+  function send(kind,no){
+    var body=JSON.stringify({kind:kind,item_no:no||null,src:src,ref:ref||null,tag:tag?tag.slice(0,40):null,sid:sid,mobile:mob});
+    try{ fetch(U,{method:'POST',keepalive:true,headers:{'apikey':K,'Authorization':'Bearer '+K,'Content-Type':'application/json','Prefer':'return=minimal'},body:body}).catch(function(){}); }catch(e){}
+  }
+  return {send:send};
+})();
+FE.send('visit');
+list.addEventListener('click', function(e){
+  var a=e.target.closest('a.dl'); if(!a) return;
+  var tr=a.closest('tr'); var no=tr?parseInt(tr.querySelector('td.n').textContent,10):null;
+  FE.send(a.classList.contains('ghost')?'view':'download', no);
+});
 tabs.addEventListener('click', function(e){ var b = e.target.closest('button'); if(!b) return; cur = b.getAttribute('data-c'); draw(); });
 q.addEventListener('input', draw);
 draw();

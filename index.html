@@ -1770,7 +1770,7 @@ window.kISO=kISO; window.kBack=kBack; window.kp2=kp2;
       +'.printbar button{font-size:13px;font-weight:700;padding:7px 14px;border:none;border-radius:7px;background:#fff;color:#1d5c96;cursor:pointer}'
       +'body{padding-top:46px}.printbar{gap:8px}.printbar button{white-space:nowrap;border:1px solid transparent}.printbar>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.printbar button:first-of-type{margin-left:auto}.printbar .pb-close{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.6)}@media print{.printbar{display:none}html,body{margin:0}body{padding:14mm!important;-webkit-box-decoration-break:clone;box-decoration-break:clone}}';
     var doc='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>완벽한토익 진단 맞춤 커리큘럼</title><style>'+css+'</style></head><body>'
-      +'<div class="printbar"><span>완벽한토익 · 진단 결과 맞춤 커리큘럼</span><button onclick="window.print()">🖨 인쇄 / PDF로 저장</button><button class="pb-close" onclick="closeSheet()">&#10005; 닫기</button></div>'
+      +'<div class="printbar"><span>완벽한토익 · 진단 결과 맞춤 커리큘럼</span><button onclick="wtPrint()">🖨 인쇄 / PDF로 저장</button><button class="pb-close" onclick="closeSheet()">&#10005; 닫기</button></div>'
       +'<div class="hd"><div class="l"><div class="k">D I A G N O S I S</div><div class="t">'
         +(nm?esc2(nm)+' 학생 ':'')+(o.abils?'진단 리포트':'맞춤 커리큘럼')+'</div></div>'
       +'<div class="r"><div class="g">'+(o.lc!=null&&o.rc!=null?'성적표 총점':'진단 예상 (읽기 RC)')+'</div><div class="n">'+esc2(score)+'점</div>'
@@ -1797,7 +1797,7 @@ window.kISO=kISO; window.kBack=kBack; window.kp2=kp2;
         : '<div class="tip"><b>이 표는 진단 30문항으로 뽑은 요약본입니다.</b> 능력별 상세 성적표와 4주 단위 상세 계획은 '
           +'<b>무료 상담</b> 때 담당 선생님이 직접 분석해 드립니다.</div>')
       +'<div class="ft"><span>완벽한토익 · perfect-toeic.com</span><span>'+(o.abils?'진단 리포트 (선생님용)':'진단 맞춤 커리큘럼')+'</span></div>'
-      +'<script>var BACK='+JSON.stringify(location.href)+';function closeSheet(){window.close();setTimeout(function(){location.replace(BACK)},260)}<\/script></body></html>';
+      +'<script>'+window.wtPrintHelper()+'var BACK='+JSON.stringify(location.href)+';function closeSheet(){window.close();setTimeout(function(){location.replace(BACK)},260)}<\/script></body></html>';
     var w=window.open('','_blank');
     if(!w){ alert('팝업이 차단되었습니다. 팝업 허용 후 다시 눌러주세요.'); return; }
     w.document.open(); w.document.write(doc); w.document.close();
@@ -2385,14 +2385,14 @@ window.kISO=kISO; window.kBack=kBack; window.kp2=kp2;
       +   '.wm-foot{font-size:8px;left:9px;right:9px}'
       + '}';
     var doc = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>완벽한토익 VOCA 단어시험</title><style>'+css+'</style></head><body>'
-      + '<div class="printbar"><span>완벽한토익 VOCA 단어시험지</span><button onclick="window.print()">🖨 인쇄 / PDF로 저장</button><button class="pb-close" onclick="closeSheet()">&#10005; 닫기</button></div>'
+      + '<div class="printbar"><span>완벽한토익 VOCA 단어시험지</span><button onclick="wtPrint()">🖨 인쇄 / PDF로 저장</button><button class="pb-close" onclick="closeSheet()">&#10005; 닫기</button></div>'
       + head()
       + '<div class="wm-info"><span>이름<span class="u"></span></span><span>점수<span class="u short"></span> / '+n+'</span><span>날짜<span class="u"></span></span></div>'
       + '<div class="wm-tip">'+(e2k?'각 단어의 우리말 뜻을 쓰세요.':'각 뜻에 해당하는 영어 단어를 쓰세요.')+(anySide?' 「동의어」「반의어」 표시가 있으면 그 낱말을 영어로 쓰세요.':'')+'</div>'
       + sheetPages()
       + '<div class="keywrap">'+head()+'<span class="wm-ans-badge">정답 · ANSWER KEY</span>'+keyPages()+'</div>'
       + '<div class="wm-foot"><span>완벽한토익 · PERFECT TOEIC</span><span>매일 10:00 – 22:00 · Kakao CH_ PERFECT_TOEIC</span></div>'
-      + '<script>var BACK='+JSON.stringify(location.href)+';function closeSheet(){window.close();setTimeout(function(){location.replace(BACK)},260)}<\/script></body></html>';
+      + '<script>'+window.wtPrintHelper()+'var BACK='+JSON.stringify(location.href)+';function closeSheet(){window.close();setTimeout(function(){location.replace(BACK)},260)}<\/script></body></html>';
     var w = window.open('', '_blank');
     if(!w){ alert('팝업이 차단되었습니다. 팝업을 허용한 뒤 다시 시도해주세요.'); return; }
     w.document.open(); w.document.write(doc); w.document.close();
@@ -2520,7 +2520,7 @@ window.kISO=kISO; window.kBack=kBack; window.kp2=kp2;
         var title = ds.length===1 ? 'DAY '+dd(ds[0])+' · '+(list[0]?list[0].title:'') : 'DAY '+dd(ds[0])+'–'+dd(ds[ds.length-1]);
         var body=aioSheet(list,false,title,total)+aioSheet(list,true,title,total);
         var doc='<!doctype html><html><head><meta charset="utf-8"><title>PerfectTOEIC_AllinOne_DAY'+ds[0]+(ds.length>1?'-'+ds[ds.length-1]:'')+'</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"><style>'+AIO_CSS+'</style></head><body>'
-          +'<div class="printbar"><span>완벽한토익 VOCA · All-in-One 시험지</span><button onclick="window.print()">🖨 인쇄 / PDF로 저장</button><button onclick="window.close()">닫기</button></div>'+body+'</body></html>';
+          +'<div class="printbar"><span>완벽한토익 VOCA · All-in-One 시험지</span><button onclick="wtPrint()">🖨 인쇄 / PDF로 저장</button><button onclick="window.close()">닫기</button></div>'+body+'<script>'+window.wtPrintHelper()+'<\/script></body></html>';
         w.document.open(); w.document.write(doc); w.document.close();
       })
       .catch(function(e){ w.document.body.innerHTML='<p style="font-family:sans-serif;padding:20px">시험지를 만들지 못했어요: '+esc(e.message||String(e))+'</p>'; });
@@ -3654,6 +3654,24 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
 <script>
   window.WT_SB_URL = "https://guaqfsuwrvqjffmbiwpw.supabase.co";
   window.WT_SB_KEY = "sb_publishable_0bsxx0fJt86WQFuuZeoH-g_9pxVxh-C";
+  // 2026-12-14 원장님 「패드에서 인쇄버튼 안 눌림」 — 아이패드·아이폰 홈 화면 웹앱에선 window.print() 가 막힌다.
+  // 그때만 PDF 파일을 만들어 「공유 → 프린트/파일에 저장」으로 넘긴다. 나머지(사파리·PC·안드로이드)는 그대로 인쇄 창.
+  window.wtPrintHelper = function(){
+    var ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    var sa=ios && (navigator.standalone===true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+    return 'var WT_SA='+(sa?'true':'false')+',wtBlob=null;'
+      +'function wtBtn(){return document.querySelector(".printbar button");}'
+      +'function wtPrint(){var b=wtBtn();if(!WT_SA){try{window.print()}catch(e){}return;}'
+      +'if(wtBlob){var f=new File([wtBlob],(document.title||"완벽한토익")+".pdf",{type:"application/pdf"});'
+      +'if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(){});}else{location.href=URL.createObjectURL(wtBlob);}return;}'
+      +'if(b){b.disabled=true;b.textContent="PDF 만드는 중…";}'
+      +'var s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js";'
+      +'s.onerror=wtFail;s.onload=function(){var bar=document.querySelector(".printbar"),pt=document.body.style.paddingTop;bar.style.display="none";document.body.style.paddingTop="0";'
+      +'html2pdf().set({margin:[6,6,6,6],filename:(document.title||"완벽한토익")+".pdf",image:{type:"jpeg",quality:0.95},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}})'
+      +'.from(document.body).outputPdf("blob").then(function(bl){bar.style.display="";document.body.style.paddingTop=pt;wtBlob=bl;var b2=wtBtn();if(b2){b2.disabled=false;b2.textContent="📤 PDF 열기 · 프린트";}})'
+      +'.catch(function(){bar.style.display="";document.body.style.paddingTop=pt;wtFail();});};document.head.appendChild(s);}'
+      +'function wtFail(){var b=wtBtn();if(b){b.disabled=false;b.textContent="🖨 인쇄 / PDF로 저장";}alert("PDF를 만들지 못했어요. 화면 위 공유 버튼 → 프린트로 뽑아 주세요.");}';
+  };
   try { window.sb = window.supabase.createClient(window.WT_SB_URL, window.WT_SB_KEY); }
   catch(e){ console.error("Supabase 초기화 실패:", e); window.sb = null; }
 </script>
@@ -3996,6 +4014,7 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
 .wa-admin-actions .btn{padding:9px 13px;font-size:13px}
 .wa-table-wrap{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:12px}
 .wa-table{width:100%;border-collapse:collapse;font-size:13px}
+.fst-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0 4px}.fst-sum div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.fst-sum b{display:block;font-size:22px;color:var(--accent)}.fst-sum span{font-size:12.5px;color:var(--muted)}.fst-bar{display:inline-block;height:9px;border-radius:5px;background:var(--accent);vertical-align:middle;margin-right:8px}@media(max-width:600px){.fst-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .wa-table th{position:sticky;top:0;background:var(--surface-2);text-align:left;padding:10px 12px;font-weight:800;border-bottom:1px solid var(--line);white-space:nowrap}
 .wa-table td{padding:9px 12px;border-bottom:1px solid var(--line);color:var(--ink-soft)}
 /* 메모 칸이 한 글자씩 세로로 늘어지던 것(원장 지적 2026-09-03).
@@ -5397,7 +5416,7 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
       <button class="dash-tab" data-dtab="task">업무 지시</button>
       <button class="dash-tab" data-dtab="diag">진단결과</button>
       <button class="dash-tab" data-dtab="exam">성적</button>
-      <button class="dash-tab" data-dtab="hw">숙제</button><button class="dash-tab" data-dtab="lib">자료실</button>
+      <button class="dash-tab" data-dtab="hw">숙제</button><button class="dash-tab" data-dtab="lib">자료실</button><button class="dash-tab" data-dtab="freestat" style="display:none">자료실 통계</button>
       <button class="dash-tab" data-dtab="consult">상담</button>
       <button class="dash-tab" data-dtab="eval">선생님 평가</button>
     </div>
@@ -5407,6 +5426,22 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     <div id="waHwLate"></div>
     <!-- 수강 종료 승인 대기 (2026-09-29) — 원장님만 보인다 -->
     <div id="waEndReq"></div>
+      <!-- 무료 학습 자료실 통계 (2026-12-14 원장님) — 원장·부원장(master)만. 손님 화면엔 숫자 안 보임. 표 free_events -->
+      <div class="dash-pane" data-dpane="freestat">
+        <div class="dash-list-head" style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">📊 무료 학습 자료실 통계
+          <select id="fstRange" style="padding:6px 10px;border:1.5px solid var(--line-strong);border-radius:10px;font-family:var(--font-sans);font-size:13px">
+            <option value="1">오늘</option><option value="7" selected>최근 7일</option><option value="30">최근 30일</option><option value="0">전체</option></select>
+          <button class="btn btn-ghost" id="fstReload" type="button" style="padding:6px 11px;font-size:12.5px">새로고침</button></div>
+        <div class="dash-note" style="margin-top:0">perfect-toeic.com/free 에 들어온 사람 수·바로 보기·다운로드를 셉니다. 같은 사람이 여러 번 눌러도 <b>1명</b>으로 셉니다(브라우저 기준).
+          2026-12-14부터 셌어요. 인스타 앱 안에서 누르면 이전 페이지가 안 넘어와서 「주소 직접」으로 잡힐 수 있어요 — DM 링크는 꼬리표(?v=)로 따로 잡힙니다.</div>
+        <div id="fstSum" class="fst-sum"></div>
+        <div class="dash-list-head">📄 자료별</div>
+        <div class="wa-table-wrap"><table class="wa-table" id="fstItems"></table></div>
+        <div class="dash-list-head">🧭 어디서 들어왔나 (이전 페이지)</div>
+        <div class="wa-table-wrap"><table class="wa-table" id="fstSrc"></table></div>
+        <div class="dash-list-head">📅 날짜별</div>
+        <div class="wa-table-wrap"><table class="wa-table" id="fstDays"></table></div>
+      </div>
       <!-- 자료실 관리 (원장 지시 2026-08-17). 올린 직후는 '닫힘' — 아무도 못 받는다. -->
       <div class="dash-pane" data-dpane="lib">
         <div class="dash-list-head" style="margin-top:6px">📂 자료실
@@ -9137,6 +9172,43 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     taskLoad();
   });
 
+  // ── 무료 학습 자료실 통계 (2026-12-14) ──
+  var FST_SRC={insta_dm:'인스타 DM 링크 (리틀리 ?v=)',instagram:'인스타그램',blog:'네이버 블로그',naver:'네이버 검색',google:'구글 검색',site:'완토 홈페이지 안',kakao:'카카오톡',daum:'다음',direct:'주소 직접·앱 안(이전 페이지 없음)',test:'테스트'};
+  var fstTitles=null;
+  async function fstLoadTitles(){
+    if(fstTitles) return fstTitles; fstTitles={};
+    try{ var h=await (await fetch('/free/',{cache:'no-store'})).text(); var re=/no:\s*(\d+),\s*cat:\s*'[^']*',\s*title:\s*'([^']*)'/g, m; while((m=re.exec(h))) fstTitles[m[1]]=m[2]; }catch(e){}
+    return fstTitles;
+  }
+  async function fstLoad(){
+    if(!sb || !isMasterNow()) return;
+    var days=parseInt(($('fstRange')||{}).value||'7',10), q=sb.from('free_events').select('created_at,kind,item_no,src,tag,sid').neq('src','test').order('created_at',{ascending:false}).limit(20000);
+    if(days>0){ var since=new Date(Date.now()-(days-1)*864e5); var ks=new Date(since.getTime()+9*36e5).toISOString().slice(0,10); q=q.gte('created_at', new Date(ks+'T00:00:00+09:00').toISOString()); }
+    $('fstSum').innerHTML='<div><span>불러오는 중…</span></div>';
+    var r=await q, T=await fstLoadTitles();
+    if(r.error){ $('fstSum').innerHTML='<div><span>못 불러왔어요: '+esc(r.error.message)+'</span></div>'; return; }
+    var rows=r.data||[];
+    function uniq(arr){ var s={}; arr.forEach(function(x){ s[x.sid||Math.random()]=1; }); return Object.keys(s).length; }
+    var vis=rows.filter(function(x){return x.kind==='visit';}), vw=rows.filter(function(x){return x.kind==='view';}), dl=rows.filter(function(x){return x.kind==='download';});
+    var people=uniq(vis), dlp=uniq(dl);
+    $('fstSum').innerHTML='<div><b>'+people+'</b><span>들어온 사람</span></div><div><b>'+uniq(vw)+'</b><span>바로 보기 (사람)</span></div><div><b>'+dlp+'</b><span>다운로드 (사람)</span></div><div><b>'+(people?Math.round(dlp/people*100):0)+'%</b><span>들어와서 받은 비율</span></div>';
+    // 자료별
+    var byItem={}; vw.concat(dl).forEach(function(x){ var k=x.item_no||0; (byItem[k]=byItem[k]||{v:[],d:[]})[x.kind==='view'?'v':'d'].push(x); });
+    var ks=Object.keys(byItem).sort(function(a,b){return b-a;});
+    $('fstItems').innerHTML='<tr><th>번호</th><th>자료</th><th>바로 보기</th><th>다운로드</th><th>다운로드 횟수</th></tr>'+(ks.length?ks.map(function(k){ var o=byItem[k]; return '<tr><td>'+k+'</td><td>'+esc(T[k]||('#'+k))+'</td><td><b>'+uniq(o.v)+'</b>명</td><td><b>'+uniq(o.d)+'</b>명</td><td>'+o.d.length+'번</td></tr>'; }).join(''):'<tr><td colspan="5" style="color:var(--muted)">아직 기록이 없어요</td></tr>');
+    // 들어온 곳
+    var bySrc={}; vis.forEach(function(x){ var k=x.src||'direct'; (bySrc[k]=bySrc[k]||[]).push(x); });
+    var dlSid={}; dl.forEach(function(x){ dlSid[x.sid]=1; });
+    var sk=Object.keys(bySrc).sort(function(a,b){ return uniq(bySrc[b])-uniq(bySrc[a]); }), mx=sk.length?uniq(bySrc[sk[0]]):1;
+    $('fstSrc').innerHTML='<tr><th>어디서</th><th>들어온 사람</th><th>그중 다운로드</th><th>비율</th><th>꼬리표</th></tr>'+(sk.length?sk.map(function(k){ var a=bySrc[k], n=uniq(a), s={}; a.forEach(function(x){ if(dlSid[x.sid]) s[x.sid]=1; }); var d=Object.keys(s).length, tags={}; a.forEach(function(x){ if(x.tag) tags[x.tag]=(tags[x.tag]||0)+1; });
+      return '<tr><td><span class="fst-bar" style="width:'+Math.max(6,Math.round(n/mx*160))+'px"></span>'+esc(FST_SRC[k]||k)+'</td><td><b>'+n+'</b>명</td><td>'+d+'명</td><td>'+(n?Math.round(d/n*100):0)+'%</td><td style="font-size:12px;color:var(--muted)">'+esc(Object.keys(tags).map(function(t){return t+'×'+tags[t];}).join(' · '))+'</td></tr>'; }).join(''):'<tr><td colspan="5" style="color:var(--muted)">아직 기록이 없어요</td></tr>');
+    // 날짜별
+    var byDay={}; rows.forEach(function(x){ var d=new Date(new Date(x.created_at).getTime()+9*36e5).toISOString().slice(0,10); var o=byDay[d]=byDay[d]||{visit:[],view:[],download:[]}; o[x.kind].push(x); });
+    var dk=Object.keys(byDay).sort().reverse();
+    $('fstDays').innerHTML='<tr><th>날짜</th><th>들어온 사람</th><th>바로 보기</th><th>다운로드</th></tr>'+(dk.length?dk.map(function(d){ var o=byDay[d]; return '<tr><td>'+d+'</td><td><b>'+uniq(o.visit)+'</b></td><td>'+uniq(o.view)+'</td><td>'+uniq(o.download)+'</td></tr>'; }).join(''):'<tr><td colspan="4" style="color:var(--muted)">아직 기록이 없어요</td></tr>');
+  }
+  if($('fstReload')) $('fstReload').addEventListener('click', fstLoad);
+  if($('fstRange')) $('fstRange').addEventListener('change', fstLoad);
   function dashTab(name){
     var card=$('waAdmin'); if(!card) return;
     card.querySelectorAll('.dash-tab').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-dtab')===name); });
@@ -9151,6 +9223,7 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     if(name==='task') taskLoad();
     // 월말 정산 (2026-10-24) — 열 때마다 새로 계산한다
     if(name==='settle') stLoad();
+    if(name==='freestat') fstLoad();
     // 학생별 화면 — 열 때 학생 목록을 채운다.
     // 🚨 회원을 아직 안 읽었으면 여기서 읽는다(2026-09-11). 전에는 비어 있었다.
     if(name==='student' && typeof sdFillStudents==='function'){
@@ -18301,6 +18374,9 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     c.querySelectorAll('.dash-tab[data-dtab="chglog"]').forEach(function(b){ b.style.display = ops ? '' : 'none'; });
     // 월말 정산은 원장·부원장(master)만 — 실장(manager)·선생님 X (2026-10-24)
     c.querySelectorAll('.dash-tab[data-dtab="settle"]').forEach(function(b){ b.style.display = isMasterNow() ? '' : 'none'; });
+    // 자료실 통계는 원장·부원장(master)만 (2026-12-14 원장님 「원장부원장만」)
+    c.querySelectorAll('.dash-tab[data-dtab="freestat"]').forEach(function(b){ b.style.display = isMasterNow() ? '' : 'none'; });
+    if(!isMasterNow() && c.querySelector('.dash-pane[data-dpane="freestat"].on')) dashTab('members');
     if(!isMasterNow() && c.querySelector('.dash-pane[data-dpane="settle"].on')) dashTab('members');
     // 탭을 숨기는 것만으로는 부족하다 — 이미 그 탭을 열어 둔 채로 권한이 바뀌면 화면이 남는다.
     if(!ops && c.querySelector('.dash-pane[data-dpane="oplog"].on')) dashTab('members');
