@@ -17648,6 +17648,8 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     $('wkLg').innerHTML='<b style="background:var(--accent)"></b>수업 '+wkH(d.lh)+'<b style="background:'+DESK+'"></b>데스크 '+wkH(d.dh)+'<b style="background:#a3a3ad"></b>휴식 '+wkH(d.bh);
     window.__wkOnBreak=!!(mine&&mine.breaks&&mine.breaks.some(function(b){return !b.e;}));
     $('workBreak').textContent=window.__wkOnBreak?'🍚 휴식 끝':'🍚 휴식';
+    // 2026-12-14 원장님: 지금은 원장·부원장(master)만 찍는다
+    if(!master){ ok=false; $('wkWifi').className='wk-wifi no'; $('wkWifi').textContent='🔒 지금은 원장·부원장만 쓸 수 있어요'; }
     $('workBreak').disabled=!ok||!mine||!mine.clock_in||!!mine.clock_out;
     $('workIn').disabled=!ok; $('workOut').disabled=!ok;
     // 달 누적
