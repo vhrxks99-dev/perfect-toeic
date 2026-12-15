@@ -1110,6 +1110,10 @@
               <input id="lvtName" type="text" placeholder="이름" maxlength="20" required>
               <input id="lvtPhone" type="text" placeholder="연락처 (예: 010-1234-5678)" maxlength="30" required>
             </div>
+            <div class="lvt-lead-row">
+              <input id="lvtLeadLC" type="number" inputmode="numeric" placeholder="본인 LC 점수 (선택)" min="5" max="495">
+              <input id="lvtLeadRC" type="number" inputmode="numeric" placeholder="본인 RC 점수 (선택)" min="5" max="495">
+            </div>
             <label class="lvt-lead-agree"><input type="checkbox" id="lvtAgree" required> 개인정보 수집·이용(상담 목적)에 동의합니다.</label>
             <button type="submit" class="btn btn-primary" style="width:100%">진단 결과로 무료 상담 신청 <span class="arrow">→</span></button>
             <p class="lvt-lead-note">신청 시 예상 점수·진단 결과가 함께 전달되어 더 정확한 상담이 가능합니다.<br>제출하면 내용이 담긴 메일 창이 열리며, 메일을 보내면 접수됩니다.</p>
@@ -1877,9 +1881,15 @@ window.kISO=kISO; window.kBack=kBack; window.kp2=kp2;
   }
   // 로그인한 학생이 진단을 마치면 상담 폼을 내지 않아도 결과를 남긴다(신입생 진단 → 선생님 확인용)
   var autoSaved=false;
+  // 선생님·원장이 자기 계정(또는 학생 미리보기)으로 풀면 자기 기록으로 남지 않게 한다.
+  // 진짜 학생 계정일 때만 자동 저장, 그 밖은 상담 폼(이름·연락처 직접 입력)으로만 저장한다.
+  function isRealStudent(){
+    var p=window.WT_PROFILE, real=window.WT_REAL_PROFILE;
+    return !!(p && p.role==='student' && (!real || real.role==='student'));
+  }
   function autoSave(score, abils, weakA){
     autoSaved=false;
-    if(!window.sb || !window.WT_PROFILE) return;
+    if(!window.sb || !isRealStudent()) return;
     var p=window.WT_PROFILE;
     var payload={ name:(p.name||'회원'), phone:(p.phone||null), score:score,
       level:($('lvtLevel').textContent||'').replace('예상 레벨 — ',''),
@@ -1911,7 +1921,12 @@ window.kISO=kISO; window.kBack=kBack; window.kp2=kp2;
       if(!name){ alert('이름을 입력해주세요.'); return; }
       if(!phone){ alert('연락처를 입력해주세요.'); return; }
       if(!$('lvtAgree').checked){ alert('개인정보 수집·이용에 동의해주세요.'); return; }
-      var score=effScore()||null;   // 장부(diagnostics.score)는 예전부터 총점 기준이라 총점으로 남긴다
+      // 이름·연락처 칸 아래의 본인 LC/RC 점수(선택). 적었으면 그 값을, 비우면 위에서 넣은 성적표 값을 쓴다.
+      var lcRaw=($('lvtLeadLC').value||'').trim(), rcRaw=($('lvtLeadRC').value||'').trim();
+      var lcIn=lcRaw===''?null:Number(lcRaw), rcIn=rcRaw===''?null:Number(rcRaw);
+      if((lcIn!==null && (isNaN(lcIn)||lcIn<5||lcIn>495)) || (rcIn!==null && (isNaN(rcIn)||rcIn<5||rcIn>495))){ alert('LC·RC는 각각 5~495점 사이로 적어주세요.'); return; }
+      var useLC=lcIn!==null?lcIn:userLC, useRC=rcIn!==null?rcIn:userRC;
+      var score=(useLC!=null&&useRC!=null)?(useLC+useRC):(effScore()||null);   // 장부(diagnostics.score)는 총점 기준이라 총점으로 남긴다
       var level=($('lvtLevel').textContent||'').replace('예상 레벨 — ','');
       var ab=(lastDiag&&lastDiag.abils)||{};
       var btn=lead.querySelector('button[type=submit]');
@@ -1919,8 +1934,8 @@ window.kISO=kISO; window.kBack=kBack; window.kp2=kp2;
       if(btn){ btn.disabled=true; btn.textContent='접수 중...'; }
       var payload={ name:name, phone:phone, score:score, level:level,
         ab_infer:(ab.infer!=null?ab.infer:null), ab_locate:(ab.locate!=null?ab.locate:null), ab_connect:(ab.connect!=null?ab.connect:null), ab_vocab:(ab.vocab!=null?ab.vocab:null), ab_gram:(ab.gram!=null?ab.gram:null),
-        weak:(lastDiag?lastDiag.weak:''), detail:lastReportText, lc_score:userLC, rc_score:userRC,
-        student_id:(window.WT_PROFILE?window.WT_PROFILE.id:null),
+        weak:(lastDiag?lastDiag.weak:''), detail:lastReportText, lc_score:useLC, rc_score:useRC,
+        student_id:(isRealStudent()?window.WT_PROFILE.id:null),
         total_sec:(lastTimes?lastTimes.total:null), timed_out:ranOut,
         times:(lastTimes?lastTimes.items:null) };
       if(window.sb){
