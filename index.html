@@ -5549,8 +5549,10 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
         <!-- 2:1 짝 관리 (2026-09-11 원장 지시: "너무 어려운데 회원 페이지에 따로 만들면 좋을거같아").
              전에는 회원 → 고치기 → 맨 아래까지 들어가야 보였다. 여기로 꺼냈다. -->
         <button class="btn btn-ghost" id="waPairOpen" style="display:none">👥 2:1 짝 관리</button>
+        <button class="btn btn-ghost" id="waGuestOpen">➕ 가회원 추가</button>
       </div>
       <div id="waPairBox" style="display:none"></div>
+      <div id="waGuestBox" style="display:none"></div>
       <div class="mem-filters">
         <div class="cal-modes" id="waRoleFilter">
           <!-- 원장 지시(2026-08-10): 수강 종료한 학생과 수강 중인 학생을 따로 보고 싶다.
@@ -8176,6 +8178,72 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
   }
 
   if($('waPairOpen')) $('waPairOpen').onclick=pairToggle;
+  // ── 가회원 등록 (2026-12-15) — 가입 전 OT 학생을 직원이 직접 넣는다. DB 함수 guest_register 가 세 표를 한 번에 넣는다.
+  var _guestOpen=false;
+  function guestToday(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  async function guestDraw(){
+    var box=$('waGuestBox'); if(!box) return;
+    box.innerHTML='<div class="pair-panel"><div class="pair-empty">불러오는 중…</div></div>';
+    var rooms=[], staff=[];
+    try{
+      var r1=await window.sb.from('rooms').select('id,name').order('id');
+      if(r1.data) rooms=r1.data;
+      var r2=await window.sb.from('profiles').select('id,name,role').neq('role','student').neq('role','parent').order('name');
+      if(r2.data) staff=r2.data;
+    }catch(e){}
+    var roomOpts='<option value="">강의장 없음(수납만)</option>'+rooms.map(function(x){ return '<option value="'+x.id+'">'+esc(x.name)+'</option>'; }).join('');
+    var staffOpts='<option value="">담당 미정 (학원 몫)</option>'+staff.map(function(x){ return '<option value="'+esc(x.id)+'">'+esc(x.name||'-')+'</option>'; }).join('');
+    var inp='style="padding:7px 9px;border:1.5px solid var(--line-strong);border-radius:8px;font-size:13px;width:100%;box-sizing:border-box"';
+    box.innerHTML='<div class="pair-panel" style="padding:14px">'
+      +'<div style="font-weight:800;margin-bottom:8px">➕ 가회원 등록 <span style="color:var(--muted);font-weight:600;font-size:12px">· 가입 전 OT 학생. 같은 연락처로 가입하면 자동으로 옮겨진다</span></div>'
+      +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px">'
+      +'<label>이름<input id="gName" '+inp+'></label>'
+      +'<label>연락처<input id="gPhone" placeholder="010-0000-0000" '+inp+'></label>'
+      +'<label>구분<select id="gKind" '+inp+'><option value="ot">사전 OT</option><option value="payment">수강료</option></select></label>'
+      +'<label>금액(원)<input id="gAmount" type="number" min="0" step="1000" value="60000" '+inp+'></label>'
+      +'<label>결제 수단<select id="gMethod" '+inp+'><option>네이버페이</option><option>계좌이체</option><option>카드</option><option>현금</option></select></label>'
+      +'<label>결제일<input id="gPaid" type="date" value="'+guestToday()+'" '+inp+'></label>'
+      +'<label>강의장<select id="gRoom" '+inp+'>'+roomOpts+'</select></label>'
+      +'<label>수업 날짜<input id="gDate" type="date" value="'+guestToday()+'" '+inp+'></label>'
+      +'<label>시작<input id="gStart" type="time" value="13:00" '+inp+'></label>'
+      +'<label>끝<input id="gEnd" type="time" value="14:30" '+inp+'></label>'
+      +'<label>담당 강사<select id="gTeacher" '+inp+'>'+staffOpts+'</select></label>'
+      +'<label>메모<input id="gMemo" '+inp+'></label>'
+      +'</div>'
+      +'<div style="margin-top:10px;display:flex;gap:8px;align-items:center">'
+      +'<button class="btn btn-primary" id="gSubmit">등록</button>'
+      +'<span id="gMsg" style="font-size:13px;color:var(--muted)"></span></div></div>';
+    $('gSubmit').onclick=guestSubmit;
+  }
+  async function guestSubmit(){
+    var msg=$('gMsg'); function say(t,bad){ msg.textContent=t; msg.style.color=bad?'#c0342b':'#1b7f3b'; }
+    var name=($('gName').value||'').trim(), phone=($('gPhone').value||'').replace(/\D/g,'');
+    if(!name) return say('이름을 적어 주세요.',true);
+    if(phone.length<10) return say('연락처를 정확히 적어 주세요.',true);
+    var room=$('gRoom').value, date=$('gDate').value, st=$('gStart').value, en=$('gEnd').value;
+    var hasSched=!!(room && date && st && en);
+    if(hasSched && en<=st) return say('끝 시간이 시작 시간보다 빨라요.',true);
+    var amount=parseInt($('gAmount').value||'0',10)||0;
+    $('gSubmit').disabled=true; say('저장 중…',false);
+    var res=await window.sb.rpc('guest_register',{
+      p_name:name, p_phone:phone, p_kind:$('gKind').value, p_amount:amount,
+      p_method:$('gMethod').value, p_paid_on:$('gPaid').value||null,
+      p_room_id:hasSched?Number(room):null,
+      p_starts_at:hasSched?(date+'T'+st+':00+09:00'):null,
+      p_ends_at:hasSched?(date+'T'+en+':00+09:00'):null,
+      p_teacher_id:$('gTeacher').value||null, p_memo:($('gMemo').value||'').trim()||null
+    });
+    $('gSubmit').disabled=false;
+    if(res.error){ return say('등록하지 못했어요: '+(res.error.message||'알 수 없는 오류'),true); }
+    say('✓ '+name+' 가회원 등록했어요.',false);
+    ['gName','gPhone','gMemo'].forEach(function(id){ $(id).value=''; });
+  }
+  if($('waGuestOpen')) $('waGuestOpen').onclick=function(){
+    _guestOpen=!_guestOpen;
+    this.textContent=_guestOpen?'➕ 가회원 등록 닫기':'➕ 가회원 추가';
+    var box=$('waGuestBox'); if(!box) return;
+    if(_guestOpen){ box.style.display=''; guestDraw(); } else { box.style.display='none'; box.innerHTML=''; }
+  };
 
   // 🚨 단추는 **원장님에게만** 보인다. 회원 목록을 다시 그릴 때마다 확인한다.
   window.wtPairBtnSync=function(){
