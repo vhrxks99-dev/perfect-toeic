@@ -16990,6 +16990,14 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
       // 표가 없어 오류가 나는데, 그때는 버튼만 안 보이고 나머지는 그대로 돌아가야 한다.
       var r3b=await sb.from('kakao_queue').select('student_id,status,biz,requested_at,sent_at,body').eq('kind','payment_due').order('requested_at',{ascending:false});
       window.__wtKakao=(!r3b.error&&r3b.data)?r3b.data:null;
+      // 2026-12-20 원장님 「설문에서 연장 안 한다 하면 결제안내 목록에서 자동으로 빠지게(사유 알려주고)」
+      //   앱 「연장·결제」와 같은 서버 목록(renewal_board). renewal_board_20261220.sql 을 아직 안 돌렸으면
+      //   오류가 나는데, 그때는 예전처럼 아무도 안 빼고 그대로 보여 준다.
+      //   설문에서 온 답·사유는 서버가 원장·부원장·실장에게만 준다(선생님에게는 「원장 확인 중」).
+      try{
+        var r3c=await sb.rpc('renewal_board');
+        window.__wtRenewBoard=(!r3c.error&&Array.isArray(r3c.data))?r3c.data:null;
+      }catch(e3c){ window.__wtRenewBoard=null; }
     }
     // 2026-08-08 원장 지시로 차감 기준이 '출석'에서 '스케줄'로 바뀌었다.
     // 서버 sessions_left() 와 같은 식으로 세야 화면과 알림이 어긋나지 않는다.
@@ -17220,6 +17228,30 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
                       return !(x.rem<=0 && last < Date.now()-7*86400000);
                     })
                     .sort(function(a,b){ return a.rem-b.rem; });
+    // 2026-12-20 「연장 안 함」(end) · 「원장 확인 중」(hold) 학생은 결제 안내에서 빼고 아래에 따로 적는다.
+    var rbStop={};
+    (window.__wtRenewBoard||[]).forEach(function(r){
+      if(r && (r.bucket==='end'||r.bucket==='hold')) rbStop[String(r.student_id)]=r;
+    });
+    var rbOut=due.filter(function(x){ return !!rbStop[String(x.s.id)]; });
+    due=due.filter(function(x){ return !rbStop[String(x.s.id)]; });
+    var RB_WHY={cost:'수업료 부담',time:'시간·일정',noprogress:'점수가 안 오름',goal:'목표 점수 달성',self:'혼자 해 봄',teacher:'선생님과 안 맞음',etc:'기타'};
+    var rbLine='';
+    if(rbOut.length){
+      rbLine='<div style="margin-top:8px"><b style="color:#c0342b">🛑 연장 안 함 · '+rbOut.length+'명</b> '
+        + '<span style="color:var(--muted);font-weight:700;font-size:12px">결제 안내에서 뺐어요 · 마음이 바뀌면 앱 「연장·결제」에서 「다시 연장으로」</span>'
+        + '<div style="margin-top:4px;line-height:1.9">'
+        + rbOut.map(function(x){
+            var r=rbStop[String(x.s.id)];
+            var why = r.bucket==='hold' ? '원장 확인 중'
+                    : ((r.reasons||[]).map(function(k){ return RB_WHY[k]||k; }).join(', ') || '사유 없음')
+                      + (r.src==='survey' ? ' (설문)' : '');
+            return '<span style="display:inline-block;margin-right:14px"><b>'+esc(x.s.name||'-')+'</b> '
+                 + '<span style="font-weight:800">남은 '+x.rem+'회</span>'
+                 + '<span style="color:var(--muted);font-weight:700"> · '+esc(why)+'</span></span>';
+          }).join('')
+        + '</div></div>';
+    }
     // 나간 안내. 목록이 비었을 때 칸을 통째로 숨기면 기능이 죽은 줄 아신다
     // (2026-08-14 원장 "하나로 합친 거 맞아? 모바일에 안 뜨는데?" — 사실은 대상이 0명이었다).
     // 그래서 '없습니다'라고 적고, 나간 것을 같이 보여준다.
@@ -17294,7 +17326,7 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     }
     if(!due.length){
       $('attDue').innerHTML='💳 <b>결제 안내</b> <span style="color:var(--muted);font-weight:700">지금 안내가 필요한 학생은 없습니다.</span>'
-        + sentLine;
+        + rbLine + sentLine;
       $('attDue').style.display='';
       return;
     }
@@ -17375,6 +17407,7 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
          }).join('')
        + '</div></div>';
     }
+    h+=rbLine;
     h+=sentLine;
     h+='<div style="margin-top:8px;color:var(--muted);font-weight:700">자동 알림톡은 멈췄습니다(2026-09-30). '
      + '남은 수업이 <b>1회 이하</b>인 학생 옆 <b>「보내기」</b>를 누르면 완벽한토익 카카오톡 채널로 결제 안내가 나갑니다.<br>'
