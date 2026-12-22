@@ -6362,6 +6362,8 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     <!-- 전용 커리큘럼 PDF (2026-09-30). 앱 「내 학습」과 같은 표(curriculums)·저장통(curriculum).
          다 만든 것(status=done)만 보인다. 없으면 자리도 없다. -->
     <div id="myCurPdf" style="display:none"></div>
+    <!-- 교재 음원 (2026-12-22) — 누르면 아래 #waAudio 창. 앱 「내 학습 → 교재 음원」과 같다. -->
+    <button type="button" class="bkau-entry" id="myAudioEntry" onclick="window.wtAudioOpen&&window.wtAudioOpen()"><span style="font-size:20px">🎧</span><span style="flex:1"><b>교재 음원</b><br><span style="font-size:12px;color:var(--muted)">LC 1000제 · 진단테스트 LC · 토익스피킹 MP3</span></span><span class="bkau-go">듣기 ›</span></button>
     <div id="myDiag" style="display:none"></div>
     <div id="myTeacher"></div>
     <div class="dash-list-head">🎫 내 수강권 (남은 수업 횟수)</div>
@@ -21633,4 +21635,313 @@ html,body{overflow-x:clip}
 </script>
 <!-- 완토 Talk (2026-11-28) -->
 <script src="talk.js?v=20261128j" defer></script>
+<!-- ================= 교재 음원 (2026-12-22 원장님 시안 승인 — C:\Temp\ws\lcapp\m2.png) =================
+     앱 「내 학습 → 교재 음원」과 같은 화면. 목록은 저장통 book-audio/manifest.json 하나를 앱·웹이 같이 읽는다.
+     음원은 비공개 저장통(book-audio, 토익스피킹은 speaking-audio)이라 누를 때마다 3시간짜리 서명 주소를 받는다.
+     🚨 클래스는 전부 bkau- 로 시작(다른 이름과 안 겹치게). -->
+<style>
+.bkau-entry{display:flex;width:100%;align-items:center;gap:10px;padding:12px 14px;margin:14px 0 8px;border:1px solid var(--line,#e3e6ec);border-radius:12px;background:#fff;cursor:pointer;text-align:left;font:inherit}
+.bkau-entry b{color:var(--ink)}
+.bkau-entry .bkau-go{font-size:13px;font-weight:700;color:#1f5fe0}
+#waAudio.wa-overlay{z-index:210}
+.bkau-card{background:#f3f6fd;border-radius:22px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);width:100%;max-width:440px;height:min(820px,92vh);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.bkau-top{display:flex;align-items:center;gap:8px;background:#fff;padding:14px 14px 12px;border-bottom:1px solid #e3e8f3}
+.bkau-back{background:none;border:0;font-size:22px;line-height:1;color:#1f5fe0;cursor:pointer;width:30px;height:30px;visibility:hidden}
+.bkau-back.on{visibility:visible}
+.bkau-title{flex:1;text-align:center;font-size:16.5px;font-weight:800;color:#15181E;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bkau-x{background:none;border:0;font-size:26px;line-height:1;color:#8a93a6;cursor:pointer;width:30px;height:30px}
+.bkau-body{flex:1;overflow:auto;padding:16px 14px 18px;display:flex;flex-direction:column;gap:10px}
+.bkau-tabs{display:flex;gap:8px}
+.bkau-tab{flex:1;border-radius:999px;padding:11px 0;font:inherit;font-size:14px;font-weight:800;cursor:pointer;border:1.5px solid #cfdcf7;background:#fff;color:#1f5fe0}
+.bkau-tab.on{background:#1f5fe0;border-color:#1f5fe0;color:#fff}
+.bkau-group{font-size:12.5px;font-weight:800;color:#1f5fe0;margin:6px 2px 0}
+.bkau-book{display:flex;align-items:center;gap:13px;background:#fff;border:0;border-radius:16px;padding:12px;cursor:pointer;text-align:left;font:inherit;width:100%}
+.bkau-book[disabled]{cursor:default}
+.bkau-cover{flex:none;width:58px;height:76px;border-radius:6px;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-size:11px;font-weight:800;line-height:1.35;white-space:pre-line;padding:4px}
+.bkau-bname{font-size:15px;font-weight:800;color:#15181E;margin-bottom:6px}
+.bkau-tags{display:flex;gap:6px;flex-wrap:wrap}
+.bkau-tag{font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px}
+.bkau-tag.r{color:#d63a4a;background:#fdecee}
+.bkau-tag.b{color:#1f5fe0;background:#e7eefc}
+.bkau-tag.s{color:#6b7385;background:#e9edf5}
+.bkau-cimg{flex:none;width:58px;height:77px;border-radius:4px;object-fit:cover;background:#e3e8f3;box-shadow:0 1px 3px rgba(20,40,90,.18)}
+.bkau-add{display:flex;align-items:center;gap:13px;border:1.5px dashed #c4cfe4;border-radius:16px;padding:12px}
+.bkau-add .bkau-cover{background:#dde4f2;color:#6b7385}
+.bkau-add span{font-size:15px;font-weight:700;color:#6b7385}
+.bkau-test{display:flex;align-items:center;background:#fff;border:0;border-radius:14px;padding:13px 16px;cursor:pointer;text-align:left;font:inherit;width:100%}
+.bkau-test[disabled]{cursor:default}
+.bkau-test .bkau-tname{font-size:15px;font-weight:800;color:#15181E}
+.bkau-test .bkau-tmeta{font-size:12px;color:#6b7385;margin-top:2px}
+.bkau-pill{margin-left:auto;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700;color:#fff}
+.bkau-pill.s{background:#e9edf5;color:#6b7385}
+.bkau-full{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:16px;padding:15px;color:#fff;font:inherit;font-size:17px;font-weight:800;cursor:pointer}
+.bkau-full small{font-size:12px;font-weight:700;opacity:.8}
+.bkau-sec{font-size:14.5px;font-weight:800;color:#15181E;margin:6px 2px 0}
+.bkau-sec small{font-size:12px;font-weight:500;color:#6b7385}
+.bkau-parts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bkau-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bkau-btn{background:#fff;border:1px solid #dfe5f1;border-radius:11px;padding:11px 0;font:inherit;font-size:14px;font-weight:700;color:#15181E;cursor:pointer}
+.bkau-parts .bkau-btn{border-color:#cfdcf7;color:#1f5fe0}
+.bkau-btn.on{border-color:var(--bkau-tone,#d63a4a);background:var(--bkau-wash,#fdecee);color:var(--bkau-tone,#d63a4a)}
+.bkau-msg{text-align:center;color:#6b7385;font-size:14px;padding:40px 10px;line-height:1.7}
+.bkau-msg button{margin-top:12px;background:#1f5fe0;color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+.bkau-bar{display:none;background:#fff;border-top:1px solid #e3e8f3;padding:12px 16px 14px}
+.bkau-bar.on{display:block}
+.bkau-brow1{display:flex;align-items:baseline;gap:8px}
+.bkau-bname2{flex:1;font-size:13.5px;font-weight:800;color:#15181E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bkau-btime{font-size:12px;color:#6b7385;font-variant-numeric:tabular-nums}
+.bkau-track{height:5px;border-radius:3px;background:#e6eaf2;margin:8px 0 10px;cursor:pointer;position:relative;overflow:hidden}
+.bkau-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--bkau-tone,#d63a4a);border-radius:3px}
+.bkau-brow2{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bkau-rates{display:flex;gap:9px}
+.bkau-rate{background:none;border:0;font:inherit;font-size:12.5px;font-weight:600;color:#6b7385;cursor:pointer;padding:2px}
+.bkau-rate.on{color:var(--bkau-tone,#d63a4a);font-weight:800}
+.bkau-ctrls{display:flex;align-items:center;gap:14px}
+.bkau-ic{background:none;border:0;cursor:pointer;color:#43434C;font-size:15px;padding:4px}
+.bkau-play{width:38px;height:38px;border-radius:50%;border:0;background:var(--bkau-tone,#d63a4a);color:#fff;font-size:15px;cursor:pointer}
+.bkau-rep{background:none;border:0;font:inherit;font-size:12.5px;font-weight:600;color:#8a93a6;cursor:pointer;display:flex;align-items:center;gap:4px}
+.bkau-rep.on{color:#1f5fe0}
+.bkau-err{color:#d2483c;font-size:12px;font-weight:700;margin-top:6px}
+</style>
+<div class="wa-overlay" id="waAudio" aria-hidden="true">
+  <div class="bkau-card">
+    <div class="bkau-top">
+      <button class="bkau-back" id="bkauBack" type="button" aria-label="뒤로">&#8249;</button>
+      <div class="bkau-title" id="bkauTitle">교재 음원</div>
+      <button class="bkau-x" id="bkauClose" type="button" aria-label="닫기">&times;</button>
+    </div>
+    <div class="bkau-body" id="bkauBody"></div>
+    <div class="bkau-bar" id="bkauBar">
+      <div class="bkau-brow1"><div class="bkau-bname2" id="bkauNow"></div><div class="bkau-btime" id="bkauTime">0:00 / 0:00</div></div>
+      <div class="bkau-track" id="bkauTrack"><div class="bkau-fill" id="bkauFill"></div></div>
+      <div class="bkau-brow2">
+        <div class="bkau-rates" id="bkauRates"></div>
+        <div class="bkau-ctrls">
+          <button class="bkau-ic" id="bkauPrev" type="button" aria-label="이전">&#9198;</button>
+          <button class="bkau-play" id="bkauPlay" type="button" aria-label="재생">&#9654;</button>
+          <button class="bkau-ic" id="bkauNext" type="button" aria-label="다음">&#9197;</button>
+        </div>
+        <button class="bkau-rep" id="bkauRep" type="button">&#128257; 한 문항 반복</button>
+      </div>
+      <div class="bkau-err" id="bkauErr" style="display:none"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var RED='#d63a4a', BLUE='#1f5fe0', RATES=[0.8,1,1.2];
+  var man=null, tab='toeic', view='home', bookId=null, testNo=null;
+  var au=new Audio(); au.preload='auto';
+  // 재생 상태 — list: 지금 줄(전체 하나 / 파트 줄 / 문항 줄), idx: 그 안의 몇 번째
+  var P={list:[], idx:0, head:'', key:'', rate:1, repeat:false, seq:0};
+  var urlCache={};
+  // 표지 그림 서명 주소 — 화면 열 때 한 번에 받고 하루 쓴다. 못 받으면 글자 네모로 보인다.
+  var covers={}, coverUntil=0;
+  async function loadCovers(){
+    var paths=[]; man.books.forEach(function(b){ if(b.coverImg && paths.indexOf(b.coverImg)<0) paths.push(b.coverImg); });
+    if(!paths.length || (coverUntil>Date.now() && paths.every(function(p){ return covers[p]; }))) return;
+    try{
+      var r=await window.sb.storage.from('book-audio').createSignedUrls(paths, 86400);
+      if(r.error || !r.data) return;
+      r.data.forEach(function(d){ if(d.path && d.signedUrl && !d.error) covers[d.path]=d.signedUrl; });
+      coverUntil=Date.now()+23*3600*1000;
+    }catch(e){}
+  }
+  function coverHtml(x){
+    var box='<span class="bkau-cover" style="background:'+tone(x)+'">'+esc(x.cover||x.title)+'</span>';
+    var u=x.coverImg && covers[x.coverImg];
+    if(!u) return box;
+    // 그림을 못 받으면 글자 네모로 바꾼다
+    return '<img class="bkau-cimg" alt="'+esc(x.title)+' 표지" src="'+esc(u)+'" data-fallback="'+esc(box)+'" onerror="this.outerHTML=this.getAttribute(\'data-fallback\')">';
+  }
+  function $(id){ return document.getElementById(id); }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(k){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]; }); }
+  function mmss(s){ s=Math.max(0,Math.floor(s||0)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+  function tone(b){ return b && b.tone==='red' ? RED : BLUE; }
+  // 회차 화면 버튼·재생줄 색 — LC 자료는 빨강(accent), 없으면 표지 색
+  function accent(b){ return b && (b.accent||b.tone)==='red' ? RED : BLUE; }
+  function testReady(t){ return !!((t.full&&t.full.path)||(t.parts&&t.parts.length)||(t.items&&t.items.length)); }
+  function bookReady(b){ return b.tests.some(testReady); }
+  function findBook(){ return man && man.books.filter(function(b){ return b.id===bookId; })[0]; }
+  function findTest(b){ return b && b.tests.filter(function(t){ return t.no===testNo; })[0]; }
+
+  async function loadManifest(force){
+    if(man && !force) return man;
+    if(!window.sb) throw new Error('연결이 안 됐어요.');
+    var s=await window.sb.storage.from('book-audio').createSignedUrl('manifest.json', 60);
+    if(s.error || !s.data) throw new Error('음원 목록을 불러오지 못했어요.');
+    var r=await fetch(s.data.signedUrl, {cache:'no-store'});
+    if(!r.ok) throw new Error('음원 목록을 불러오지 못했어요.');
+    var m=await r.json();
+    if(!m || !Array.isArray(m.books)) throw new Error('음원 목록이 비어 있어요.');
+    man=m; return m;
+  }
+  async function signed(bucket, path){
+    var k=bucket+'/'+path, hit=urlCache[k];
+    if(hit && hit.until>Date.now()) return hit.url;
+    var s=await window.sb.storage.from(bucket).createSignedUrl(path, 10800);
+    if(s.error || !s.data) throw new Error('음원을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+    urlCache[k]={url:s.data.signedUrl, until:Date.now()+(10800-1800)*1000};
+    return s.data.signedUrl;
+  }
+
+  // ── 화면 그리기 ──
+  function render(){
+    var body=$('bkauBody'), back=$('bkauBack'), title=$('bkauTitle');
+    back.classList.toggle('on', view!=='home');
+    if(!man){ return; }
+    var b=findBook(), h='';
+    if(view==='home'){
+      title.textContent='교재 음원';
+      h+='<div class="bkau-tabs">'+man.tabs.map(function(t){ return '<button type="button" class="bkau-tab'+(t.key===tab?' on':'')+'" data-tab="'+esc(t.key)+'">'+esc(t.label)+'</button>'; }).join('')+'</div>';
+      var books=man.books.filter(function(x){ return x.tab===tab; }), groups=[];
+      books.forEach(function(x){ var g=x.group||''; if(groups.indexOf(g)<0) groups.push(g); });
+      groups.forEach(function(g){
+        if(g) h+='<div class="bkau-group">'+esc(g)+'</div>';
+        books.filter(function(x){ return (x.group||'')===g; }).forEach(function(x){
+          var ok=bookReady(x);
+          h+='<button type="button" class="bkau-book" data-book="'+esc(x.id)+'"'+(ok?'':' disabled')+'>'
+            +coverHtml(x)
+            +'<span style="flex:1"><div class="bkau-bname">'+esc(x.title)+'</div><div class="bkau-tags">'
+            +(ok ? (x.tags||[]).map(function(tg,i){ return '<span class="bkau-tag '+(i===0?'r':'b')+'">'+esc(tg)+'</span>'; }).join('')
+                 : '<span class="bkau-tag s">음원 준비 중</span>')
+            +'</div></span>'+(ok?'<span style="color:#a3a3ad;font-size:18px">&#8250;</span>':'')+'</button>';
+        });
+      });
+      if(tab==='toeic') h+='<div class="bkau-add"><span class="bkau-cover">곧\n출간</span><span>새 교재가 나오면 여기 추가</span></div>';
+    } else if(view==='tests' && b){
+      title.textContent=b.title;
+      b.tests.forEach(function(t){
+        var ok=testReady(t);
+        h+='<button type="button" class="bkau-test" data-test="'+t.no+'"'+(ok?'':' disabled')+'>'
+          +'<span><div class="bkau-tname">'+esc(t.label)+'</div>'+(t.meta?'<div class="bkau-tmeta">'+esc(t.meta)+'</div>':'')+'</span>'
+          +(ok?'<span class="bkau-pill" style="background:'+accent(b)+'">듣기 &#8250;</span>':'<span class="bkau-pill s">준비 중</span>')+'</button>';
+      });
+    } else if(view==='test' && b){
+      var t=findTest(b); if(!t){ view='home'; return render(); }
+      title.textContent = b.tests.length===1 ? b.title : t.label;
+      var key=b.id+':'+t.no, cur=(P.key===key)?P.list[P.idx]:null;
+      var on=function(f){ return cur && cur.path===f.path ? ' on' : ''; };
+      if(t.full) h+='<button type="button" class="bkau-full" data-play="full" style="background:'+accent(b)+'">&#9654; 전체 듣기 (실전처럼)'+(t.full.dur?' <small>'+mmss(t.full.dur)+'</small>':'')+'</button>';
+      if(t.parts && t.parts.length){
+        h+='<div class="bkau-sec">파트별 듣기</div><div class="bkau-parts">'
+          +t.parts.map(function(p,i){ return '<button type="button" class="bkau-btn'+on(p)+'" data-play="parts" data-i="'+i+'">'+esc(p.label)+'</button>'; }).join('')+'</div>';
+      }
+      if(t.items && t.items.length){
+        h+='<div class="bkau-sec">문항별 듣기'+(t.itemNote?' <small>· '+esc(t.itemNote)+'</small>':'')+'</div><div class="bkau-grid">'
+          +t.items.map(function(p,i){ return '<button type="button" class="bkau-btn'+on(p)+'" data-play="items" data-i="'+i+'">'+esc(p.label)+'</button>'; }).join('')+'</div>';
+      }
+      if(!testReady(t)) h='<div class="bkau-msg">이 회차 음원은 준비 중이에요.</div>';
+    }
+    body.innerHTML=h;
+    body.style.setProperty('--bkau-tone', accent(b));
+    body.style.setProperty('--bkau-wash', accent(b)===RED?'#fdecee':'#e7eefc');
+  }
+
+  function tracks(b, files){ return (files||[]).map(function(f){ return {path:f.path, dur:f.dur, label:f.label||'전체', bucket:b.bucket}; }); }
+
+  function now(){ var t=P.list[P.idx]; if(!t) return P.head; return (P.list.length>1||t.label!=='전체') ? P.head+' · '+t.label : P.head+' · 전체 듣기'; }
+
+  async function playAt(i){
+    var t=P.list[i]; if(!t) return;
+    var seq=++P.seq; P.idx=i;
+    $('bkauErr').style.display='none';
+    $('bkauBar').classList.add('on'); $('bkauNow').textContent=now(); render(); drawBar();
+    try{
+      var url=await signed(t.bucket, t.path);
+      if(seq!==P.seq) return;
+      au.src=url; au.loop=P.repeat; au.playbackRate=P.rate; au.defaultPlaybackRate=P.rate;
+      await au.play();
+    }catch(e){
+      if(seq!==P.seq) return;
+      $('bkauErr').textContent=(e && e.message && /음원/.test(e.message)) ? e.message : '재생하지 못했어요. 다시 눌러 주세요.';
+      $('bkauErr').style.display='';
+    }
+  }
+  function playList(list, i, head, key, col){ P.list=list; P.head=head; P.key=key; $('bkauBar').style.setProperty('--bkau-tone', col||RED); playAt(i); }
+
+  function drawBar(){
+    var d=au.duration||((P.list[P.idx]||{}).dur)||0, c=au.currentTime||0;
+    $('bkauTime').textContent=mmss(c)+' / '+mmss(d);
+    $('bkauFill').style.width=(d>0?Math.min(100,c/d*100):0)+'%';
+    $('bkauPlay').innerHTML = au.paused ? '&#9654;' : '&#10074;&#10074;';
+    $('bkauRates').innerHTML=RATES.map(function(r){ return '<button type="button" class="bkau-rate'+(P.rate===r?' on':'')+'" data-rate="'+r+'">'+r.toFixed(1)+'&times;</button>'; }).join('');
+    $('bkauRep').classList.toggle('on', P.repeat);
+    var single=P.list.length<=1;
+    $('bkauPrev').setAttribute('aria-label', single?'10초 뒤로':'이전'); $('bkauNext').setAttribute('aria-label', single?'10초 앞으로':'다음');
+    $('bkauPrev').innerHTML= single ? '&#9194;' : '&#9198;'; $('bkauNext').innerHTML= single ? '&#9193;' : '&#9197;';
+  }
+  function step(dir){
+    if(P.list.length<=1){ au.currentTime=Math.max(0,(au.currentTime||0)+dir*10); return; }
+    if(dir<0 && au.currentTime>3){ au.currentTime=0; return; }
+    var n=P.idx+dir; if(n>=0 && n<P.list.length) playAt(n);
+  }
+
+  au.addEventListener('timeupdate', drawBar);
+  au.addEventListener('play', drawBar);
+  au.addEventListener('pause', drawBar);
+  au.addEventListener('loadedmetadata', drawBar);
+  au.addEventListener('ended', function(){ if(!P.repeat && P.idx+1<P.list.length) playAt(P.idx+1); else drawBar(); });
+
+  function wire(){
+    $('bkauBody').addEventListener('click', function(e){
+      var el=e.target.closest('button'); if(!el || el.disabled) return;
+      if(el.dataset.tab){ tab=el.dataset.tab; render(); return; }
+      if(el.dataset.book){
+        bookId=el.dataset.book; var b=findBook(); if(!b) return;
+        if(b.tests.length===1){ testNo=b.tests[0].no; view='test'; } else view='tests';
+        render(); $('bkauBody').scrollTop=0; return;
+      }
+      if(el.dataset.test){ testNo=Number(el.dataset.test); view='test'; render(); $('bkauBody').scrollTop=0; return; }
+      if(el.dataset.play){
+        var b2=findBook(), t=findTest(b2); if(!t) return;
+        var head = b2.tests.length===1 ? b2.title : t.label, key=b2.id+':'+t.no;
+        if(el.dataset.play==='full') playList(tracks(b2,[t.full]), 0, head, key, accent(b2));
+        else playList(tracks(b2, t[el.dataset.play]), Number(el.dataset.i)||0, head, key, accent(b2));
+      }
+    });
+    $('bkauBack').onclick=function(){
+      var b=findBook();
+      if(view==='test' && b && b.tests.length>1) view='tests'; else view='home';
+      render(); $('bkauBody').scrollTop=0;
+    };
+    $('bkauClose').onclick=close;
+    $('waAudio').addEventListener('click', function(e){ if(e.target===$('waAudio')) close(); });
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape' && $('waAudio').classList.contains('on')) close(); });
+    $('bkauPlay').onclick=function(){ if(!P.list.length) return; if(au.paused) au.play().catch(function(){}); else au.pause(); };
+    $('bkauPrev').onclick=function(){ step(-1); };
+    $('bkauNext').onclick=function(){ step(1); };
+    $('bkauRep').onclick=function(){ P.repeat=!P.repeat; au.loop=P.repeat; drawBar(); };
+    $('bkauRates').addEventListener('click', function(e){ var el=e.target.closest('[data-rate]'); if(!el) return; P.rate=Number(el.dataset.rate); au.playbackRate=P.rate; au.defaultPlaybackRate=P.rate; drawBar(); });
+    $('bkauTrack').addEventListener('click', function(e){
+      var d=au.duration; if(!(d>0)) return;
+      var r=this.getBoundingClientRect(); au.currentTime=Math.max(0,Math.min(d-0.3,(e.clientX-r.left)/r.width*d));
+    });
+  }
+  // 창을 닫으면 소리도 멈춘다(보이지 않는 데서 계속 나오면 끌 곳을 못 찾는다)
+  function close(){ au.pause(); $('waAudio').classList.remove('on'); $('waAudio').setAttribute('aria-hidden','true'); }
+
+  // opts.manifest — 시험용(로그인 없이 화면만 그려 볼 때). 실제로는 비워 둔다.
+  window.wtAudioOpen = async function(opts){
+    var ov=$('waAudio'); if(!ov) return;
+    ov.classList.add('on'); ov.setAttribute('aria-hidden','false');
+    view='home'; bookId=null; testNo=null;
+    if(opts && opts.manifest){ man=opts.manifest; if(opts.covers) covers=opts.covers; render(); return; }
+    var body=$('bkauBody');
+    try{
+      var ses=window.sb ? await window.sb.auth.getSession() : null;
+      if(!ses || !ses.data || !ses.data.session){ body.innerHTML='<div class="bkau-msg">로그인하면 교재 음원을 들을 수 있어요.</div>'; return; }
+      if(!man) body.innerHTML='<div class="bkau-msg">불러오는 중…</div>';
+      await loadManifest(false); render();
+      await loadCovers(); if(view==='home') render();
+    }catch(e){
+      body.innerHTML='<div class="bkau-msg">'+esc(e && e.message || '음원 목록을 불러오지 못했어요.')+'<br><button type="button" id="bkauRetry">다시 불러오기</button></div>';
+      var rb=$('bkauRetry'); if(rb) rb.onclick=function(){ man=null; window.wtAudioOpen(); };
+    }
+  };
+  // 테스트용: 열린 화면을 원하는 곳으로(스크린샷 찍을 때)
+  window.wtAudioGo = function(v, b, t){ view=v; bookId=b||null; testNo=t||null; render(); };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+})();
+</script>
 </body></html>
