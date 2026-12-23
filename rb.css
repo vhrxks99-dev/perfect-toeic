@@ -50,3 +50,36 @@ html .rb.rb{padding:0}html .site-foot a{color:inherit;text-decoration:none}
 /* 12/23 태완쌤 「사진 가려지게 하면 어떡해」: 오시는 길 글을 사진 밖으로 */
 .rb .r-place{padding:88px 0 96px}.rb .r-place .r-w{display:block}.rb .r-shot{display:block;width:min(1152px,calc(100% - 48px));margin:0 auto 32px;aspect-ratio:2/1;object-fit:cover;object-position:50% 55%;border-radius:16px}.rb .r-place .r-pane{background:none;padding:0;border-radius:0;box-shadow:none;max-width:none}
 @media(max-width:860px){.rb .r-place{padding:56px 0 64px}.rb .r-shot{width:calc(100% - 40px);aspect-ratio:4/3;margin-bottom:24px}}
+/* 12/23 태완쌤: 진단 설명 한 줄, 소규모 수업 디자인 */
+.rb .r-one{white-space:nowrap;font-size:clamp(13.5px,1.45vw,20px)}
+@media(max-width:860px){.rb .r-one{font-size:min(3.85vw,18px)}}
+/* 12/23 「두 메뉴가 섞여 있는 느낌」: 진단 칸은 흰 바탕으로 나눔 */
+.rb .r-dx{background:#fff}.rb .r-books{padding-top:104px}.rb .r-app .r-one{font-size:clamp(13.5px,1.3vw,19px)}@media(max-width:860px){.rb .r-books{padding-top:64px}.rb .r-app .r-one{font-size:min(4.4vw,18px)}}
+/* 12/23 「소규모 아예 갈아엎자」: 위에서 본 책상 그림 */
+.rb .r-tb{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:56px}.rb .r-tb svg{display:block;width:100%;max-width:300px;margin:auto}.rb .r-tb .tb{fill:#cfe0ff}.rb .r-tb .tc{fill:#10264f}.rb .r-tb .me{fill:#1f5fe0}.rb .r-tb .st{fill:#8fb1f5}.rb .r-tb text{fill:#fff;font-size:18px;font-weight:700;text-anchor:middle}
+.rb .r-tb figcaption{display:flex;justify-content:center;align-items:baseline;gap:12px;margin-top:22px}.rb .r-tb figcaption b{font-size:32px;letter-spacing:-.03em}.rb .r-tb figcaption span{color:var(--sub);font-size:18px}
+.rb .r-sj{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:64px;padding-top:36px;border-top:1px solid #c9d8f5}.rb .r-sj b{display:block;font-size:22px;letter-spacing:-.02em;transition:color .2s}.rb .r-sj span{color:var(--sub);font-size:16px}.rb .r-sj a:hover b{color:var(--blue)}
+@media(max-width:860px){.rb .r-tb{grid-template-columns:1fr 1fr;gap:34px 12px;margin-top:34px}.rb .r-tb figure:last-child{grid-column:1/-1}.rb .r-tb figure:last-child svg{max-width:210px}.rb .r-tb figcaption{margin-top:10px;gap:8px}.rb .r-tb figcaption b{font-size:26px}.rb .r-tb figcaption span{font-size:16px}.rb .r-sj{grid-template-columns:1fr 1fr;gap:22px 16px;margin-top:40px;padding-top:28px}.rb .r-sj b{font-size:20px}}
+/* 12/23 「대문 사진이 전부 잘린다」: 사진은 원래 비율 그대로, 글은 사진 밖으로 */
+.rb:not(#hero) .r-hero,#hero.rb .r-r2{display:grid;grid-template-columns:1fr 1.35fr;gap:56px;align-items:center;padding:56px max(24px,calc((100% - 1152px)/2));background:#dbe8fe;color:var(--ink)}
+.rb:not(#hero) .r-hero:after,#hero.rb .r-r2:after{content:none}
+.rb:not(#hero) .r-hero .r-full,#hero.rb .r-r2 .r-full{position:static;order:2;width:100%;height:auto;aspect-ratio:16/9;border-radius:16px}
+.rb:not(#hero) .r-hero .r-w,#hero.rb .r-r2 .r-w{min-height:0;padding:0;margin:0;display:block}
+.rb:not(#hero) .r-hero h1{color:var(--ink);font-size:clamp(34px,3.9vw,54px)}.rb:not(#hero) .r-hero p{color:var(--sub);margin:16px 0 0}.rb:not(#hero) .r-hero .r-acts{margin-top:28px}
+#hero.rb .r-r2{background:#10264f;color:#fff;padding-block:88px}
+#hero.rb .r-hero .r-w{min-height:max(560px,56.25vw)}
+.rb .r-shot{aspect-ratio:16/9}.rb .r-map{height:auto!important;aspect-ratio:1120/716}
+.rb .r-gal{display:grid;grid-template-columns:1.7778fr .8fr .8fr!important}.rb .r-gal img{height:auto!important;aspect-ratio:4/5;object-fit:cover;display:block!important}.rb .r-gal img:first-child{aspect-ratio:16/9}
+@media(max-width:860px){.rb:not(#hero) .r-hero,#hero.rb .r-r2{grid-template-columns:1fr;gap:0;padding:0}.rb:not(#hero) .r-hero .r-full,#hero.rb .r-r2 .r-full{order:0;border-radius:0}.rb:not(#hero) .r-hero .r-w,#hero.rb .r-r2 .r-w{padding:28px 20px 36px}.rb:not(#hero) .r-hero h1{font-size:34px}
+#hero.rb .r-hero:after{content:none}#hero.rb .r-hero .r-full{position:static;display:block;height:auto;aspect-ratio:16/9}#hero.rb .r-hero .r-w{min-height:0;padding-block:30px 40px}
+.rb .r-shot{aspect-ratio:16/9}.rb .r-gal{grid-template-columns:1fr 1fr!important}.rb .r-gal img:first-child{grid-column:1/-1}}
+/* 메뉴로 들어갈 때 머리줄이 사진 위쪽을 덮지 않게 */
+.rb[id^=nx-ph],html [id^=nx-ph]{scroll-margin-top:73px}@media(max-width:860px){.rb[id^=nx-ph],html [id^=nx-ph]{scroll-margin-top:61px}}
+/* 대면·비대면 두 칸: 사진 전체를 보이고 글은 아래로 */
+.rb .r-duo{max-width:1200px;margin:auto;padding:0 24px 112px;gap:32px;box-sizing:border-box}.rb .r-duo>div,.rb .r-duo>div:first-child,.rb .r-duo>div:nth-child(2){display:block;min-height:0;padding:0;background:none;color:var(--ink);overflow:visible}.rb .r-duo>div:after{content:none}.rb .r-duo .r-full{position:static;height:auto;aspect-ratio:16/9;border-radius:16px;margin-bottom:26px}.rb .r-duo p{color:var(--sub)}.rb .r-duo h2{font-size:clamp(26px,2.6vw,34px)}.rb .r-duo .r-g{background:#dbe8fe}
+@media(max-width:860px){.rb .r-duo{padding:0 20px 68px;gap:44px}}
+/* 소규모 강의장 사진 세 장 */
+
+
+.rb .r-rg{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:48px}.rb .r-rg img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px}.rb .r-rg b{display:block;font-size:26px;letter-spacing:-.03em;margin-top:20px}.rb .r-rg span{display:block;color:var(--sub);font-size:17px;margin-top:4px}
+@media(max-width:860px){.rb .r-rg{grid-template-columns:1fr;gap:30px;margin-top:30px}.rb .r-rg b{font-size:23px;margin-top:14px}}
