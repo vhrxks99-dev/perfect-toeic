@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>토익 진단테스트 70문항 | 완벽한토익</title>
+<meta name="description" content="LC 30문항, RC 40문항. 실제 토익 순서대로 푸는 완벽한토익 무료 진단테스트입니다.">
+<link rel="canonical" href="https://perfect-toeic.com/diagnostic/"><link rel="icon" href="/favicon-32.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2.0.5/fonts/variable/woff2/SUIT-Variable.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--b:#1f5fe0;--r:#d63a4a;--k:#1b2440;--g:#5b6684;--l:#e3e9f6;--bg:#f3f6fd}
+body{background:var(--bg);color:var(--k);font-family:'SUIT Variable',SUIT,'Malgun Gothic',sans-serif;font-size:16px;line-height:1.55}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid #8fb2f7;outline-offset:2px}
+[hidden]{display:none!important}
+.btn{background:var(--b);color:#fff;font-weight:800;border-radius:12px;padding:12px 22px;min-height:46px}
+.btn:disabled{background:#b9c6e2;cursor:default}
+.btn2{background:#fff;border:1.5px solid #cfd9ee;color:#3c4867;font-weight:700;border-radius:12px;padding:10px 18px;min-height:46px}
+.wrap{max-width:720px;margin:0 auto;padding:28px 18px 60px}
+.box{background:#fff;border-radius:18px;padding:26px 24px;box-shadow:0 2px 12px rgba(31,95,224,.07);margin-bottom:16px}
+.box h1{font-size:26px;line-height:1.35;margin-bottom:8px}.box h2{font-size:19px;margin-bottom:10px}
+.logo{font-weight:800;color:var(--b);text-decoration:none;white-space:nowrap}
+.rule{list-style:none}.rule li{padding:9px 0;border-top:1px solid var(--l)}.rule li:first-child{border:0}.rule b{color:var(--b)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.err{color:var(--r);font-weight:700;margin-top:10px}
+/* 시험 */
+#exam{height:100dvh;display:flex;flex-direction:column}
+.top{background:#fff;border-bottom:1px solid var(--l);display:flex;align-items:center;gap:18px;padding:10px 20px}
+.pg{flex:1;min-width:0}.pg .t{display:flex;justify-content:space-between;font-size:13px;color:#4a5573;margin-bottom:5px;gap:8px}
+.bar{height:8px;border-radius:5px;background:#e6ecf8;overflow:hidden;display:flex}.bar i{transition:width .2s}
+.tm{background:var(--bg);border-radius:22px;padding:7px 14px;font-size:14px;font-weight:700;white-space:nowrap}.tm b{color:var(--b);font-size:18px;font-variant-numeric:tabular-nums}.tm.low b{color:var(--r)}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 268px}
+.work{min-height:0;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.work.one{grid-template-columns:minmax(0,760px);justify-content:center}
+.left,.right{overflow:auto;padding:20px 22px}.left{border-right:1px solid var(--l)}
+.intro{font-size:14px;color:#4a5573;margin-bottom:12px}.intro b{background:var(--b);color:#fff;border-radius:20px;padding:4px 11px;font-size:12.5px;margin-right:6px}
+.lc .intro b{background:var(--r)}
+.left img{width:100%;border-radius:14px;display:block}
+.doc{background:#fff;border-radius:16px;padding:18px 20px;box-shadow:0 2px 10px rgba(31,95,224,.06);font-size:15.5px;line-height:1.65;margin-bottom:14px;overflow-wrap:break-word}
+.doc p{margin-top:10px}.doc h4{font-size:16.5px;text-align:center;margin-bottom:6px}.hd{font-size:14px;color:#4a5573;border-bottom:1px solid #edf1f9;padding-bottom:9px}
+.doc table{border-collapse:collapse;margin:10px auto 0;font-size:14.5px;line-height:1.4}.doc th,.doc td{border:1px solid #b9c4da;padding:7px 10px;text-align:center}.doc th{background:#eef2fa}
+.doc td.cor{border:0;color:var(--g)}.map td{height:46px;width:25%}.bl{white-space:nowrap;color:var(--b)}
+.aud{background:#fff;border-radius:16px;padding:14px 16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(31,95,224,.05)}
+.aud .s{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700;font-size:15px;min-height:46px}
+.aud .bar{height:6px;margin-top:6px}.aud .bar i{background:var(--r)}
+.q{background:#fff;border-radius:16px;padding:14px 16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(31,95,224,.05)}
+.qt{display:flex;justify-content:space-between;gap:10px;font-weight:700;margin-bottom:6px}.qt .n{color:var(--b);margin-right:5px}.lc .qt .n{color:var(--r)}
+.qt .txt{white-space:pre-line}
+.fl{font-size:13px;color:#6d7892;font-weight:600;white-space:nowrap;padding:4px 6px;align-self:flex-start}.fl[aria-pressed=true]{color:#fff;background:var(--k);border-radius:8px}
+.o{display:flex;width:100%;text-align:left;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:10px;min-height:44px}
+.o:hover{background:#f5f8fe}.o i{width:18px;height:18px;border-radius:50%;border:2px solid #a9b6d1;flex:none;margin-top:3px}
+.o[aria-checked=true]{background:#eaf1fe;color:#174cb8;font-weight:700}.o[aria-checked=true] i{border:6px solid var(--b)}
+.foot{display:flex;justify-content:space-between;gap:10px;padding:4px 0 24px}
+.map2{background:#fff;border-left:1px solid var(--l);padding:18px 16px;overflow:auto}.map2 h3{font-size:15px}
+.sec{font-size:13px;font-weight:800;margin:14px 0 6px}.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.c{height:30px;border-radius:7px;font-size:12.5px;font-weight:700;background:#eaeef6;color:#5f6a85;position:relative}
+.c.a{background:var(--b);color:#fff}.c.a.l{background:var(--r)}.c.cur{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--k)}.c:disabled{opacity:.45;cursor:default}
+.c.f:after{content:"";position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:var(--k);border:2px solid #fff}
+.leg{margin-top:14px;font-size:13px;color:#4a5573}
+#mapBtn{display:none}
+.dim{position:fixed;inset:0;background:rgba(20,30,60,.5);display:grid;place-items:center;padding:18px;z-index:9}.dim .box{max-width:420px;width:100%;margin:0}
+label.f{display:block;font-weight:700;font-size:14px;margin-top:12px}input[type=text],input[type=tel]{width:100%;border:1.5px solid #cfd9ee;border-radius:12px;padding:12px 14px;margin-top:5px;font-size:16px}
+.ag{display:flex;gap:9px;margin-top:14px;font-size:14px;align-items:flex-start}.ag input{width:20px;height:20px;flex:none}
+.small{font-size:13.5px;color:var(--g)}
+@media(max-width:1080px){.main{grid-template-columns:1fr}.map2{display:none;position:fixed;inset:auto 0 0 0;max-height:78dvh;border-radius:18px 18px 0 0;z-index:8;box-shadow:0 -10px 40px rgba(20,30,60,.3)}.map2.on{display:block}#mapBtn{display:inline-block}.c{height:38px}}
+@media(max-width:760px){.top{flex-wrap:wrap;gap:8px 10px;padding:8px 12px}.top .logo{display:none}.pg{order:9;flex-basis:100%}.tm{margin-right:auto}.top .btn,.top .btn2{padding:8px 14px;min-height:44px;font-size:14px}
+.work,.work.one{display:block;overflow:auto}.left,.right{overflow:visible;padding:14px 12px}.left{border:0;padding-bottom:0}.doc{padding:15px;overflow-x:auto}.box h1{font-size:23px}}
+</style></head><body>
+<main id="app"></main>
+<audio id="au" preload="auto"></audio>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+var SB_URL="https://guaqfsuwrvqjffmbiwpw.supabase.co", SB_KEY="sb_publishable_0bsxx0fJt86WQFuuZeoH-g_9pxVxh-C";
+var KEY='wt_diag2_a', GAP=5, sb=null; try{ sb=supabase.createClient(SB_URL,SB_KEY); }catch(e){}
+var app=document.getElementById('app'), au=document.getElementById('au'), T=null, S=null, NLC=0, lastTick=0, gapEnd=0, sending=false;
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function $(i){ return document.getElementById(i); }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
+function load(){ try{ var s=JSON.parse(localStorage.getItem(KEY)); return s&&s.test===T.test?s:null; }catch(e){ return null; } }
+function uuid(){ if(crypto.randomUUID) return crypto.randomUUID(); var b=crypto.getRandomValues(new Uint8Array(16)); b[6]=b[6]&15|64; b[8]=b[8]&63|128; var h=Array.from(b,function(x){return ('0'+x.toString(16)).slice(-2);}).join(''); return [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join('-'); }
+function fresh(){ return {test:T.test,cid:uuid(),phase:'lc',start:Date.now(),u:0,top:0,heard:false,pos:0,ans:{},flag:{},t:{},cur:1,rcEnd:0}; }
+function unit(){ return T.units[S.u]; }
+function isLC(i){ return i<NLC; }
+function mmss(s){ s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+':'+('0'+s%60).slice(-2); }
+function nAns(){ return Object.keys(S.ans).length; }
+
+/* ---- 시작 ---- */
+function intro(){
+  var old=load();
+  if(old&&old.phase==='sent'){ S=old; return done(); }
+  app.innerHTML='<div class="wrap"><p style="margin-bottom:14px"><a class="logo" href="/">완벽한토익</a></p><div class="box"><h1>토익 진단테스트</h1><p>실제 토익과 같은 순서로 LC 30문항, RC 40문항을 풉니다.</p>'
+   +'<ul class="rule" style="margin-top:14px"><li><b>걸리는 시간</b> 약 52분 (LC 17분, RC '+T.rcMin+'분)</li><li><b>LC</b> 음원은 한 번만 나옵니다. 끝나고 '+GAP+'초 뒤 다음 문제로 넘어갑니다.</li><li><b>RC</b> '+T.rcMin+'분이 지나면 자동으로 제출됩니다.</li><li><b>답 고치기</b> 지나간 문제도 제출 전까지 고칠 수 있습니다.</li><li><b>결과</b> 선생님이 확인하고 무료 상담 때 설명해 드립니다.</li></ul></div>'
+   +'<div class="box"><h2>소리 확인</h2><p>이어폰을 끼고 소리가 잘 들리는지 먼저 확인해 주세요.</p><div class="row"><button class="btn2" id="chk">소리 들어보기</button></div></div>'
+   +(old?'<div class="box"><h2>풀던 시험이 있습니다</h2><p>'+Object.keys(old.ans).length+'문항까지 풀었습니다.'+(old.phase==='rc'?' RC 시간은 계속 흐르고 있습니다.':'')+'</p><div class="row"><button class="btn" id="cont">이어서 풀기</button><button class="btn2" id="go">처음부터 다시</button></div></div>'
+        :'<button class="btn" id="go" style="width:100%">시험 시작하기</button>')+'</div>';
+  $('chk').onclick=function(){ au.src='audio/check.mp3'; au.play().catch(function(){}); };
+  $('go').onclick=function(){ S=fresh(); save(); exam(); play(); };
+  if(old) $('cont').onclick=function(){ S=old; if(S.phase==='lc'){ S.u=S.top; } exam(); if(S.phase==='lc'){ if(S.heard) startGap(); else play(); } };
+}
+
+/* ---- 시험 틀 ---- */
+function exam(){
+  app.innerHTML='<div id="exam"><div class="top"><a class="logo">완벽한토익</a><div class="pg"><div class="t"><span id="pgL"></span><span id="pgR"></span></div><div class="bar"><i id="b1" style="background:var(--r)"></i><i id="b2" style="background:var(--b)"></i></div></div>'
+   +'<div class="tm" id="tm"></div><button class="btn2" id="mapBtn">문항 지도</button><button class="btn" id="sub">제출</button></div>'
+   +'<div class="main"><div class="work" id="work"></div><aside class="map2" id="map"></aside></div></div>';
+  $('sub').onclick=askSubmit;
+  $('mapBtn').onclick=function(){ $('map').classList.toggle('on'); };
+  $('map').onclick=function(e){ var b=e.target.closest('button'); if(!b) return; if(b.id==='mapX'){ $('map').classList.remove('on'); return; } goNo(+b.dataset.n); };
+  $('work').onclick=onWork;
+  lastTick=Date.now(); render();
+}
+function goNo(n){ for(var i=0;i<T.units.length;i++) if(T.units[i].nos.indexOf(n)>=0){ if(i>limit()) return; S.u=i; S.cur=n; $('map').classList.remove('on'); render(); var q=$('q'+n); if(q) q.scrollIntoView({block:'nearest'}); return; } }
+function limit(){ return S.phase==='rc'?T.units.length-1:S.top; }
+function render(){
+  var u=unit(), lc=isLC(S.u), W=$('work'); W.className='work'+(u.left?'':' one')+(lc?' lc':'');
+  if(u.nos.indexOf(S.cur)<0) S.cur=u.nos[0];
+  var intro=u.intro?'<div class="intro"><b>Questions '+u.nos[0]+'–'+u.nos[u.nos.length-1]+'</b>'+esc(u.intro)+'</div>':'';
+  var h=u.left?'<div class="left">'+intro+u.left+'</div>':'';
+  h+='<div class="right">'+(u.left?'':intro)+(lc?'<div class="aud" id="aud"></div>':'');
+  u.qs.forEach(function(q){
+    var simple=typeof q.o==='number', t=q.q?esc(q.q):(u.part==='Part 1'?'사진을 가장 잘 묘사한 보기를 고르세요.':u.part==='Part 2'?'질문에 가장 알맞은 대답을 고르세요.':'');
+    h+='<div class="q" id="q'+q.n+'"><div class="qt"><span class="txt"><span class="n">'+q.n+'.</span>'+t+'</span><button class="fl" data-f="'+q.n+'" aria-pressed="'+!!S.flag[q.n]+'">다시 보기</button></div><div role="radiogroup" aria-label="'+q.n+'번 답">';
+    (simple?Array(q.o).fill(''):q.o).forEach(function(o,i){ var k='ABCD'[i]; h+='<button class="o" role="radio" data-n="'+q.n+'" data-k="'+k+'" aria-checked="'+(S.ans[q.n]===k)+'"><i></i><span>('+k+') '+esc(o)+'</span></button>'; });
+    h+='</div></div>';
+  });
+  var rc=S.phase==='rc', prev=S.u>0, next=S.u<limit();
+  h+='<div class="foot"><button class="btn2" data-go="-1" '+(prev?'':'hidden')+'>‹ 이전</button><span></span>'+(next?'<button class="btn" data-go="1">다음 ›</button>':(rc?'<button class="btn" data-go="s">제출하기</button>':''))+'</div></div>';
+  W.innerHTML=h; W.scrollTop=0; paint(); audPaint(); save();
+}
+function onWork(e){
+  var b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.k){ var n=+b.dataset.n; tick(); S.cur=n; S.ans[n]=b.dataset.k;
+    b.parentNode.querySelectorAll('.o').forEach(function(x){ x.setAttribute('aria-checked',x===b); });
+    var L=unit().nos.filter(function(x){return !S.ans[x];}); if(L.length) S.cur=L[0]; paint(); save(); }
+  else if(b.dataset.f){ var f=+b.dataset.f; if(S.flag[f]) delete S.flag[f]; else S.flag[f]=1; b.setAttribute('aria-pressed',!!S.flag[f]); paint(); save(); }
+  else if(b.dataset.go==='s') askSubmit();
+  else if(b.dataset.go){ tick(); S.u+=+b.dataset.go; S.cur=unit().nos[0]; render(); }
+  else if(b.dataset.a==='play') play();
+  else if(b.dataset.a==='skip') nextLC();
+  else if(b.dataset.a==='back'){ S.u=S.top; render(); }
+}
+function paint(){
+  var u=unit(), a=nAns(), al=0; for(var k in S.ans) if(+k<=30) al++;
+  $('pgL').innerHTML='<b>'+(isLC(S.u)?'LC ':'RC ')+u.part+'</b>, '+u.nos[0]+(u.nos.length>1?'–'+u.nos[u.nos.length-1]:'')+'번 / 70'; $('pgR').innerHTML='푼 문항 <b>'+a+'</b>, 남은 문항 <b>'+(70-a)+'</b>';
+  $('b1').style.width=al/70*100+'%'; $('b2').style.width=(a-al)/70*100+'%'; $('sub').hidden=S.phase!=='rc'; tmPaint();
+  var h='<div style="display:flex;justify-content:space-between;align-items:center"><h3>문항 지도</h3><button class="btn2" id="mapX" style="padding:4px 12px;min-height:36px">닫기</button></div>';
+  [['LC 1–30',1,30],['RC 31–70',31,70]].forEach(function(s,i){ h+='<div class="sec" style="color:var(--'+(i?'b':'r')+')">'+s[0]+'</div><div class="grid">';
+    for(var n=s[1];n<=s[2];n++){ var ui=T.at[n]; h+='<button class="c'+(S.ans[n]?' a':'')+(i?'':' l')+(ui===S.u?' cur':'')+(S.flag[n]?' f':'')+'" data-n="'+n+'" '+(ui>limit()?'disabled':'')+' aria-label="'+n+'번'+(S.ans[n]?' 풂':' 안 풂')+'">'+n+'</button>'; } h+='</div>'; });
+  $('map').innerHTML=h+'<p class="leg">색이 찬 번호는 푼 문항, 검은 점은 다시 보기로 표시한 문항입니다.</p>';
+  $('mapX').hidden=innerWidth>1080;
+}
+function tmPaint(){ var e=$('tm'); if(!e) return; if(S.phase==='rc'){ var r=(S.rcEnd-Date.now())/1000; e.innerHTML='RC 남은 시간 <b>'+mmss(r)+'</b>'; e.classList.toggle('low',r<180); } else e.innerHTML='LC 듣기 중'; }
+
+/* ---- LC 음원: 한 번만, 끝나면 5초 뒤 다음 ---- */
+function play(){
+  gapEnd=0; var src='audio/'+T.units[S.top].audio;
+  if(au.dataset.s!==src||au.error){ au.src=src; au.dataset.s=src; if(S.pos>1) au.addEventListener('loadedmetadata',function(){ au.currentTime=Math.max(0,S.pos-1); },{once:true}); }
+  au.dataset.st='load'; audPaint();
+  var p=au.play(); if(p) p.then(function(){ var nx=T.units[S.top+1]; if(nx&&nx.audio){ var l=document.createElement('link'); l.rel='prefetch'; l.href='audio/'+nx.audio; document.head.appendChild(l); } }).catch(function(e){ if(e.name!=='AbortError'){ au.dataset.st='stop'; audPaint(); } });
+}
+au.onplaying=function(){ au.dataset.st='on'; audPaint(); };
+au.onwaiting=function(){ if(S&&S.phase==='lc'){ au.dataset.st='load'; audPaint(); } };
+au.onpause=function(){ if(S&&S.phase==='lc'&&!au.ended&&!S.heard){ au.dataset.st='stop'; audPaint(); } };
+au.onerror=function(){ if(S&&S.phase==='lc'){ au.dataset.st='err'; audPaint(); } };
+au.ontimeupdate=function(){ if(!S||S.phase!=='lc'||S.heard||!/item|set/.test(au.src)) return; S.pos=au.currentTime; var b=$('ab'); if(b&&au.duration) b.style.width=au.currentTime/au.duration*100+'%'; };
+au.onended=function(){ if(!S||S.phase!=='lc'||!/item|set/.test(au.src)) return; S.heard=true; startGap(); };
+function startGap(){ gapEnd=Date.now()+GAP*1000; save(); audPaint(); }
+function nextLC(){ if(S.phase!=='lc'||!S.heard) return; gapEnd=0; S.heard=false; S.pos=0;
+  if(S.top+1>=NLC){ S.phase='mid'; save(); return mid(); }
+  S.top++; S.u=S.top; S.cur=unit().nos[0]; render(); play(); }
+function audPaint(){
+  var a=$('aud'); if(!a) return;
+  if(S.phase==='rc'){ a.innerHTML='<div class="s">음원이 끝난 문제입니다. 답은 고칠 수 있습니다.</div>'; return; }
+  if(S.u!==S.top){ a.innerHTML='<div class="s"><span>지나간 문제입니다. 답은 고칠 수 있습니다.</span><button class="btn2" data-a="back">지금 문제로</button></div>'; return; }
+  var st=au.dataset.st;
+  if(S.heard) a.innerHTML='<div class="s"><span id="gap">'+Math.max(1,Math.ceil((gapEnd-Date.now())/1000))+'초 뒤 다음 문제로 넘어갑니다</span><button class="btn2" data-a="skip">바로 넘어가기</button></div>';
+  else a.innerHTML='<div class="s"><span>'+({on:'음원이 나오고 있습니다',load:'음원을 불러오는 중입니다',stop:'음원이 멈췄습니다',err:'음원을 불러오지 못했습니다'}[st]||'')+'</span>'+(st==='stop'||st==='err'?'<button class="btn" data-a="play">이어서 듣기</button>':'')+'</div><div class="bar"><i id="ab" style="width:'+(au.duration?au.currentTime/au.duration*100:0)+'%"></i></div>';
+}
+function mid(){
+  app.innerHTML='<div class="wrap"><div class="box"><h1>LC가 끝났습니다</h1><p>RC는 40문항, '+T.rcMin+'분입니다. 아래 버튼을 누르면 시간이 흐르기 시작합니다.</p><div class="row"><button class="btn" id="rc">RC 시작하기</button></div></div></div>';
+  $('rc').onclick=function(){ S.phase='rc'; S.u=NLC; S.cur=31; S.rcEnd=Date.now()+T.rcMin*60000; save(); exam(); };
+}
+
+/* ---- 시간 ---- */
+function tick(){ var n=Date.now(), d=(n-lastTick)/1000; lastTick=n; if(S&&S.phase==='rc'&&$('exam')&&!isLC(S.u)&&d<60) S.t[S.cur]=(S.t[S.cur]||0)+d; }
+setInterval(function(){
+  if(!S||!$('exam')) return;
+  if(S.phase==='lc'&&S.heard&&gapEnd){ if(Date.now()>=gapEnd) return nextLC(); var g=$('gap'); if(g) g.textContent=Math.ceil((gapEnd-Date.now())/1000)+'초 뒤 다음 문제로 넘어갑니다'; }
+  if(S.phase==='rc'){ tick(); tmPaint(); if(Date.now()>=S.rcEnd) return submit(true); }
+},250);
+setInterval(function(){ if(S&&$('exam')) save(); },3000);
+
+/* ---- 제출 ---- */
+function askSubmit(){
+  var m=[]; for(var n=1;n<=70;n++) if(!S.ans[n]) m.push(n);
+  var d=document.createElement('div'); d.className='dim'; d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true');
+  d.innerHTML='<div class="box"><h2>제출할까요?</h2><p>'+(m.length?'안 푼 문항이 '+m.length+'개 있습니다.<br><span class="small">'+m.slice(0,20).join(', ')+(m.length>20?' 등':'')+'번</span>':'70문항을 모두 풀었습니다.')+'</p><p style="margin-top:8px">제출하면 답을 고칠 수 없습니다.</p><div class="row"><button class="btn" id="yes">제출하기</button><button class="btn2" id="no">더 풀기</button></div></div>';
+  document.body.appendChild(d); $('no').onclick=function(){ d.remove(); }; $('yes').onclick=function(){ d.remove(); submit(false); }; $('no').focus();
+}
+async function submit(out){
+  if(sending) return; sending=true; tick();
+  if(S.phase!=='send'){ S.phase='send'; S.out=!!out; S.total=Math.round((Math.min(Date.now(),S.rcEnd)-S.start)/1000); save(); }
+  document.querySelectorAll('.dim').forEach(function(x){ x.remove(); });
+  app.innerHTML='<div class="wrap"><div class="box"><h1>'+(S.out?'시간이 다 되어 제출합니다':'제출하고 있습니다')+'</h1><p id="sm">잠시만 기다려 주세요.</p></div></div>';
+  var a=[],t=[]; for(var n=1;n<=70;n++){ a.push(S.ans[n]||null); t.push(S.t[n]?Math.round(S.t[n]):null); }
+  var r; try{ r=await sb.rpc('diag2_submit',{p_client:S.cid,p_test:S.test,p_answers:a,p_times:t,p_total:S.total,p_timed_out:S.out}); }catch(e){ r={error:e}; }
+  sending=false;
+  if(r.error){ $('sm').innerHTML='<span class="err">인터넷 연결이 불안정해 제출하지 못했습니다. 답은 이 기기에 저장되어 있습니다.</span><span class="row"><button class="btn" id="re">다시 제출하기</button></span>'; $('re').onclick=function(){ submit(S.out); }; return; }
+  S.phase='sent'; save(); done();
+}
+async function done(){
+  app.innerHTML='<div class="wrap"><div class="box"><h1>채점이 끝났습니다</h1><p>결과는 무료 상담 때 선생님이 자세히 설명해 드립니다.</p></div><div id="lead"></div><p style="text-align:center"><button class="btn2" id="again">새로 풀기</button> <a class="btn2" href="/" style="text-decoration:none;display:inline-block">홈으로</a></p></div>';
+  $('again').onclick=function(){ localStorage.removeItem(KEY); S=null; intro(); scrollTo(0,0); };
+  if(S.lead) return thanks();
+  $('lead').innerHTML='<form class="box" id="lf"><h2>무료 상담 신청</h2><p>이름과 번호를 남겨 주시면 결과를 확인한 뒤 연락드리겠습니다.</p><label class="f">이름<input type="text" id="nm" maxlength="20" autocomplete="name"></label><label class="f">휴대폰 번호<input type="tel" id="ph" maxlength="14" autocomplete="tel" placeholder="010-1234-5678"></label>'
+   +'<label class="ag"><input type="checkbox" id="ag"><span>개인정보 수집·이용에 동의합니다. (필수)<br><span class="small">받는 정보: 이름, 휴대폰 번호, 진단 결과<br>쓰는 곳: 진단 결과 상담<br>보관 기간: 1년<br>동의하지 않으셔도 되지만, 그러면 상담 신청을 받을 수 없습니다. <a href="/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></span></span></label><p class="err" id="le" role="alert"></p><div class="row"><button class="btn" id="lb" style="width:100%">상담 신청하기</button></div></form>';
+  $('lf').onsubmit=async function(e){ e.preventDefault(); var n=$('nm').value.trim(), p=$('ph').value.replace(/\D/g,''), le=$('le'); le.textContent='';
+    if(!n){ le.textContent='이름을 적어 주세요.'; return $('nm').focus(); } if(!/^01[016789]\d{7,8}$/.test(p)){ le.textContent='휴대폰 번호를 다시 확인해 주세요.'; return $('ph').focus(); } if(!$('ag').checked){ le.textContent='개인정보 수집·이용에 동의해 주세요.'; return; }
+    $('lb').disabled=true; var r; try{ r=await sb.rpc('diag2_contact',{p_client:S.cid,p_name:n,p_phone:p,p_agree:true}); }catch(x){ r={error:x}; }
+    if(r.error){ $('lb').disabled=false; le.textContent='신청하지 못했습니다. 잠시 뒤 다시 눌러 주세요.'; return; }
+    S.lead=1; save(); thanks(); };
+  try{ var g=await sb.auth.getSession(), us=g.data.session&&g.data.session.user; if(us){ var pr=await sb.from('profiles').select('name,phone,role').eq('id',us.id).maybeSingle(); if(pr.data&&pr.data.role==='student'&&$('nm')){ $('nm').value=pr.data.name||''; $('ph').value=pr.data.phone||''; } } }catch(e){}
+}
+function thanks(){ $('lead').innerHTML='<div class="box"><h2>상담 신청이 접수되었습니다</h2><p>선생님이 결과를 확인하고 연락드리겠습니다. 바로 이야기하고 싶으시면 카카오톡으로 보내 주세요.</p><div class="row"><a class="btn" style="text-decoration:none" href="https://pf.kakao.com/_JCLYG/chat" target="_blank" rel="noopener">카카오톡으로 문의하기</a></div></div>'; }
+
+fetch('items.json').then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){
+  T=d; T.at={}; T.units.forEach(function(u,i){ if(u.audio) NLC=i+1; u.nos.forEach(function(n){ T.at[n]=i; }); });
+  var o=load();
+  if(o&&o.phase==='send'){ S=o; return submit(S.out); }
+  if(o&&o.phase==='mid'){ S=o; return mid(); }
+  if(o&&o.phase==='rc'&&Date.now()>=o.rcEnd){ S=o; return submit(true); }
+  intro();
+}).catch(function(){ app.innerHTML='<div class="wrap"><div class="box"><h1>문제를 불러오지 못했습니다</h1><p>인터넷 연결을 확인하고 새로고침해 주세요.</p></div></div>'; });
+})();
+</script></body></html>

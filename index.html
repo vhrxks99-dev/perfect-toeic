@@ -1050,13 +1050,13 @@
 .lvt-nav-btn.is-off{opacity:.4;cursor:not-allowed;border-color:var(--line);color:var(--muted);background:var(--surface)}
 @media (max-width:520px){ .lvt-meta{gap:18px} .lvt-cta .btn{width:100%} .lvt-nav-btn{padding:11px 14px;font-size:13px} }
 </style>
-<section class="nx-pg" id="nx-ph-leveltest" style="--nx-bg:url(img/web/bg_free.jpg)"><div class="wrap nx-pg-in"><h1>지금 내 점수부터 알아보세요</h1><p>레벨 테스트는 30문항, 20분이면 끝나요. 끝나면 능력별 정답률과 예상 점수가 바로 나와요. 단어 테스트, 점수 환산기, 시험 일정도 무료로 쓸 수 있어요.</p><nav class="nx-pg-links" aria-label="바로가기"><a href="#leveltest">레벨 테스트</a><a href="#voca">단어 테스트</a><a href="/score/">점수 환산기</a><a href="#examdates">시험 일정</a><a href="/free/">무료 자료실</a></nav></div></section>
+<section class="nx-pg" id="nx-ph-leveltest" style="--nx-bg:url(img/web/bg_free.jpg)"><div class="wrap nx-pg-in"><h1>지금 내 점수부터 알아보세요</h1><p>LC와 RC를 실제 토익 순서로 풀어요. 결과는 선생님이 보고 무료 상담 때 설명해 드려요. 단어 테스트, 점수 환산기, 시험 일정도 무료로 쓸 수 있어요.</p><nav class="nx-pg-links" aria-label="바로가기"><a href="#leveltest">레벨 테스트</a><a href="#voca">단어 테스트</a><a href="/score/">점수 환산기</a><a href="#examdates">시험 일정</a><a href="/free/">무료 자료실</a></nav></div></section>
 <section class="sec" id="leveltest">
   <div class="wrap">
     <div class="sec-head reveal">
       <span class="eyebrow">완토 진단 테스트 <b>· WANTO TEST</b></span>
       <h2>지금 내 토익, 몇 점일까?</h2>
-      <p><b>읽기(RC) 전용 진단</b>입니다 — 문법·어휘·전접부(전치사·접속사·접속부사)·Part 6·Part 7 총 30문제, 5개 능력별로 <b>각 6문제씩</b> 고르게 출제됩니다. 듣기(LC)는 문제 대신 <b>성적표 점수를 입력</b>받아 함께 분석합니다. 결과는 <b>읽기(RC) 예상 점수</b>로 나오며(듣기를 안 봤으니 총점을 지어내지 않습니다), 성적표 점수를 넣으면 총점까지 함께 보여드립니다. <b>상세 능력별 약점 분석</b>은 무료 상담 시 담당 선생님이 1:1로 알려드립니다. (매번 무작위 출제)</p>
+      <p>듣기 30문항과 읽기 40문항을 실제 토익 순서로 풉니다. 약 52분 걸리고, 로그인하지 않아도 풀 수 있습니다. 결과는 선생님이 확인하고 무료 상담 때 1:1로 설명해 드립니다.</p>
     </div>
 
     <div class="lvt reveal">
@@ -1065,13 +1065,15 @@
         <div class="lvt-intro">
           <span class="lvt-badge">● 완토 진단 테스트</span>
           <h3>내 실력, 지금 바로 진단</h3>
-          <p class="lvt-intro-p">문법·어휘·전치사/접속사/접속부사·Part 6·Part 7 총 30문제로 구성했습니다. <b>제한시간 20분</b>이며 실제 시험처럼 시간이 다 되면 자동 제출됩니다. 문제마다 <b>걸린 시간이 기록</b>되어, 어디에서 시간을 뺏기는지도 함께 진단합니다.</p>
+          <p class="lvt-intro-p">듣기 음원이 나오니 이어폰을 준비해 주세요. 도중에 창이 닫혀도 같은 기기에서 이어서 풀 수 있습니다.</p>
           <div class="lvt-meta">
-            <div><b>30</b><span>문항</span></div>
-            <div><b>20분</b><span>제한시간</span></div>
-            <div><b>즉시</b><span>점수 확인</span></div>
+            <div><b>30</b><span>듣기 문항</span></div>
+            <div><b>40</b><span>읽기 문항</span></div>
+            <div><b>52분</b><span>걸리는 시간</span></div>
           </div>
-          <button class="btn btn-primary" id="lvtStart">진단 시작하기 <span class="arrow">→</span></button>
+          <a class="btn btn-primary" href="/diagnostic/">진단테스트 시작하기 <span class="arrow">→</span></a>
+          <p style="margin-top:18px;font-size:14px;color:var(--muted)">시간이 없으면 읽기 30문항만 20분 동안 풀고 읽기 예상 점수를 바로 볼 수도 있습니다.</p>
+          <button class="btn btn-ghost" id="lvtStart" style="margin-top:8px">읽기 30문항만 풀기</button>
         </div>
       </div>
 
@@ -6075,7 +6077,10 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     </div>
 
     <div class="dash-pane" data-dpane="diag">
-      <div class="dash-list-head" style="margin-top:6px">🎯 진단 테스트 결과 <button class="btn btn-ghost" id="diagReload" type="button" style="padding:6px 11px;font-size:12.5px">새로고침</button></div>
+      <div class="dash-list-head" style="margin-top:6px">진단테스트 70문항 결과 (LC·RC)</div>
+      <div class="dash-note" style="margin-top:0">이름이 없는 줄은 풀기만 하고 상담 신청은 하지 않은 분입니다. 「결과 보기」를 누르면 유형별 약점과 문항별 해설이 새 창으로 열립니다.</div>
+      <div class="wa-table-wrap" style="margin-bottom:26px"><table class="wa-table" id="diag2Table"></table></div>
+      <div class="dash-list-head" style="margin-top:6px">🎯 읽기 30문항 진단 결과 <button class="btn btn-ghost" id="diagReload" type="button" style="padding:6px 11px;font-size:12.5px">새로고침</button></div>
       <div class="dash-note" style="margin-top:0">학생이 완토 진단 테스트를 풀고 상담 신청한 결과입니다. 능력별 정답률(%)이 <b>낮을수록 약한 영역</b>이에요. (🔴&lt;60 · 🟡60~74 · 🟢75+) · 행의 <b>상세 ▸</b>를 누르면 능력별 그래프와 분석이 나옵니다.</div>
       <div style="margin:12px 0 4px"><input id="diagSearch" type="search" placeholder="🔍 학생 이름 또는 연락처 검색" autocomplete="off" style="width:100%;max-width:340px;padding:10px 13px;border:1.5px solid var(--line-strong);border-radius:10px;font-family:var(--font-sans);font-size:14px;background:var(--surface);color:var(--ink)"></div>
       <div id="diagDetail" style="display:none;margin:14px 0"></div>
@@ -17952,6 +17957,17 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     if(sb){ var r=await sb.from('diagnostics').select('*').order('created_at',{ascending:false}).limit(300); if(!r.error&&r.data) rows=r.data; }
     window.__wtDiag=rows;
     renderDiag();
+    loadDiag2();
+  }
+  // 새 진단테스트(LC 30 + RC 40, /diagnostic/) — 2026-12-23
+  async function loadDiag2(){
+    var t=$('diag2Table'); if(!t||!sb) return;
+    var r=await sb.from('diag2_attempts').select('id,created_at,name,phone,lc_correct,rc_correct,total_sec,timed_out,agreed_at').order('created_at',{ascending:false}).limit(200);
+    if(r.error){ t.innerHTML='<tr><td class="wa-empty">결과를 불러오지 못했습니다. 새로고침을 눌러 주세요.</td></tr>'; return; }
+    if(!r.data.length){ t.innerHTML='<tr><td class="wa-empty">아직 푼 사람이 없습니다.</td></tr>'; return; }
+    t.innerHTML='<tr><th>날짜</th><th>이름</th><th>연락처</th><th>상담 신청</th><th>듣기</th><th>읽기</th><th>걸린 시간</th><th>결과</th></tr>'+r.data.map(function(d){
+      return '<tr><td style="white-space:nowrap">'+esc(new Date(d.created_at).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}))+'</td><td>'+esc(d.name||'-')+'</td><td style="white-space:nowrap">'+esc(d.phone||'-')+'</td><td>'+(d.agreed_at?'<b>신청</b>':'-')+'</td><td>'+d.lc_correct+' / 30</td><td>'+d.rc_correct+' / 40</td><td style="white-space:nowrap">'+(d.total_sec?Math.round(d.total_sec/60)+'분':'-')+(d.timed_out?' (시간 초과)':'')+'</td><td><a class="wa-link" href="/diagnostic/report.html?id='+encodeURIComponent(d.id)+'" target="_blank" rel="noopener">결과 보기</a></td></tr>';
+    }).join('');
   }
   function renderDiag(){
     if(!$('diagTable')) return;
