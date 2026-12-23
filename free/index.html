@@ -14,79 +14,9 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<style>
-  :root{--ink:#12141c;--soft:#4a5160;--mute:#7a8296;--blue:#1f5fe0;--deep:#154fbe;--wash:#eaf1fe;--paper:#f3f6fd;--yel:#ffd84d;--line:#dde5f3}
-  *{box-sizing:border-box}
-  body{margin:0;font-family:Pretendard,system-ui,sans-serif;color:var(--ink);background:var(--paper);word-break:keep-all}
-  a{color:inherit}
-  .bar{background:#0b0f19}
-  .top{display:flex;justify-content:space-between;align-items:center;max-width:1080px;margin:0 auto;padding:16px 20px}
-  .logo{font-weight:900;font-size:19px;text-decoration:none;color:#fff}
-  .top nav a{font-size:14.5px;font-weight:600;color:#c9d2e6;text-decoration:none;margin-left:18px}
-  .top nav a.on{color:#fff}
-  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-  .head{padding:34px 0 18px}
-  .crumb{font-size:13px;color:var(--mute)}
-  h1{font-size:34px;margin:8px 0 6px;letter-spacing:-.6px}
-  .head p{margin:0;color:var(--soft);font-size:16px;line-height:1.6}
-  .tools{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:8px 0 30px}
-  .tool{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;text-decoration:none;transition:border-color .15s,transform .15s}
-  .tool:hover{border-color:var(--blue);transform:translateY(-2px)}
-  .tool b{display:block;font-size:16px}.tool span{font-size:13px;color:var(--mute)}
-  .ctl{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-  .tabs{display:flex;gap:6px;flex-wrap:wrap}
-  .tabs button{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);background:#fff;color:var(--soft);border-radius:999px;padding:7px 15px;cursor:pointer}
-  .tabs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
-  .search{display:flex;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:0 12px;min-width:240px}
-  .search input{border:0;outline:0;font:inherit;font-size:15px;padding:10px 6px;width:100%;background:transparent}
-  .search svg{width:17px;height:17px;color:var(--mute);flex:none}
-  .count{font-size:14px;color:var(--soft);margin:0 0 8px}.count b{color:var(--blue)}
-  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
-  th{font-size:13.5px;color:var(--mute);font-weight:700;text-align:left;padding:12px 14px;background:#f8faff;border-bottom:1px solid var(--line)}
-  td{padding:16px 14px;border-bottom:1px solid #eef2f9;font-size:15px;vertical-align:middle}
-  tr:last-child td{border-bottom:0}
-  td.n{color:var(--mute);width:56px;text-align:center}
-  .cat{display:inline-block;font-size:12.5px;font-weight:800;color:var(--blue);background:var(--wash);border-radius:6px;padding:3px 8px}
-  .ttl{display:flex;align-items:center;gap:14px}
-  .ttl img{width:46px;height:65px;object-fit:cover;border-radius:5px;border:1px solid var(--line);flex:none}
-  .ttl b{display:block;font-size:16px}.ttl span{font-size:13px;color:var(--mute)}
-  .new{display:inline-block;background:#e5484d;color:#fff;font-size:11px;font-weight:800;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:2px}
-  td.d{color:var(--mute);font-size:14px;white-space:nowrap}
-  .dl{display:inline-flex;align-items:center;gap:6px;background:var(--blue);color:#fff;text-decoration:none;font-weight:800;font-size:14px;border-radius:10px;padding:9px 14px;white-space:nowrap}
-  .dl:hover{background:var(--deep)}
-  .btns{display:flex;gap:6px;justify-content:flex-end}
-  .dl.ghost{background:#fff;color:var(--blue);border:1.5px solid var(--blue);box-shadow:none}
-  .dl.ghost:hover{background:var(--wash)}
-  .dl svg{width:16px;height:16px}
-  .empty{padding:40px;text-align:center;color:var(--mute)}
-  .note{margin:18px 0 60px;font-size:14px;color:var(--soft);background:#fff;border:1px dashed var(--line);border-radius:12px;padding:16px 18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-  .note a{color:var(--blue);font-weight:800;text-decoration:none}
-  @media (max-width:760px){
-    h1{font-size:27px}
-    .tools{grid-template-columns:1fr 1fr}
-    .search{min-width:0;width:100%}
-    thead{display:none}
-    table,tbody,tr,td{display:block;width:100%}
-    tr{border-bottom:1px solid #eef2f9;padding:14px 14px 16px}
-    td{border:0;padding:4px 0}
-    td.n{display:none}
-    td.d{display:inline-block;width:auto;margin-right:10px}
-    td.c{display:inline-block;width:auto;margin-right:8px}
-    td.b{padding-top:10px}.btns{justify-content:stretch}.btns .dl{flex:1;display:flex;justify-content:center}
-    .top nav a{margin-left:12px;font-size:13.5px}
-  }
-.iab{display:none;background:#fff7d6;border-bottom:1px solid #f0d77a;padding:12px 16px;font-size:14px;line-height:1.55;color:#3a2f00}
-.iab b{color:#b54700}.iab a{display:inline-block;margin-top:8px;background:#1f5fe0;color:#fff;border-radius:10px;padding:8px 14px;font-weight:700;text-decoration:none}
-  .adm{display:none;margin:0 0 20px;background:#fff;border:1.5px solid var(--blue);border-radius:12px;padding:16px 18px}
-  .adm.on{display:block}
-  .adm h3{margin:0 0 10px;font-size:15px;color:var(--blue)}
-  .adm .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
-  .adm input[type=text],.adm select{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;min-width:0}
-  .adm input[type=text]{flex:1 1 220px}
-  .adm button{font:inherit;font-size:14px;font-weight:700;border:0;background:var(--blue);color:#fff;border-radius:8px;padding:9px 16px;cursor:pointer}
-  .adm button:disabled{opacity:.5;cursor:wait}
-  .adm .msg{font-size:13px;color:var(--soft);margin-top:6px;min-height:18px}
-</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2.0.5/fonts/variable/woff2/SUIT-Variable.css">
+<link rel="stylesheet" href="/rb.css?v=1223a">
+<style>:root{--ink:#12141c;--soft:#4a5160;--mute:#7a8296;--blue:#1f5fe0;--deep:#154fbe;--wash:#eaf1fe;--paper:#f3f6fd;--yel:#ffd84d;--line:#dde5f3}.iab{display:none;background:#fff7d6;border-bottom:1px solid #f0d77a;padding:12px 16px;font-size:14px;line-height:1.55;color:#3a2f00}.iab b{color:#b54700}.iab a{display:inline-block;margin-top:8px;background:#1f5fe0;color:#fff;border-radius:10px;padding:8px 14px;font-weight:700;text-decoration:none}.adm{display:none;margin:0 0 20px;background:#fff;border:1.5px solid var(--blue);border-radius:12px;padding:16px 18px}.adm.on{display:block}.adm h3{margin:0 0 10px;font-size:15px;color:var(--blue)}.adm .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.adm input[type=text],.adm select{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;min-width:0}.adm input[type=text]{flex:1 1 220px}.adm button{font:inherit;font-size:14px;font-weight:700;border:0;background:var(--blue);color:#fff;border-radius:8px;padding:9px 16px;cursor:pointer}.adm button:disabled{opacity:.5;cursor:wait}.adm .msg{font-size:13px;color:var(--soft);margin-top:6px;min-height:18px}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -100,26 +30,9 @@ el.innerHTML=ios?'<b>앱 안에서는 PDF 저장이 안 돼요.</b><br>오른쪽
  :'<b>앱 안에서는 PDF 저장이 안 될 수 있어요.</b><br><a href="intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end">Chrome으로 열기</a>';
 el.style.display='block';})();
 </script>
-<div class="bar"><header class="top">
-  <a class="logo" href="/">완벽한토익</a>
-  <nav><a href="/#nx-ph-leveltest">레벨 테스트</a><a class="on" href="/free/">무료 학습</a><a href="/#apply-form">수강신청</a></nav>
-</header></div>
-
-<main class="wrap">
-  <div class="head">
-    <div class="crumb">홈 › 무료 학습</div>
-    <h1>무료 학습 자료실</h1>
-    <p>선생님들이 직접 만든 자료예요. 로그인 없이 누구나 받을 수 있어요.</p>
-  </div>
-
-  <div class="tools">
-    <a class="tool" href="/#nx-ph-leveltest"><b>레벨 테스트</b><span>RC 30문항 · 20분</span></a>
-    <a class="tool" href="/#voca"><b>단어 테스트</b><span>VOCA 책 단어</span></a>
-    <a class="tool" href="/score/"><b>점수 환산기</b><span>틀린 개수로 예상 점수</span></a>
-    <a class="tool" href="/#examdates"><b>시험 일정</b><span>정기 시험 · 성적 발표일</span></a>
-  </div>
-
-  <div class="adm" id="adm">
+<header class="site-head"><div class="wrap head-in"><a class="brand" href="/" aria-label="완벽한토익 홈"><img class="logo" src="/img/web/logo.png" alt="완벽한토익"></a><nav class="main" aria-label="주요 메뉴"><div class="navitem"><a href="/#nx-ph-intro">소개</a></div><div class="navitem"><a href="/#nx-ph-curriculum">수업</a></div><div class="navitem"><a href="/#nx-ph-teachers">강사진</a></div><div class="navitem"><a href="/#nx-ph-reviews">후기</a></div><div class="navitem"><a href="/#nx-ph-leveltest">레벨 테스트</a></div><div class="navitem"><a href="/free/" class="nav-active">무료 학습</a></div><div class="navitem"><a href="/#nx-ph-location">오시는 길</a></div></nav><div class="head-cta fp"><a href="/#apply-form" class="btn btn-primary">무료 상담 신청</a></div></div></header>
+<main class="rb"><section class="r-hero"><img class="r-full" src="/img/web/bg_lib.jpg" alt="완벽한토익 입구 유리문"><div class="r-w"><div><h1><span class="r-nb">무료 자료로</span> <span class="r-nb">먼저 공부하세요</span></h1><p><span class="r-nb">PDF는 로그인 없이</span> <span class="r-nb">바로 받습니다.</span></p></div></div></section>
+<section class="r-s r-sky"><div class="r-w"><h2>무료 자료집</h2><div class="adm" id="adm">
     <h3>자료 올리기 (원장·매니저만 보임)</h3>
     <div class="row">
       <select id="admCat"><option>어휘</option><option>문법</option><option>RC</option><option>LC</option></select>
@@ -133,19 +46,19 @@ el.style.display='block';})();
       <button type="button" id="admUp">올리기</button>
     </div>
     <div class="msg" id="admMsg"></div>
-  </div>
-  <div class="ctl">
-    <div class="tabs" id="tabs"></div>
-    <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="자료 이름으로 찾기" aria-label="자료 검색"></label>
-  </div>
-  <p class="count" id="count"></p>
-  <table>
-    <thead><tr><th style="text-align:center">번호</th><th>분류</th><th>자료</th><th>게시일</th><th></th></tr></thead>
-    <tbody id="list"></tbody>
-  </table>
-
-  <div class="note"><span>새 자료는 인스타그램 @perfect_toeic 에서 먼저 알려 드려요.</span><a href="https://www.instagram.com/perfect_toeic" target="_blank" rel="noopener">팔로우하러 가기 →</a></div>
+  </div><div class="r-fr" id="list"></div></div></section>
+<section class="r-s"><div class="r-w"><h2>바로 해 보는 공부</h2><div class="r-tool"><a href="/#voca"><b>단어 테스트</b><span>무료로 가입하면 DAY를 골라 풀 수 있습니다.</span></a><a href="/score/"><b>점수 환산기</b><span>맞은 개수로 점수를 계산합니다.</span></a><a href="/#examdates"><b>시험 일정</b><span>시험일과 성적 발표일을 봅니다.</span></a></div></div></section><section class="r-end"><div class="r-w"><h2>첫 상담은 무료입니다</h2><div class="r-acts"><a class="r-btn r-p" href="/#nx-ph-apply">무료 상담 신청</a><a class="r-btn" href="https://pf.kakao.com/_JCLYG/chat" target="_blank" rel="noopener">카카오톡으로 묻기</a></div></div></section>
 </main>
+<footer class="site-foot"><div class="wrap"><nav class="foot-nav" aria-label="더 보기"><a href="/#payment">수강료 안내</a><a href="/#books">교재</a><a href="/#examdates">시험 일정</a><a href="/#faq">자주 묻는 질문</a><a href="/#notice">공지사항</a><a href="/score/">점수 환산기</a><a href="/#voca">단어 테스트</a><a href="/#library">자료실</a><a href="/#outreach">출강 문의</a><a href="/#recruit">채용</a><a href="https://pf.kakao.com/_JCLYG" target="_blank" rel="noopener">카카오톡</a><a href="https://blog.naver.com/perfect-toeic" target="_blank" rel="noopener">블로그</a><a href="https://instagram.com/perfect_toeic" target="_blank" rel="noopener">인스타그램</a><a href="https://soomgo.com/profile/users/3365496" target="_blank" rel="noopener">숨고</a></nav><div class="foot-legal">
+      <div>
+        상호 <span class="mono">완벽한토익</span> · 대표 김태완 · 사업자등록번호 369-28-01751 · 통신판매업 신고 면제 대상<br>
+        주소 서울특별시 서대문구 연세로2길 14, 4층 · 고객센터 0507-1332-9565 · contact@perfect-toeic.com<br>
+        <a href="/terms.html">이용약관</a> · <a href="/privacy.html"><b>개인정보처리방침</b></a> · <a href="/#payment">수강료 안내</a>
+      </div>
+      <div class="mono">© 2026 PERFECT TOEIC. All rights reserved.</div>
+    </div>
+  </div>
+</footer>
 
 <script>
 // 자료 목록. 새 자료는 맨 위에 한 줄 추가하면 된다(파일은 /free/ 폴더에).
@@ -157,22 +70,13 @@ var ITEMS = [
   {no: 1, cat: '어휘', title: '한국 사람이 자주 틀리는 토익 어휘 50쌍', sub: '글자 하나로 외우는 연상법 · 확인 문제 100개 · 요약표 · PDF 34쪽',
    date: '2026-12-04', file: 'toeic-vocab-50pairs.pdf', thumb: 'cover01.jpg', isNew: false, fileName: '완벽한토익- 자주 틀리는 토익어휘 50쌍.pdf'}
 ];
-var CATS = ['전체', '어휘', '문법', 'RC', 'LC'];
-var cur = '전체';
-var tabs = document.getElementById('tabs'), list = document.getElementById('list'), q = document.getElementById('q'), count = document.getElementById('count');
+var list = document.getElementById('list');
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function draw(){
-  tabs.innerHTML = CATS.map(function(c){ return '<button type="button" class="' + (c === cur ? 'on' : '') + '" data-c="' + c + '">' + c + '</button>'; }).join('');
-  var k = q.value.trim();
-  var rows = ITEMS.filter(function(x){ return (cur === '전체' || x.cat === cur) && (!k || (x.title + x.sub).indexOf(k) >= 0); });
-  count.innerHTML = '자료 <b>' + rows.length + '</b>개';
-  list.innerHTML = rows.length ? rows.map(function(x){
-    return '<tr><td class="n">' + x.no + '</td><td class="c"><span class="cat">' + esc(x.cat) + '</span></td>' +
-      '<td><div class="ttl"><img src="' + esc(x.thumb) + '" alt="" loading="lazy"><div><b>' + esc(x.title) + (x.isNew ? '<span class="new">NEW</span>' : '') + '</b><span>' + esc(x.sub) + '</span></div></div></td>' +
-      '<td class="d">' + esc(x.date) + '</td>' +
-      '<td class="b"><div class="btns"><a class="dl ghost" href="' + esc(x.file) + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>바로 보기</a>' +
-      '<a class="dl" href="' + esc(x.file) + '" download="' + esc(x.fileName) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>다운로드</a></div></td></tr>';
-  }).join('') : '<tr><td colspan="5" class="empty">아직 이 분류에 올린 자료가 없어요.</td></tr>';
+  list.innerHTML = ITEMS.map(function(x){
+    return '<div data-no="' + x.no + '"><img src="' + esc(x.thumb) + '" alt="" loading="lazy"><b>' + esc(x.title) + '</b>' +
+      '<p><a class="dl" href="' + esc(x.file) + '" download="' + esc(x.fileName) + '">PDF 받기</a> <a class="dl ghost" href="' + esc(x.file) + '" target="_blank" rel="noopener">바로 보기</a></p></div>';
+  }).join('');
 }
 // 2026-12-14 조회·다운로드·들어온 곳 기록(원장·부원장만 관리 화면에서 봄, 손님 화면엔 숫자 안 보임)
 var FE = (function(){
@@ -204,11 +108,9 @@ var FE = (function(){
 FE.send('visit');
 list.addEventListener('click', function(e){
   var a=e.target.closest('a.dl'); if(!a) return;
-  var tr=a.closest('tr'); var no=tr?parseInt(tr.querySelector('td.n').textContent,10):null;
+  var it=a.closest('[data-no]'); var no=it?parseInt(it.getAttribute('data-no'),10):null;
   FE.send(a.classList.contains('ghost')?'view':'download', no);
 });
-tabs.addEventListener('click', function(e){ var b = e.target.closest('button'); if(!b) return; cur = b.getAttribute('data-c'); draw(); });
-q.addEventListener('input', draw);
 draw();
 
 // ── 2026-12-16 원장·창희쌤이 웹에서 바로 올리는 칸 ─────────────────────
