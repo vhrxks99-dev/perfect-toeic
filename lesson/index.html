@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta property="og:title" content="오늘 수업은 어떠셨나요?">
+<meta property="og:description" content="질문 3개, 20초면 끝나요">
+<title>오늘 수업은 어떠셨나요? 완벽한토익</title>
+<link rel="icon" href="/favicon-32.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* 2026-12-25 원장님: 수업 끝난 날 피드백. ?k=토큰이면 그 수업, 없으면 이름을 적는다 (lesson_feedback_open / _send) */
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fd;font-family:Pretendard,'Noto Sans KR',sans-serif;color:#14213d;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.top{background:#1f5fe0;color:#fff}.top div,.w{max-width:520px;margin:0 auto;padding:20px}
+.top img{height:32px;display:block}.top h1{font-size:23px;line-height:1.4;margin:16px 0 4px}.top p{margin:0;font-size:15px;line-height:1.6;opacity:.92}
+h2{font-size:18px;margin:26px 0 11px;line-height:1.45}h2:first-child{margin-top:6px}h2 small{font-size:14px;font-weight:500;color:#5c6780}
+.o{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+button{font:inherit;cursor:pointer}
+.o button{background:#fff;border:2px solid #d6e0f5;border-radius:12px;padding:15px 4px;font-size:15.5px;font-weight:700;color:#14213d}
+.o button[aria-pressed=true]{background:#1f5fe0;border-color:#1f5fe0;color:#fff}
+input,textarea{width:100%;font:inherit;font-size:16px;border:2px solid #d6e0f5;border-radius:12px;padding:13px;background:#fff;color:inherit}
+textarea{min-height:96px;resize:vertical}:focus-visible{outline:3px solid #8fb2ff;outline-offset:1px}
+.go{width:100%;margin-top:24px;background:#1f5fe0;color:#fff;border:0;border-radius:12px;padding:17px;font-size:17px;font-weight:800}.go:disabled{opacity:.45}
+.n{font-size:13.5px;color:#5c6780;line-height:1.65;margin-top:16px}.e{color:#b3261e;font-weight:700;font-size:15px;margin-top:12px}
+.c{background:#fff;border-radius:16px;padding:30px 20px;text-align:center}.c h2{margin:0 0 8px;font-size:21px}.c p{margin:0;font-size:16px;line-height:1.65;color:#46516b}
+</style>
+</head>
+<body>
+<div class="top"><div><img src="/daily/logo_w.png" alt="완벽한토익"><h1>오늘 수업은 어떠셨나요?</h1><p id="when">질문 3개, 20초면 끝나요</p></div></div>
+<main class="w" id="app"><div class="c"><p>불러오는 중이에요</p></div></main>
+<script>
+const SB='https://guaqfsuwrvqjffmbiwpw.supabase.co', KEY='sb_publishable_0bsxx0fJt86WQFuuZeoH-g_9pxVxh-C';
+const K=new URLSearchParams(location.search).get('k')||'', app=document.getElementById('app'), A={time:null,mood:null};
+async function rpc(fn,b){ const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(b)}); const t=await r.text(); if(!r.ok){ let m=''; try{m=JSON.parse(t).message}catch(e){} throw new Error(m||'인터넷 연결을 확인해 주세요'); } return t?JSON.parse(t):null; }
+function msg(h,p){ app.innerHTML='<div class="c"><h2></h2><p></p></div>'; app.querySelector('h2').textContent=h; app.querySelector('p').textContent=p; }
+const bt=(k,L)=>'<div class="o">'+L.map(x=>`<button type="button" data-k="${k}" data-v="${x[0]}" aria-pressed="false">${x[1]}</button>`).join('')+'</div>';
+function form(){
+  app.innerHTML=(K?'':'<h2><label for="nm">이름</label></h2><input id="nm" maxlength="20" autocomplete="name" placeholder="수업 듣는 분 이름">')
+    +'<h2>수업 시간은 잘 지켜졌나요?</h2>'+bt('time',[['ok','네'],['late','늦게 시작'],['early','일찍 끝남']])
+    +'<h2>오늘 수업은 어땠나요?</h2>'+bt('mood',[['good','좋았어요'],['soso','보통'],['bad','아쉬워요']])
+    +'<h2><label for="cm">하고 싶은 말 <small>안 써도 돼요</small></label></h2><textarea id="cm" maxlength="500" placeholder="예: 숙제 설명을 더 듣고 싶어요"></textarea>'
+    +'<button class="go" id="go" type="button">보내기</button><div class="e" id="er" role="alert"></div>'
+    +'<p class="n">답변은 원장, 부원장, 실장만 봐요.<br>담당 선생님 화면에는 나오지 않아요.</p>';
+  app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ A[b.dataset.k]=b.dataset.v; er.textContent=''; app.querySelectorAll(`[data-k=${b.dataset.k}]`).forEach(x=>x.setAttribute('aria-pressed',x===b)); });
+  const go=document.getElementById('go'), er=document.getElementById('er');
+  go.onclick=async()=>{ const nm=document.getElementById('nm'); er.textContent='';
+    if(nm&&nm.value.trim().length<2){ er.textContent='이름을 적어 주세요.'; nm.focus(); return; }
+    if(!A.time||!A.mood){ er.textContent='두 질문에 모두 답해 주세요.'; return; }
+    go.disabled=true; go.textContent='보내는 중';
+    try{ await rpc('lesson_feedback_send',{p_token:K,p_name:nm?nm.value:'',p_time:A.time,p_mood:A.mood,p_comment:document.getElementById('cm').value}); msg('잘 받았어요, 고맙습니다','남겨 주신 내용은 수업을 더 좋게 만드는 데 쓸게요.'); scrollTo(0,0); }
+    catch(e){ er.textContent='보내지 못했어요. '+e.message; go.disabled=false; go.textContent='보내기'; } };
+}
+(async()=>{
+  if(!K) return form();
+  try{ const s=await rpc('lesson_feedback_open',{p_token:K});
+    if(!s) return msg('링크가 올바르지 않아요','받으신 링크를 다시 눌러 주세요. 계속 안 되면 카톡 채널로 알려 주세요.');
+    const d=new Date(s.starts_at), o={timeZone:'Asia/Seoul'};
+    document.getElementById('when').textContent=s.name+'님, '+d.toLocaleDateString('ko-KR',{...o,month:'long',day:'numeric',weekday:'long'})+' '+d.toLocaleTimeString('ko-KR',{...o,hour:'numeric',minute:'2-digit'})+' 수업';
+    s.done?msg('이미 답해 주셨어요','고맙습니다. 더 하실 말씀은 카톡 채널로 남겨 주세요.'):form();
+  }catch(e){ msg('잠시 뒤 다시 열어 주세요',e.message); }
+})();
+</script>
+</body>
+</html>
