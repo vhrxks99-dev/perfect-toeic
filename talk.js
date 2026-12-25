@@ -244,11 +244,13 @@
     var fq = $('tkFindQ'); if (fq) fq.oninput = function () { S.find = fq.value; S.hitAt = -1; paintMsgs(); jump(0, true); };
   }
 
+  function gone(d) { return !!d.exp && Date.now() > Date.parse(d.exp); }
+  function until(d) { return d.exp ? '<br>' + sdate(ymd(d.exp)) + ' ' + hm(d.exp) + '까지' : ''; }
   function bubble(m, mine) {
     var d = m.data || {}; var big = S.fs !== 1 ? ' style="font-size:' + (15.5 * S.fs).toFixed(1) + 'px"' : '';
     if (m.kind === 'image' && d.path) return '<img class="tk-img" data-path="' + esc(d.path) + '" alt="사진">';
-    if (m.kind === 'video' && d.path) return '<a class="tk-file" href="#" data-open="' + esc(d.path) + '"><i>▶</i><div><b>동영상</b><div style="font-size:12px;color:#6E6E78">눌러서 보기</div></div></a>';
-    if (m.kind === 'file' && d.path) return '<a class="tk-file" href="#" data-open="' + esc(d.path) + '"><i>' + esc(String(d.name || '').split('.').pop().toUpperCase().slice(0, 4) || 'FILE') + '</i><div><b>' + esc(d.name || m.body) + '</b><div style="font-size:12px;color:#6E6E78">' + (d.size ? (d.size / 1048576).toFixed(1) + 'MB · ' : '') + '눌러서 열기</div></div></a>';
+    if (m.kind === 'video' && d.path) return '<a class="tk-file" href="#" data-open="' + esc(d.path) + '"><i>▶</i><div><b>동영상</b><div style="font-size:12px;color:#6E6E78">' + (gone(d) ? '기간이 지난 동영상이에요' : '눌러서 보기' + until(d)) + '</div></div></a>';
+    if (m.kind === 'file' && d.path) return '<a class="tk-file" href="#" data-open="' + esc(d.path) + '"><i>' + esc(String(d.name || '').split('.').pop().toUpperCase().slice(0, 4) || 'FILE') + '</i><div><b>' + esc(d.name || m.body) + '</b><div style="font-size:12px;color:#6E6E78">' + (d.size ? (d.size / 1048576).toFixed(1) + 'MB · ' : '') + (gone(d) ? '기간이 지난 파일이에요' : '눌러서 열기' + until(d)) + '</div></div></a>';
     if (m.kind === 'task' || m.kind === 'task_done') {
       var done = m.kind === 'task_done';
       return '<div class="tk-card"' + (done ? ' style="background:#E8F7F0"' : '') + '><span class="tk-tag" style="' + (done ? 'color:#12855C' : 'color:#7A5AF0;background:#F0ECFE') + '">' + (done ? '완료' : '업무 지시') + '</span><br><b>' + esc(done ? '「' + m.body + '」 완료했어요' : m.body) + '</b>' + (!done && d.due ? '<br><span style="color:#6E6E78">마감 ' + sdate(String(d.due)) + '</span>' : '') + (!done && d.detail ? '<br><span style="color:#6E6E78">' + esc(d.detail) + '</span>' : '') + '</div>';
@@ -296,9 +298,35 @@
     var el = $('tkm' + hits[k]); if (el) el.scrollIntoView({ block: 'center' });
   }
 
+  // 첨부 창고(클라우드플레어 R2, 12/25): 한 개 300MB, 사진은 계속, 동영상·파일은 하루 뒤 삭제
+  var FILES = 'https://wanto-talk.perfecttoeic99.workers.dev';
+  async function auth() { var s = await sb().auth.getSession(); return 'Bearer ' + ((s.data.session || {}).access_token || ''); }
+  async function putFile(f, kind, room, onPct) {
+    async function ans(r) { var j = await r.json().catch(function () { return {}; }); if (!r.ok) throw new Error(j.error || '잠시 뒤 다시 해 주세요.'); return j; }
+    var s = await ans(await fetch(FILES + '/start', { method: 'POST', headers: { Authorization: await auth(), 'Content-Type': 'application/json' }, body: JSON.stringify({ room: room, name: f.name, mime: f.type, kind: kind, size: f.size }) }));
+    var total = Math.ceil(f.size / s.part), next = 0, parts = [], broken = false;
+    async function run() {
+      while (next < total && !broken) {
+        var n = ++next, body = f.slice((n - 1) * s.part, n * s.part);
+        for (var k = 0; ; k++) {
+          try { parts.push(await ans(await fetch(FILES + '/part?key=' + encodeURIComponent(s.key) + '&uid=' + encodeURIComponent(s.uid) + '&n=' + n + '&sig=' + s.sig, { method: 'PUT', body: body }))); break; }
+          catch (e) { if (k >= 2 || broken) { broken = true; throw e; } await new Promise(function (r) { setTimeout(r, 1500 * (k + 1)); }); }
+        }
+        onPct(Math.round(parts.length / total * 100));
+      }
+    }
+    await Promise.all([run(), run(), run()]);
+    parts.sort(function (a, b) { return a.n - b.n; });
+    return ans(await fetch(FILES + '/done', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: s.key, uid: s.uid, sig: s.sig, parts: parts }) }));
+  }
   var urlCache = {};
   async function signed(path) {
     if (urlCache[path]) return urlCache[path];
+    if (/^(day|keep)\//.test(path)) {
+      var a = await auth(); var q = await fetch(FILES + '/link?key=' + encodeURIComponent(path), { headers: { Authorization: a } }); var j = await q.json().catch(function () { return {}; });
+      if (!q.ok) { if (/^day/.test(path)) toast(j.error || '열 수 없어요'); return null; }
+      urlCache[path] = j.url; setTimeout(function () { delete urlCache[path]; }, Math.max(0, Math.min(j.until - Date.now(), 3000000))); return j.url;
+    }
     var r = await sb().storage.from('talk').createSignedUrl(path, 3600); if (r.error) return null;
     urlCache[path] = r.data.signedUrl; return r.data.signedUrl;
   }
@@ -313,19 +341,19 @@
   }
   async function onFiles(e) {
     var files = Array.prototype.slice.call(e.target.files || []); e.target.value = ''; if (!files.length || !S.room) return;
-    var p = me();
+    var p = me(), room = S.room.id, bar = document.createElement('div'); bar.className = 'tk-toast'; document.body.appendChild(bar);
     for (var i = 0; i < files.length; i++) {
-      var f = files[i]; if (f.size > 50 * 1048576) { toast(f.name + ': 50MB 를 넘어요'); continue; }
-      toast('올리는 중… ' + f.name);
-      var kind = /^image\//.test(f.type) ? 'image' : /^video\//.test(f.type) ? 'video' : 'file';
-      var ext = (f.name.match(/\.[A-Za-z0-9]{1,8}$/) || [''])[0].toLowerCase();
-      var path = S.room.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + ext;
-      var up = await sb().storage.from('talk').upload(path, f, { contentType: f.type || 'application/octet-stream' });
-      if (up.error) { toast('올리지 못했어요: ' + up.error.message); break; }
+      var f = files[i]; if (f.size > 300 * 1048576) { toast(f.name + ': 300MB 를 넘어요'); continue; }
+      if (!f.size) continue;
+      bar.textContent = '올리는 중… ' + f.name + ' 0%';
+      var kind = /^image\/(jpeg|png|gif|webp)$/.test(f.type) ? 'image' : /^video\//.test(f.type) ? 'video' : 'file';
+      var up; try { up = await putFile(f, kind, room, function (n) { bar.textContent = '올리는 중… ' + f.name + ' ' + n + '%'; }); } catch (x) { toast('올리지 못했어요: ' + x.message); break; }
       var w = null, hgt = null;
       if (kind === 'image') { try { var bm = await createImageBitmap(f); w = bm.width; hgt = bm.height; } catch (x) {} }
-      await sb().from('talk_messages').insert({ room_id: S.room.id, sender_id: p.id, sender_name: p.name, kind: kind, body: kind === 'file' ? f.name : '', data: { path: path, name: f.name, mime: f.type, size: f.size, w: w, h: hgt } });
+      var ir = await sb().from('talk_messages').insert({ room_id: room, sender_id: p.id, sender_name: p.name, kind: kind, body: kind === 'file' ? f.name : '', data: { path: up.path, name: f.name, mime: f.type, size: up.size, exp: up.exp, w: w, h: hgt } });
+      if (ir.error) { toast('보내지 못했어요: ' + ir.error.message); break; }
     }
+    bar.remove(); if (!S.room || S.room.id !== room) return;
     loadMsgs(); setTimeout(scrollEnd, 200);
   }
 
