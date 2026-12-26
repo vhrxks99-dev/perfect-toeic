@@ -4,8 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta property="og:title" content="오늘 수업은 어떠셨나요?">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="완벽한토익">
+<meta property="og:title" content="오늘 수업 어떠셨는지 골라 주세요">
 <meta property="og:description" content="질문 3개, 20초면 끝나요">
+<meta property="og:image" content="https://perfect-toeic.com/img/og_lesson_1226.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="600">
 <title>오늘 수업은 어떠셨나요? 완벽한토익</title>
 <link rel="icon" href="/favicon-32.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
@@ -32,7 +37,8 @@ textarea{min-height:96px;resize:vertical}:focus-visible{outline:3px solid #8fb2f
 <main class="w" id="app"><div class="c"><p>불러오는 중이에요</p></div></main>
 <script>
 const SB='https://guaqfsuwrvqjffmbiwpw.supabase.co', KEY='sb_publishable_0bsxx0fJt86WQFuuZeoH-g_9pxVxh-C';
-const K=new URLSearchParams(location.search).get('k')||'', app=document.getElementById('app'), A={time:[],mood:[]};
+// 개인 링크: ?k7m2x9pa (8글자, 2026-12-26) 또는 예전 ?k=64글자
+const Q=new URLSearchParams(location.search), K=Q.get('k')||[...Q.keys()].find(x=>/^[2-9a-km-np-z]{8}$/.test(x))||'', app=document.getElementById('app'), A={time:[],mood:[]};
 async function rpc(fn,b){ const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(b)}); const t=await r.text(); if(!r.ok){ let m=''; try{m=JSON.parse(t).message}catch(e){} throw new Error(m||'인터넷 연결을 확인해 주세요'); } return t?JSON.parse(t):null; }
 function msg(h,p){ app.innerHTML='<div class="c"><h2></h2><p></p></div>'; app.querySelector('h2').textContent=h; app.querySelector('p').textContent=p; }
 const bt=(k,L)=>'<div class="o">'+L.map(x=>`<button type="button" data-k="${k}" data-v="${x[0]}" aria-pressed="false">${x[1]}</button>`).join('')+'</div>';
