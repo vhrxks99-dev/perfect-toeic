@@ -396,7 +396,6 @@
     if (can && step === 'next') h += '<button class="tk-btn main" data-cgo="form_open">규칙 다 읽었어요 · 상담 양식 쓰기</button><button class="tk-btn" data-cgo="human">상담원 연결</button>';
     if (can && step === 'form') h += formHtml();
     if (can && step === 'times') { var out = ''; for (var i = 1; i <= 7; i++) { var dd = new Date(Date.now() + 9 * 3600e3 + i * 86400e3).toISOString().slice(0, 10); ['10시', '14시', '19시', '20시'].forEach(function (x) { out += '<button class="tk-op" data-pick="' + sdate(dd) + ' ' + x + '">' + sdate(dd) + ' ' + x + '</button>'; }); } h += '<div class="tk-ops">' + out + '</div><button class="tk-btn main" data-cgo="times">고른 시간 보내기</button><button class="tk-btn" data-cgo="human">상담원 연결 (시간 맞추기)</button>'; }
-    if (step === 'pay') h += '<div style="background:#F5F7FB;border-radius:12px;padding:10px;margin-top:8px">기업은행 043-133434-01-013 · 완벽한토익 · <b>60,000원</b> <button class="tk-op" data-copy="043-133434-01-013">복사</button></div>' + (can ? '<input id="tkPayer" placeholder="입금자 이름(본인이면 비워 두세요)" style="width:100%;box-sizing:border-box;margin-top:8px;border:0;background:#F5F7FB;border-radius:10px;padding:10px;font:14px Pretendard,sans-serif"><button class="tk-btn main" data-cgo="paid">이체했어요</button><button class="tk-btn" data-cgo="card">카드로 결제할게요</button>' : '');
     return h + '</div>';
   }
   function formHtml() {
@@ -410,7 +409,6 @@
     var card = btn.closest('[data-cstep]'); var act = btn.getAttribute('data-cgo'); var val = null;
     if (act === 'types' || act === 'times') { val = Array.prototype.map.call(card.querySelectorAll('[data-pick].on'), function (x) { return x.getAttribute('data-pick'); }); if (!val.length) { toast('하나 이상 골라 주세요'); return; } }
     if (act === 'form') { val = {}; card.querySelectorAll('[data-ff]').forEach(function (i) { val[i.getAttribute('data-ff')] = i.value.trim(); }); }
-    if (act === 'paid') { var pe = $('tkPayer'); val = pe ? pe.value.trim() : ''; }
     btn.disabled = true;
     var r = S.guest ? await sb().rpc('talk_guest', { p_token: S.guest, p_name: null, p_phone: null, p_action: act, p_value: val })
                     : await sb().rpc('talk_consult', { p_action: act, p_value: val });
@@ -556,7 +554,7 @@
     var logged = !!(window.WT_REAL_PROFILE || window.WT_PROFILE);
     d.innerHTML = '<div style="width:380px;max-width:100%;background:#fff;border-radius:20px;padding:24px;text-align:center;font-family:Pretendard,sans-serif">' +
       '<div style="font-size:30px">💬</div><div style="font-size:21px;font-weight:800;margin:8px 0">어떻게 상담할까요?</div>' +
-      '<div style="color:#5A6478;font-size:14.5px;line-height:1.6">완토 Talk에서는 수업료·사전 OT 안내부터<br>결제까지 한 번에 진행돼요.</div>' +
+      '<div style="color:#5A6478;font-size:14.5px;line-height:1.6">완토 Talk에서는 수업료 안내부터<br>무료 상담 예약까지 한 번에 진행돼요.</div>' +
       '<button id="tkApGo" class="tk-btn main" style="box-sizing:border-box;height:48px;padding:0;margin-top:16px">' + (logged ? 'Talk로 상담하기' : '가입하고 Talk로 상담하기') + '</button>' +
       '<a href="https://pf.kakao.com/_JCLYG/chat" target="_blank" rel="noopener" id="tkApK" class="tk-btn" style="box-sizing:border-box;height:48px;line-height:48px;padding:0;margin-top:10px;background:#FEE500;color:#191919;text-decoration:none;text-align:center">카카오톡으로 상담하기</a>' +
       '<div style="margin-top:12px;font-size:13px;color:#6E6E78;line-height:1.6">완토 앱을 설치하면 답장 알림도 받고 숙제·수업 일정까지 한곳에서 볼 수 있어 더 편리해요.</div>' +
