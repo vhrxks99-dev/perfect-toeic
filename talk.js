@@ -78,7 +78,7 @@
     '.tk-ops{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.tk-op{border:1.5px solid ' + BRAND + ';color:' + BRAND + ';background:#fff;border-radius:999px;padding:6px 12px;font:800 13px Pretendard,sans-serif;cursor:pointer}.tk-op.on{background:' + BRAND + ';color:#fff}' +
     '.tk-img{max-width:220px;border-radius:14px;cursor:zoom-in;display:block}.tk-file{display:flex;gap:10px;align-items:center;background:#fff;border-radius:14px;padding:10px;max-width:260px;color:#1A1A1F;text-decoration:none}.tk-file i{font-style:normal;width:38px;height:44px;border-radius:7px;background:#E24B3B;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center}' +
     '.tk-hit{background:rgba(255,214,102,.45);border-radius:12px}' +
-    '.tk-input{display:flex;gap:8px;align-items:flex-end;background:#fff;padding:8px 10px}.tk-input textarea{flex:1;resize:none;border:0;background:#F5F5F5;border-radius:20px;padding:10px 14px;font:15.5px Pretendard,sans-serif;max-height:120px;outline:0}.tk-send,.tk-att{width:40px;height:40px;border-radius:20px;border:0;cursor:pointer;font-size:18px}.tk-send{background:' + BRAND + ';color:#fff}.tk-att{background:#F5F5F5;color:#6E6E78}' +
+    '.tk-input{display:flex;gap:8px;align-items:flex-end;background:#fff;padding:8px 10px}.tk-input textarea{flex:1;resize:none;border:0;background:#F5F5F5;border-radius:20px;padding:9px 14px;font:15.5px/22px Pretendard,sans-serif;box-sizing:border-box;height:40px;min-width:0;max-height:128px;overflow-y:hidden;outline:0}.tk-send,.tk-att{flex:none;width:40px;height:40px;border-radius:20px;border:0;cursor:pointer;font-size:18px}.tk-send{background:' + BRAND + ';color:#fff}.tk-att{background:#F5F5F5;color:#6E6E78}' +
     '.tk-ro{background:#fff;text-align:center;color:#A3A3AD;font-size:14px;padding:12px}' +
     '.tk-findbar{display:flex;gap:8px;align-items:center;margin:0 12px 6px;background:#fff;border-radius:20px;padding:0 12px;height:40px}.tk-findbar input{flex:1;border:0;outline:0;font:15px Pretendard,sans-serif}.tk-findbar button{border:0;background:none;cursor:pointer;font-size:16px;color:' + BRAND + '}' +
     '.tk-sheet{position:absolute;inset:0;background:rgba(20,28,45,.4);display:flex;align-items:flex-end;z-index:5}.tk-sheet>div{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:18px 18px 26px;max-height:80%;overflow:auto}' +
@@ -226,6 +226,8 @@
     paintMsgs(); if (atBottom && !S.find) scrollEnd();
     if (!S.room.peek) markRead();
   }
+  /* 글이 길어지면 입력칸도 같이 커진다(최대 5줄) */
+  function growBox(t) { t.style.height = '40px'; var h = t.scrollHeight; t.style.height = Math.min(h, 128) + 'px'; t.style.overflowY = h > 128 ? 'auto' : 'hidden'; }
   function scrollEnd() { var b = $('tkMsgs'); if (b) b.scrollTop = b.scrollHeight; }
   function isConsult() { return S.room && S.room.kind === 'group' && S.room.title === '완토 상담'; }
 
@@ -237,10 +239,10 @@
       '<div id="tkFind" style="display:none" class="tk-findbar"><input id="tkFindQ" placeholder="대화 검색"><span id="tkFindN" style="font-size:13px;color:#6E6E78"></span><button data-a="fup">▲</button><button data-a="fdn">▼</button></div>' +
       '<div class="tk-msgs" id="tkMsgs"></div>' +
       (ro ? '<div class="tk-ro">' + (r.peek ? '원장·부원장·실장 보기 화면이에요' : '알림을 받는 톡이에요') + '</div>'
-        : '<div class="tk-input">' + (S.guest ? '' : '<button class="tk-att" data-a="attach" title="사진·동영상·파일">＋</button>') + '<textarea id="tkText" rows="1" placeholder="메시지 입력 (Enter 보내기, Shift+Enter 줄바꿈)"></textarea><button class="tk-send" data-a="send">↑</button></div>') +
+        : '<div class="tk-input">' + (S.guest ? '' : '<button class="tk-att" data-a="attach" title="사진·동영상·파일">＋</button>') + '<textarea id="tkText" rows="1" placeholder="메시지 입력" title="Enter 보내기, Shift+Enter 줄바꿈"></textarea><button class="tk-send" data-a="send">↑</button></div>') +
       '</div>';
     $('tkPanel').innerHTML = h;
-    var t = $('tkText'); if (t) t.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
+    var t = $('tkText'); if (t) t.oninput = function () { growBox(t); }; if (t) t.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
     var fq = $('tkFindQ'); if (fq) fq.oninput = function () { S.find = fq.value; S.hitAt = -1; paintMsgs(); jump(0, true); };
   }
 
@@ -333,10 +335,10 @@
 
   async function send() {
     var t = $('tkText'); var body = (t.value || '').trim(); if (!body) return;
-    t.value = ''; var p = me();
-    if (S.guest) { var gr = await sb().rpc('talk_guest', { p_token: S.guest, p_name: null, p_phone: null, p_action: 'text', p_value: body }); if (gr.error) { toast(gr.error.message); t.value = body; } loadMsgs(); return; }
+    t.value = ''; growBox(t); var p = me();
+    if (S.guest) { var gr = await sb().rpc('talk_guest', { p_token: S.guest, p_name: null, p_phone: null, p_action: 'text', p_value: body }); if (gr.error) { toast(gr.error.message); t.value = body; growBox(t); } loadMsgs(); return; }
     var r = await sb().from('talk_messages').insert({ room_id: S.room.id, sender_id: p.id, sender_name: p.name, kind: 'text', body: body });
-    if (r.error) { toast('보내지 못했어요: ' + r.error.message); t.value = body; return; }
+    if (r.error) { toast('보내지 못했어요: ' + r.error.message); t.value = body; growBox(t); return; }
     loadMsgs(); setTimeout(scrollEnd, 120);
   }
   async function onFiles(e) {

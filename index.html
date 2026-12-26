@@ -5419,6 +5419,23 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
 .wa-alerts li .wa-al-approve+.wa-al-reject{margin-left:6px}
 .wa-alerts li b{font-weight:800}
 .wa-alerts li .wa-al-go{margin-left:auto;font-size:12px;font-weight:700;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+/* 2026-12-26 글자 잘림과 벌어짐 고침. 알림 줄은 글을 한 문장으로 이어 쓰고 단추는 뒤에 붙인다 */
+.wa-alerts li,.hwlate-li summary{display:block;line-height:1.8;word-break:keep-all}
+.wa-alerts li .wa-al-tag{display:inline-block;line-height:1.5;margin-right:8px}
+.wa-alerts li .wa-al-sp{display:none}
+.wa-alerts li .wa-al-go{margin-left:6px;white-space:nowrap}
+.wa-alerts li button,.wa-alerts li [data-parkrow]{margin-left:8px;vertical-align:middle}
+.wa-alerts li [data-parkrow]{white-space:nowrap}
+.wa-alerts li [data-parkrow] button{margin-left:0}
+.wa-alerts li .wa-al-ack{float:right}
+.wa-alerts li::after{content:"";display:block;clear:both}
+.hwlate-more{float:right;margin-left:10px;white-space:nowrap}
+.wa-alerts .wa-al-head{flex-wrap:wrap}
+#evTable th{white-space:nowrap}
+body:has(#tkFab) .floaty{bottom:112px}
+body:has(#vwBar) .tk-fab{bottom:84px}
+body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
+@media(max-width:480px){.wa-row label{min-width:0}.wa-row input,.wa-row select{padding-left:10px;padding-right:6px}#clScope,#pyBiz{font-size:13px;padding-left:8px;padding-right:4px}}
 </style>
 <div class="wa-overlay" id="waAdmin" aria-hidden="true">
   <div class="wa-card wa-admin wa-dash">
@@ -5508,7 +5525,7 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
         <!-- 자료가 100개를 넘으면서 눈으로 찾기가 어려워졌다(원장 지적 2026-08-19).
              검색 + 출판사별 접기 + 열린 것만 보기 세 가지로 좁힌다. -->
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 8px">
-          <input id="libSearch" type="search" placeholder="교재 이름으로 찾기 (예: 해커스 1000제)"
+          <input id="libSearch" type="search" placeholder="교재 이름 검색"
                  style="flex:1;min-width:200px;padding:9px 11px;border:1.5px solid var(--line-strong);border-radius:9px;background:var(--surface);color:var(--ink);font-size:13px">
           <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap">
             <input type="checkbox" id="libOnlyOpen"> 열린 것만
@@ -5570,7 +5587,7 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
           <button class="cal-mode" type="button" data-mrole="staff">선생님 <span class="mem-n" data-cnt="staff"></span></button>
         </div>
         <select id="waTeacherFilter" title="담당강사로 걸러 보기"><option value="">담당강사 전체</option></select>
-        <input id="waSearch" type="search" placeholder="🔍 이름 · 연락처 · 이메일 검색" autocomplete="off">
+        <input id="waSearch" type="search" placeholder="이름, 연락처, 이메일" autocomplete="off">
       </div>
       <!-- 카카오 로그인은 계정이 먼저 만들어져서 가입을 막을 수가 없다. 그래서 들어온 뒤에
            같은 사람이 두 번 가입했거나 정보가 빈 계정을 여기에 모아 보여주고 원장님이 지운다. -->
@@ -5601,7 +5618,7 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
                전체를 보고 싶으면 여기서 바꾸면 된다. -->
           <label>범위
             <select id="clScope">
-              <option value="late" selected>수업 24시간 안에 한 것만</option>
+              <option value="late" selected>24시간 안에 한 것만</option>
               <option value="all">전체</option>
             </select>
           </label>
@@ -5789,7 +5806,7 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
           <label>담당 강사<select id="pyTeacher"></select></label>
           <!-- 사업자 (2026-09-29 원장님 「수납 입력할 때 김태완 사업자로 할지 이창희 사업자로 할지 칸을 만들어」)
                담당 강사를 고르면 그 선생님 사업자로 자동으로 맞춰지고, 손으로 바꿀 수도 있다. -->
-          <label>사업자<select id="pyBiz"><option value="">— 사업자 고르기 —</option><option value="wanto">김태완 사업자 · 완벽한토익</option><option value="ajlabs">이창희 사업자 · 퍼펙트웍스</option></select><span class="wa-hint">담당 강사를 고르면 자동으로 맞춰져요</span></label>
+          <label>사업자<select id="pyBiz"><option value="">사업자 고르기</option><option value="wanto">김태완 사업자 · 완벽한토익</option><option value="ajlabs">이창희 사업자 · 퍼펙트웍스</option></select><span class="wa-hint">담당 강사를 고르면 자동으로 맞춰져요</span></label>
           <label>배분율(%)<input type="number" id="pyRate" min="0" max="100" step="0.1" placeholder="50"><span class="wa-hint" id="pyRateNote" style="display:none;color:#b26a00">원장님만 변경</span></label>
           <label>원천징수(%)<input type="number" id="pyWithhold" min="0" max="100" step="0.1" value="3.3"></label>
           <label style="flex:2">강사 실지급<input type="text" id="pyPreview" readonly tabindex="-1" style="background:var(--surface-2);font-weight:800;color:var(--accent)"></label>
@@ -6104,7 +6121,7 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
 
       <div class="dash-form" id="ntForm">
         <div class="dash-row">
-          <label style="flex:2">제목<input type="text" id="ntTitle" placeholder="예: 추석 연휴 휴원 안내" maxlength="120"></label>
+          <label style="flex:2">제목<input type="text" id="ntTitle" placeholder="예: 휴무 안내" maxlength="120"></label>
           <label>누가 보나<select id="ntAud">
             <option value="public">전체 공개 (비회원도 봄)</option>
             <option value="all" selected>회원 전체</option>
@@ -6187,7 +6204,7 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
           <label style="flex:2">성적표 사진
             <input type="file" id="curPhotoFile" accept="image/*"></label>
           <label style="flex:3">남길 말 (선택)
-            <input type="text" id="curPhotoNote" placeholder="예: LC 를 특히 힘들어합니다"></label>
+            <input type="text" id="curPhotoNote" placeholder="예: LC가 약해요"></label>
         </div>
         <div class="dash-row" style="margin-top:8px">
           <button class="btn btn-primary" id="curPhotoUp" type="button">사진 올리기</button>
@@ -21666,7 +21683,7 @@ p,li,dd,summary,.dl .what,.faq .a,.nx-points span,.course .cdesc{text-wrap:prett
 
 </script>
 <!-- 완토 Talk (2026-11-28) -->
-<script src="talk.js?v=20261226a" defer></script>
+<script src="talk.js?v=20261226b" defer></script>
 <!-- ================= 교재 음원 (2026-12-22 원장님 시안 승인 — C:\Temp\ws\lcapp\m2.png) =================
      앱 「내 학습 → 교재 음원」과 같은 화면. 목록은 저장통 book-audio/manifest.json 하나를 앱·웹이 같이 읽는다.
      음원은 비공개 저장통(book-audio, 토익스피킹은 speaking-audio)이라 누를 때마다 3시간짜리 서명 주소를 받는다.
