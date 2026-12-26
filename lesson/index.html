@@ -32,24 +32,23 @@ textarea{min-height:96px;resize:vertical}:focus-visible{outline:3px solid #8fb2f
 <main class="w" id="app"><div class="c"><p>불러오는 중이에요</p></div></main>
 <script>
 const SB='https://guaqfsuwrvqjffmbiwpw.supabase.co', KEY='sb_publishable_0bsxx0fJt86WQFuuZeoH-g_9pxVxh-C';
-const K=new URLSearchParams(location.search).get('k')||'', app=document.getElementById('app'), A={time:null,mood:null};
+const K=new URLSearchParams(location.search).get('k')||'', app=document.getElementById('app'), A={time:[],mood:[]};
 async function rpc(fn,b){ const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(b)}); const t=await r.text(); if(!r.ok){ let m=''; try{m=JSON.parse(t).message}catch(e){} throw new Error(m||'인터넷 연결을 확인해 주세요'); } return t?JSON.parse(t):null; }
 function msg(h,p){ app.innerHTML='<div class="c"><h2></h2><p></p></div>'; app.querySelector('h2').textContent=h; app.querySelector('p').textContent=p; }
 const bt=(k,L)=>'<div class="o">'+L.map(x=>`<button type="button" data-k="${k}" data-v="${x[0]}" aria-pressed="false">${x[1]}</button>`).join('')+'</div>';
 function form(){
-  app.innerHTML=(K?'':'<h2><label for="nm">이름</label></h2><input id="nm" maxlength="20" autocomplete="name" placeholder="수업 듣는 분 이름">')
-    +'<h2>수업 시간은 잘 지켜졌나요?</h2>'+bt('time',[['ok','네'],['late','늦게 시작'],['early','일찍 끝남']])
+  app.innerHTML=(K?'':'<h2><label for="nm">이름 <small>안 적어도 돼요</small></label></h2><input id="nm" maxlength="20" autocomplete="off" placeholder="수업 듣는 분 이름">')
+    +'<h2>수업 시간은 잘 지켜졌나요? <small>둘 다 골라도 돼요</small></h2>'+bt('time',[['ok','네'],['late','늦게 시작'],['early','일찍 끝남']])
     +'<h2>오늘 수업은 어땠나요?</h2>'+bt('mood',[['good','좋았어요'],['soso','보통'],['bad','아쉬워요']])
     +'<h2><label for="cm">하고 싶은 말 <small>안 써도 돼요</small></label></h2><textarea id="cm" maxlength="500" placeholder="예: 숙제 설명을 더 듣고 싶어요"></textarea>'
     +'<button class="go" id="go" type="button">보내기</button><div class="e" id="er" role="alert"></div>'
     +'<p class="n">답변은 학원에서만 확인하고,<br>담당 선생님께는 익명이 보장돼요.</p>';
-  app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ A[b.dataset.k]=b.dataset.v; er.textContent=''; app.querySelectorAll(`[data-k=${b.dataset.k}]`).forEach(x=>x.setAttribute('aria-pressed',x===b)); });
+  app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ const k=b.dataset.k, v=b.dataset.v; A[k]=k==='time'&&v!=='ok' ? (A[k].includes(v)?A[k].filter(x=>x!==v):[...A[k].filter(x=>x!=='ok'),v]) : [v]; er.textContent=''; app.querySelectorAll(`[data-k=${b.dataset.k}]`).forEach(x=>x.setAttribute('aria-pressed',A[k].includes(x.dataset.v))); });
   const go=document.getElementById('go'), er=document.getElementById('er');
   go.onclick=async()=>{ const nm=document.getElementById('nm'); er.textContent='';
-    if(nm&&nm.value.trim().length<2){ er.textContent='이름을 적어 주세요.'; nm.focus(); return; }
-    if(!A.time||!A.mood){ er.textContent='두 질문에 모두 답해 주세요.'; return; }
+    if(!A.time.length||!A.mood.length){ er.textContent='두 질문에 모두 답해 주세요.'; return; }
     go.disabled=true; go.textContent='보내는 중';
-    try{ await rpc('lesson_feedback_send',{p_token:K,p_name:nm?nm.value:'',p_time:A.time,p_mood:A.mood,p_comment:document.getElementById('cm').value}); msg('잘 받았어요, 고맙습니다','남겨 주신 내용은 수업을 더 좋게 만드는 데 쓸게요.'); scrollTo(0,0); }
+    try{ await rpc('lesson_feedback_send',{p_token:K,p_name:nm?nm.value:'',p_time:A.time.length>1?'both':A.time[0],p_mood:A.mood[0],p_comment:document.getElementById('cm').value}); msg('잘 받았어요, 고맙습니다','남겨 주신 내용은 수업을 더 좋게 만드는 데 쓸게요.'); scrollTo(0,0); }
     catch(e){ er.textContent='보내지 못했어요. '+e.message; go.disabled=false; go.textContent='보내기'; } };
 }
 (async()=>{

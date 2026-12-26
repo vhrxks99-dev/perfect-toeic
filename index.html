@@ -5457,6 +5457,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       <button class="dash-tab" data-dtab="oplog">운영일지</button>
       <button class="dash-tab" data-dtab="task">업무 지시</button>
       <button class="dash-tab" data-dtab="diag">진단결과</button>
+      <button class="dash-tab" data-dtab="lfb" style="display:none">수업 피드백</button>
       <button class="dash-tab" data-dtab="exam">성적</button>
       <button class="dash-tab" data-dtab="hw">숙제</button><button class="dash-tab" data-dtab="lib">자료실</button><button class="dash-tab" data-dtab="freestat" style="display:none">자료실 통계</button>
       <button class="dash-tab" data-dtab="consult">상담</button>
@@ -6095,6 +6096,23 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       <div id="tkList" style="display:flex;flex-direction:column;gap:10px"></div>
     </div>
 
+    <!-- 수업 끝난 날 피드백 (2026-12-25 원장님) — 링크를 카톡 채널로 직접 보내고 답은 계속 남긴다. 원장·부원장·실장만 -->
+    <div class="dash-pane" data-dpane="lfb">
+      <div class="dash-list-head" style="margin-top:6px">링크 보내기</div>
+      <div class="dash-note" style="margin-top:0">「문구 복사」를 누르고 그 학생 카톡 채널 방에 붙여 넣으세요. 링크가 수업마다 달라서 누구의 답인지 저절로 기록됩니다.</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0">
+        <button class="btn btn-ghost" id="lfPrev" type="button" style="padding:8px 13px;font-size:13px">어제</button>
+        <input type="date" id="lfDate" aria-label="수업 날짜" style="padding:8px 11px;border:1.5px solid var(--line-strong);border-radius:9px;font:inherit;font-size:14px">
+        <button class="btn btn-ghost" id="lfToday" type="button" style="padding:8px 13px;font-size:13px">오늘</button>
+        <button class="btn btn-ghost" id="lfCommon" type="button" style="padding:8px 13px;font-size:13px">모두에게 같은 문구 복사</button>
+      </div>
+      <div class="wa-table-wrap" style="margin-bottom:26px"><table class="wa-table" id="lfDay"></table></div>
+      <div class="dash-list-head">받은 답</div>
+      <div class="dash-note" style="margin-top:0">받은 답은 지워지지 않고 계속 남습니다. 늦게 시작, 일찍 끝남, 아쉬워요는 빨간 글씨로 보입니다.</div>
+      <input id="lfQ" type="search" placeholder="학생이나 선생님 이름 찾기" aria-label="학생이나 선생님 이름 찾기" autocomplete="off" style="width:100%;max-width:340px;margin:10px 0;padding:10px 13px;border:1.5px solid var(--line-strong);border-radius:10px;font:inherit;font-size:14px;background:var(--surface);color:var(--ink)">
+      <div class="wa-table-wrap"><table class="wa-table" id="lfList"></table></div>
+      <button class="btn btn-ghost" id="lfMore" type="button" style="display:none;margin-top:10px;padding:8px 13px;font-size:13px">더 보기</button>
+    </div>
     <div class="dash-pane" data-dpane="diag">
       <div class="dash-list-head" style="margin-top:6px">진단테스트 70문항 결과 (LC·RC)</div>
       <div class="dash-note" style="margin-top:0">이름이 없는 줄은 풀기만 하고 상담 신청은 하지 않은 분입니다. 「결과 보기」를 누르면 유형별 약점과 문항별 해설이 새 창으로 열립니다.</div>
@@ -9357,6 +9375,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     // 월말 정산 (2026-10-24) — 열 때마다 새로 계산한다
     if(name==='settle') stLoad();
     if(name==='freestat') fstLoad();
+    if(name==='lfb') lfOpen();
     // 학생별 화면 — 열 때 학생 목록을 채운다.
     // 🚨 회원을 아직 안 읽었으면 여기서 읽는다(2026-09-11). 전에는 비어 있었다.
     if(name==='student' && typeof sdFillStudents==='function'){
@@ -17968,6 +17987,39 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     }
   });
 
+  // ---- 수업 끝난 날 피드백 (2026-12-25) — 서버 lesson_feedback_day / lesson_feedback_list (원장급만) ----
+  var LF_T={ok:'시간 지킴',late:'늦게 시작',early:'일찍 끝남',both:'늦게 시작, 일찍 끝남'}, LF_M={good:'좋았어요',soso:'보통',bad:'아쉬워요'}, _lfDay=[], _lfRows=[], _lfSeq=0;
+  function lfWhen(v){ return v?new Date(v).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',weekday:'short',hour:'numeric',minute:'2-digit'}):'-'; }
+  function lfText(name,url){ return '[완벽한토익]\n'+(name?name+'님, ':'')+'오늘 수업은 어떠셨나요?\n\n수업이 제시간에 진행됐는지 아래 링크에서 알려 주세요\n질문 3개, 20초면 끝나요\n\n'+url; }
+  function lfCopy(btn,txt){ var o=btn.textContent; navigator.clipboard.writeText(txt).then(function(){ btn.textContent='복사했어요'; setTimeout(function(){ btn.textContent=o; },1600); },function(){ prompt('아래 글을 복사해 주세요',txt); }); }
+  function lfAns(d){ function r(t,b){ return '<b style="white-space:nowrap;color:'+(b?'#c0342b':'#0f7a52')+'">'+t+'</b>'; } return r(LF_T[d.q_time]||'-',d.q_time!=='ok')+', '+r(LF_M[d.q_mood]||'-',d.q_mood==='bad'); }
+  function lfOpen(){ if(!isOps()) return; if(!$('lfDate').value) $('lfDate').value=kymd(); lfLoadDay(); lfLoadList(false); }
+  async function lfLoadDay(){
+    var t=$('lfDay'), d=$('lfDate').value; if(!t||!sb||!d) return; t.innerHTML='<tr><td class="wa-empty">불러오는 중입니다.</td></tr>';
+    var r=await sb.rpc('lesson_feedback_day',{p_date:d}); if($('lfDate').value!==d) return;
+    if(r.error){ t.innerHTML='<tr><td class="wa-empty">불러오지 못했습니다. '+esc(r.error.message)+'</td></tr>'; return; }
+    _lfDay=r.data||[]; if(!_lfDay.length){ t.innerHTML='<tr><td class="wa-empty">이날 수업이 없습니다.</td></tr>'; return; }
+    t.innerHTML='<tr><th>수업</th><th>학생</th><th>선생님</th><th>답</th><th>보내기</th></tr>'+_lfDay.map(function(x,i){
+      var end=x.ends_at&&new Date(x.ends_at)>new Date();
+      return '<tr><td style="white-space:nowrap">'+esc(lfWhen(x.starts_at))+'</td><td style="white-space:nowrap">'+esc(x.student_name)+'</td><td style="white-space:nowrap">'+esc(x.teacher_name||'-')+'</td><td>'+(x.done_at?lfAns(x):(end?'수업 전이거나 수업 중':'아직 답 없음'))+'</td><td>'+(x.done_at?'':'<button class="btn btn-ghost" type="button" data-lfc="'+i+'" style="padding:6px 11px;font-size:12.5px;white-space:nowrap">문구 복사</button>')+'</td></tr>'; }).join('');
+  }
+  async function lfLoadList(more){
+    var t=$('lfList'); if(!t||!sb) return; var q=$('lfQ').value.trim(), s=++_lfSeq;
+    var r=await sb.rpc('lesson_feedback_list',{p_q:q||null,p_before:more&&_lfRows.length?_lfRows[_lfRows.length-1].done_at:null,p_limit:100}); if(s!==_lfSeq) return;
+    if(r.error){ t.innerHTML='<tr><td class="wa-empty">불러오지 못했습니다. '+esc(r.error.message)+'</td></tr>'; return; }
+    _lfRows=more?_lfRows.concat(r.data||[]):(r.data||[]); $('lfMore').style.display=(r.data||[]).length===100?'':'none';
+    if(!_lfRows.length){ t.innerHTML='<tr><td class="wa-empty">'+(q?'찾는 이름의 답이 없습니다.':'아직 받은 답이 없습니다.')+'</td></tr>'; return; }
+    t.innerHTML='<tr><th>받은 때</th><th>학생</th><th>선생님</th><th>수업</th><th>답</th><th>하고 싶은 말</th></tr>'+_lfRows.map(function(x){
+      return '<tr><td style="white-space:nowrap">'+esc(lfWhen(x.done_at))+'</td><td style="white-space:nowrap">'+esc(x.student_name||x.typed_name||'이름 없음')+'</td><td style="white-space:nowrap">'+esc(x.teacher_name||'-')+'</td><td style="white-space:nowrap">'+(x.starts_at?esc(lfWhen(x.starts_at)):'수업을 찾지 못함')+'</td><td>'+lfAns(x)+'</td><td style="min-width:200px;white-space:pre-line">'+esc(x.comment||'')+'</td></tr>'; }).join('');
+  }
+  (function(){ if(!$('lfDay')) return; var tm;
+    function go(n){ var d=new Date(($('lfDate').value||kymd())+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); $('lfDate').value=d.toISOString().slice(0,10); lfLoadDay(); }
+    $('lfPrev').onclick=function(){ $('lfDate').value=kymd(); go(-1); }; $('lfToday').onclick=function(){ $('lfDate').value=kymd(); lfLoadDay(); };
+    $('lfDate').addEventListener('change',lfLoadDay); $('lfMore').onclick=function(){ lfLoadList(true); };
+    $('lfQ').addEventListener('input',function(){ clearTimeout(tm); tm=setTimeout(function(){ lfLoadList(false); },300); });
+    $('lfCommon').onclick=function(){ lfCopy(this,lfText('','https://perfect-toeic.com/lesson/')); };
+    $('lfDay').addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-lfc]'); if(!b) return; var x=_lfDay[+b.getAttribute('data-lfc')]; lfCopy(b,lfText(x.student_name,x.url)); });
+  })();
   // ---- 진단 테스트 결과 (선생님/매니저/원장 열람) ----
   function diagColor(v){ return v<60?'#c0342b':(v<75?'#ca8a04':'#16a34a'); }
   async function loadDiag(){
@@ -18542,6 +18594,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     c.querySelectorAll('.dash-tab[data-dtab="oplog"]').forEach(function(b){ b.style.display = ops ? '' : 'none'; });
     // 선생님 평가는 서로의 수치가 보이므로 원장님·매니저에게만 연다.
     c.querySelectorAll('.dash-tab[data-dtab="eval"]').forEach(function(b){ b.style.display = ops ? '' : 'none'; });
+    c.querySelectorAll('.dash-tab[data-dtab="lfb"]').forEach(function(b){ b.style.display = ops ? '' : 'none'; });
     // 수납(학생이 낸 돈 등록·조회)은 원장님·매니저 업무다.
     // 선생님은 '정산' 탭에서 본인 급여만 본다.
     c.querySelectorAll('.dash-tab[data-dtab="pay"]').forEach(function(b){ b.style.display = ops ? '' : 'none'; });
@@ -18560,6 +18613,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     if(!ops && c.querySelector('.dash-pane[data-dpane="oplog"].on')) dashTab('members');
     if(!ops && c.querySelector('.dash-pane[data-dpane="pay"].on')) dashTab('payroll');
     if(!ops && c.querySelector('.dash-pane[data-dpane="eval"].on')) dashTab('members');
+    if(!ops && c.querySelector('.dash-pane[data-dpane="lfb"].on')) dashTab('members');
     if(!ops && c.querySelector('.dash-pane[data-dpane="chglog"].on')) dashTab('members');
     // 자료실만 이 줄이 빠져 있었다(2026-08-19). 탭은 숨겨도, 열어 둔 채로 권한이
     // 바뀌면 화면이 그대로 남는다. 서버(RLS)가 막고 있어 실제로 손대지는 못하지만
