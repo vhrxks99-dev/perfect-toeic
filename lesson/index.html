@@ -42,7 +42,7 @@ function form(){
     +'<h2>오늘 수업은 어땠나요?</h2>'+bt('mood',[['good','좋았어요'],['soso','보통'],['bad','아쉬워요']])
     +'<h2><label for="cm">하고 싶은 말 <small>안 써도 돼요</small></label></h2><textarea id="cm" maxlength="500" placeholder="예: 숙제 설명을 더 듣고 싶어요"></textarea>'
     +'<button class="go" id="go" type="button">보내기</button><div class="e" id="er" role="alert"></div>'
-    +'<p class="n">답변은 운영팀에서만 확인하고,<br>담당 선생님께는 익명이 보장돼요.</p>';
+    +'<p class="n">답변은 학원에서만 확인하고,<br>담당 선생님께는 익명이 보장돼요.</p>';
   app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ A[b.dataset.k]=b.dataset.v; er.textContent=''; app.querySelectorAll(`[data-k=${b.dataset.k}]`).forEach(x=>x.setAttribute('aria-pressed',x===b)); });
   const go=document.getElementById('go'), er=document.getElementById('er');
   go.onclick=async()=>{ const nm=document.getElementById('nm'); er.textContent='';
