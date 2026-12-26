@@ -6098,6 +6098,13 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
 
     <!-- 수업 끝난 날 피드백 (2026-12-25 원장님) — 링크를 카톡 채널로 직접 보내고 답은 계속 남긴다. 원장·부원장·실장만 -->
     <div class="dash-pane" data-dpane="lfb">
+      <!-- 선생님용: 이름과 글 없이 숫자만 (2026-12-26 태완쌤) — 서버 lesson_feedback_mine -->
+      <div id="lfMine" style="display:none">
+        <div class="dash-list-head" style="margin-top:6px">내 수업 설문</div>
+        <div class="dash-note" style="margin-top:0">수업이 끝난 뒤 학생들이 남긴 답입니다. 누가 답했는지는 보이지 않습니다.<br>학생 3명 이상이 답하면 월요일마다 새 결과가 나옵니다.</div>
+        <div class="wa-table-wrap" style="margin-top:12px"><table class="wa-table" id="lfMineT"></table></div>
+      </div>
+      <div id="lfOps">
       <div class="dash-list-head" style="margin-top:6px">링크 보내기</div>
       <div class="dash-note" style="margin-top:0">「문구 복사」를 누르고 그 학생 카톡 채널 방에 붙여 넣으세요. 링크가 수업마다 달라서 누구의 답인지 저절로 기록됩니다.</div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0">
@@ -6112,6 +6119,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       <input id="lfQ" type="search" placeholder="학생이나 선생님 이름 찾기" aria-label="학생이나 선생님 이름 찾기" autocomplete="off" style="width:100%;max-width:340px;margin:10px 0;padding:10px 13px;border:1.5px solid var(--line-strong);border-radius:10px;font:inherit;font-size:14px;background:var(--surface);color:var(--ink)">
       <div class="wa-table-wrap"><table class="wa-table" id="lfList"></table></div>
       <button class="btn btn-ghost" id="lfMore" type="button" style="display:none;margin-top:10px;padding:8px 13px;font-size:13px">더 보기</button>
+      </div>
     </div>
     <div class="dash-pane" data-dpane="diag">
       <div class="dash-list-head" style="margin-top:6px">진단테스트 70문항 결과 (LC·RC)</div>
@@ -17993,7 +18001,16 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
   function lfText(name,url){ return '[완벽한토익]\n'+(name?name+'님, ':'')+'오늘 수업은 어떠셨나요?\n\n수업이 제시간에 진행됐는지 아래 링크에서 알려 주세요\n질문 3개, 20초면 끝나요\n\n'+url; }
   function lfCopy(btn,txt){ var o=btn.textContent; navigator.clipboard.writeText(txt).then(function(){ btn.textContent='복사했어요'; setTimeout(function(){ btn.textContent=o; },1600); },function(){ prompt('아래 글을 복사해 주세요',txt); }); }
   function lfAns(d){ function r(t,b){ return '<b style="white-space:nowrap;color:'+(b?'#c0342b':'#0f7a52')+'">'+t+'</b>'; } return r(LF_T[d.q_time]||'-',d.q_time!=='ok')+', '+r(LF_M[d.q_mood]||'-',d.q_mood==='bad'); }
-  function lfOpen(){ if(!isOps()) return; if(!$('lfDate').value) $('lfDate').value=kymd(); lfLoadDay(); lfLoadList(false); }
+  function lfOpen(){ var ops=isOps(); $('lfOps').style.display=ops?'':'none'; $('lfMine').style.display=ops?'none':''; if(!ops){ lfLoadMine(); return; } if(!$('lfDate').value) $('lfDate').value=kymd(); lfLoadDay(); lfLoadList(false); }
+  async function lfLoadMine(){
+    var t=$('lfMineT'), dt=function(v){ var d=new Date(v+'T00:00:00Z'); return (d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일'; };
+    t.innerHTML='<tr><td>불러오는 중</td></tr>';
+    var r=await sb.rpc('lesson_feedback_mine'); if(isOps()) return;
+    if(r.error){ t.innerHTML='<tr><td>불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</td></tr>'; return; }
+    var a=r.data||[]; if(!a.length){ t.innerHTML='<tr><td>아직 나온 결과가 없습니다</td></tr>'; return; }
+    t.innerHTML='<tr><th>기간</th><th>답</th><th>시간 지킴</th><th>늦게 시작</th><th>일찍 끝남</th><th>좋았어요</th><th>보통</th><th>아쉬워요</th></tr>'+a.map(function(x){
+      return '<tr><td style="white-space:nowrap">'+dt(x.from)+'부터 '+dt(x.to)+'까지</td>'+[x.n,x.ok,x.late,x.early,x.good,x.soso,x.bad].map(function(v){ return '<td>'+(+v)+'</td>'; }).join('')+'</tr>'; }).join('');
+  }
   async function lfLoadDay(){
     var t=$('lfDay'), d=$('lfDate').value; if(!t||!sb||!d) return; t.innerHTML='<tr><td class="wa-empty">불러오는 중입니다.</td></tr>';
     var r=await sb.rpc('lesson_feedback_day',{p_date:d}); if($('lfDate').value!==d) return;
@@ -18594,7 +18611,8 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     c.querySelectorAll('.dash-tab[data-dtab="oplog"]').forEach(function(b){ b.style.display = ops ? '' : 'none'; });
     // 선생님 평가는 서로의 수치가 보이므로 원장님·매니저에게만 연다.
     c.querySelectorAll('.dash-tab[data-dtab="eval"]').forEach(function(b){ b.style.display = ops ? '' : 'none'; });
-    c.querySelectorAll('.dash-tab[data-dtab="lfb"]').forEach(function(b){ b.style.display = ops ? '' : 'none'; });
+    // 수업 피드백: 원장급은 이름과 글까지, 선생님은 숫자만 (2026-12-26). 내용은 서버가 가른다.
+    c.querySelectorAll('.dash-tab[data-dtab="lfb"]').forEach(function(b){ b.style.display = ''; });
     // 수납(학생이 낸 돈 등록·조회)은 원장님·매니저 업무다.
     // 선생님은 '정산' 탭에서 본인 급여만 본다.
     c.querySelectorAll('.dash-tab[data-dtab="pay"]').forEach(function(b){ b.style.display = ops ? '' : 'none'; });
@@ -18613,7 +18631,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     if(!ops && c.querySelector('.dash-pane[data-dpane="oplog"].on')) dashTab('members');
     if(!ops && c.querySelector('.dash-pane[data-dpane="pay"].on')) dashTab('payroll');
     if(!ops && c.querySelector('.dash-pane[data-dpane="eval"].on')) dashTab('members');
-    if(!ops && c.querySelector('.dash-pane[data-dpane="lfb"].on')) dashTab('members');
+    if(c.querySelector('.dash-pane[data-dpane="lfb"].on') && ($('lfOps').style.display==='none')===ops) lfOpen();
     if(!ops && c.querySelector('.dash-pane[data-dpane="chglog"].on')) dashTab('members');
     // 자료실만 이 줄이 빠져 있었다(2026-08-19). 탭은 숨겨도, 열어 둔 채로 권한이
     // 바뀌면 화면이 그대로 남는다. 서버(RLS)가 막고 있어 실제로 손대지는 못하지만
