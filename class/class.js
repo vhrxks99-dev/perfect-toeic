@@ -58,29 +58,39 @@ async function start() {
   } catch (e) {
     app.innerHTML = '<div class="gate"><div>' + LOGO + '<h1>수업방을 불러오지 못했어요</h1><p>인터넷을 확인하고 다시 눌러 주세요.</p><button class="go" id="rt">다시 불러오기</button></div></div>'; $('#rt').onclick = start; return;
   }
-  var want = hash.get('room'), w = LOBBY.rooms.find(function (x) { return String(x.id) === want && x.key; }); hash.delete('room');
-  if (w) return enterRoom(w);
-  viewLobby();
+  viewLobby(hash.get('room'));
 }
 function enterRoom(x) {
   clearInterval(lobT); Object.keys(watch).forEach(function (k) { account().removeChannel(watch[k]); }); watch = {};
-  ROOM = x.key; TEACHER = !!(LOBBY.staff && (x.own || x.open)); ME.role = TEACHER ? 't' : 's'; S.docsOpen = TEACHER;
-  history.replaceState(null, '', location.pathname + '#room=' + x.id); viewGate({ name: LOBBY.name, room: x.name, look: LOBBY.staff && !TEACHER });
+  ROOM = x.key; TEACHER = !!(LOBBY.staff && (x.own || x.open)); ME.role = TEACHER ? 't' : 's'; S.docsOpen = TEACHER; ME.name = String(LOBBY.name || '').slice(0, 12) || '학생';
+  history.replaceState(null, '', location.pathname + '#room=' + x.id); if (meter) { meter.stop(); meter = null; } enter();
 }
 var seoul = function (d, o) { return new Intl.DateTimeFormat('ko-KR', Object.assign({ timeZone: 'Asia/Seoul' }, o)).format(new Date(d)); };
 var dayOf = function (d) { return seoul(d, { month: 'long', day: 'numeric', weekday: 'long' }); }, timeOf = function (d) { return seoul(d, { hour: 'numeric', minute: '2-digit', hour12: true }); };
 function whenOf(d) { return dayOf(d) === dayOf(Date.now()) ? '오늘' : dayOf(d); }
 function busy(x) { return (inside[x.id] || []).length > 0; }
 function live2(x) { return (inside[x.id] || []).some(function (p) { return p.role === 't'; }) && inside[x.id].length > 1; }
-function viewLobby() {
-  var mine = LOBBY.rooms.filter(function (x) { return x.key; }); pick = mine.find(function (x) { return x.own; }) || mine.slice().sort(function (a, b) { return next(a) - next(b); })[0] || null;
-  app.innerHTML = '<div class="lob"><aside>' + LOGO + '<h2>비대면 수업방</h2><div id="rl"></div><div class="who"><b>' + esc(LOBBY.name) + '</b><small>' + (LOBBY.staff ? '선생님으로 로그인' : '학생으로 로그인') + '</small><button id="lo">로그아웃</button></div></aside><section id="rm"></section></div>';
+function viewLobby(want) {
+  var mine = LOBBY.rooms.filter(function (x) { return x.key; }); pick = mine.find(function (x) { return String(x.id) === want; }) || mine.find(function (x) { return x.own; }) || mine.slice().sort(function (a, b) { return next(a) === next(b) ? 0 : next(a) - next(b); })[0] || null;
+  app.innerHTML = '<div class="lob"><aside>' + LOGO + '<h2>비대면 수업방</h2><div id="rl"></div><div class="who"><b>' + esc(LOBBY.name) + '</b><small>' + (LOBBY.staff ? '선생님으로 로그인' : '학생으로 로그인') + '</small><button id="lo">로그아웃</button></div></aside><section id="rm">' +
+    (pick ? '<h1 id="rt"></h1><div class="in2"><div>' + CAM + '<p id="gp">카메라와 마이크를 쓴다는 창이 뜨면 「허용」을 눌러 주세요.</p><button class="sub" id="re" hidden>카메라와 마이크 다시 확인</button></div><div><div id="when"></div><button class="go" id="go" disabled>' + ic('videocam') + '수업방 들어가기</button><div id="les"></div></div></div>'
+      : '<h1>아직 들어갈 수업방이 없어요</h1><p class="no">담당 선생님이 정해지면 여기에서 바로 들어갈 수 있어요.</p>') + manual(LOBBY.staff) + '</section></div>';
   $('#lo').onclick = async function () { clearInterval(lobT); await account().auth.signOut({ scope: 'local' }); location.replace(location.pathname); };
+  if (pick) { $('#re').onclick = camCheck; $('#go').onclick = function () { if (!pick) return; this.disabled = true; enterRoom(pick); }; camCheck(); }
   mine.forEach(function (x) {
     var ch = watch[x.id] = account().channel('class-' + x.key);
     ch.on('presence', { event: 'sync' }, function () { var st = ch.presenceState(), seen = {}; inside[x.id] = Object.keys(st).map(function (k) { return st[k][0]; }).filter(function (p) { return p && p.uid && !seen[p.uid] && (seen[p.uid] = 1); }); if ($('#rl')) paintLobby(); }).subscribe();
   });
   paintLobby(); lobT = setInterval(relobby, 60000);
+}
+/* 수업하는 방법. 단추 이름은 viewRoom() 과 같게 둘 것 */
+function manual(st) {
+  var li = function (i, t, d) { return '<li>' + ic(i) + '<div><b>' + t + '</b><p>' + d + '</p></div></li>'; }, q = function (t, d) { return '<dt>' + t + '</dt><dd>' + d + '</dd>'; };
+  return '<div class="man"><h2>비대면 수업 하는 방법</h2><h3>수업 전에</h3><ol><li>아이패드와 맥은 사파리, 갤럭시탭과 윈도우는 크롬으로 열어요.</li><li>카메라와 마이크를 쓴다는 창이 뜨면 「허용」을 눌러요.</li><li>말할 때 마이크 옆 파란 칸이 움직이면 준비가 끝났어요. 이어폰을 쓰면 소리가 울리지 않아요.</li><li>「수업방 들어가기」를 눌러요.</li></ol><h3>수업 중에 쓰는 단추</h3><ul>' +
+    (st ? li('add', '올리기', '교재 PDF나 사진을 올리면 학생 화면에도 바로 보여요. 쪽을 넘기면 학생 화면도 같이 넘어가요.') + li('pencil', '펜', '펜, 형광펜, 지우개를 고르고 교재 위에 바로 써요. 학생이 쓴 것도 보여요.') + li('easel-outline', '빈 칠판', '왼쪽 「자료」 목록 맨 아래에 있어요. 따로 써서 설명할 때 좋아요.') + li('desktop-outline', '화면 공유', '내 화면을 그대로 보여 줘요. 지금은 컴퓨터에서만 돼요.') + li('chatbubble-outline', '채팅', '단어나 문장을 글로 보낼 때 써요.') + li('exit-outline', '수업 끝내기', '두 번 누르면 학생 화면도 같이 끝나요.')
+      : li('add', '올리기', '숙제 사진이나 PDF를 올리면 선생님이 바로 볼 수 있어요.') + li('pencil', '펜', '펜, 형광펜, 지우개로 교재 위에 써요. 선생님도 같이 봐요.') + li('folder-open-outline', '자료', '선생님이 올린 교재를 다시 골라 볼 수 있어요.') + li('mic', '마이크', '눌러서 내 소리를 끄고 켜요.') + li('chatbubble-outline', '채팅', '궁금한 것을 글로 보낼 때 써요.') + li('exit-outline', '나가기', '수업이 끝나면 두 번 눌러 나가요.')) +
+    '</ul><h3>잘 안 될 때</h3><dl>' + q('소리가 안 들려요', '기기 소리를 키우고 화면을 한 번 눌러 보세요. 블루투스 이어폰이 다른 기기에 연결돼 있는지도 봐 주세요.') + q('내 소리나 얼굴이 안 나가요', '아래 「마이크」와 「카메라」가 꺼져 있는지 보고, 전화나 다른 화상 앱은 꺼 주세요.') + q('화면이 멈췄어요', '새로고침하고 「수업방 들어가기」를 다시 누르면 하던 수업으로 돌아가요.') + '</dl>' +
+    '<div class="ask"><p><b>그래도 안 되면 바로 물어봐 주세요</b><br>카카오톡 채널 「완벽한토익」에서 도와드려요.</p><a class="sub" href="https://pf.kakao.com/_JCLYG/chat" target="_blank" rel="noopener">카카오톡으로 문의하기</a></div></div>';
 }
 async function relobby() { if (!$('#rl') || document.hidden) return; try { var n = await getLobby(); if (n && $('#rl')) { LOBBY = n; pick = pick && n.rooms.find(function (x) { return x.id === pick.id && x.key; }); paintLobby(); } } catch (e) {} }
 document.addEventListener('visibilitychange', relobby);
@@ -93,15 +103,14 @@ function paintLobby() {
       (st && busy(x) ? '<p>' + inside[x.id].map(function (p) { return esc(String(p.name || '').slice(0, 12)); }).join(', ') + '</p>' : '');
   }).join('');
   $('#rl').querySelectorAll('button').forEach(function (b) { b.onclick = function () { pick = LOBBY.rooms.find(function (x) { return x.id === +b.dataset.id; }); paintLobby(); if (innerWidth <= 700) $('#rm').scrollIntoView(); }; });
-  var x = pick, m = $('#rm'); if (!x) { m.innerHTML = '<h1>아직 들어갈 수업방이 없어요</h1><p>담당 선생님이 정해지면 여기에서 바로 들어갈 수 있어요.</p>'; return; }
-  var L = x.lessons || [], n = L[0], now = n && new Date(n.at) <= Date.now(), a, b = '언제든 들어갈 수 있어요.';
-  if (live2(x)) { a = '지금 수업 중이에요.'; b = st ? '들어가면 같이 볼 수 있어요.' : '같이 듣는 수업이면 바로 들어가세요.'; }
-  else if (!st && busy(x)) a = '먼저 들어온 사람이 있어요.';
-  else if (n) a = now ? '지금 ' + (st ? esc(n.who) + '님 ' : '') + '수업 시간이에요.' : whenOf(n.at) + ' ' + timeOf(n.at) + (st ? ' ' + esc(n.who) + '님 수업이 있어요.' : ' 수업이에요.');
-  else a = st ? '오늘 남은 비대면 수업이 없어요.' : '잡혀 있는 비대면 수업이 없어요.';
-  m.innerHTML = '<h1>' + esc(x.name) + ' 수업방</h1><p>' + a + '<br>' + b + '</p><button class="go" id="en">' + ic('videocam') + '수업방 들어가기</button>' +
-    (L.length ? '<h2>' + (st ? '오늘 비대면 수업' : '내 비대면 수업') + '</h2><div class="tb">' + L.map(function (l) { var on = new Date(l.at) <= Date.now(); return '<div>' + (st ? '<b>' + timeOf(l.at) + '</b><span>' + esc(l.who) + '</span>' : '<b>' + whenOf(l.at) + '</b><span>' + timeOf(l.at) + '</span>') + '<em' + (on ? ' class="on"' : '') + '>' + (on ? '지금' : '예정') + '</em></div>'; }).join('') + '</div>' : '');
-  $('#en').onclick = function () { enterRoom(x); };
+  var x = pick; if (!$('#go')) return; $('#go').hidden = !x; if (!x) { $('#rt').textContent = '지금은 들어갈 수 없는 방이에요'; $('#when').innerHTML = $('#les').innerHTML = ''; return; }
+  var L = x.lessons || [], n = L[0], min = n ? Math.ceil((new Date(n.at) - Date.now()) / 60000) : 0, b = '언제든 들어갈 수 있어요';
+  if (live2(x)) b = st ? '지금 수업 중이에요. 들어가면 같이 볼 수 있어요' : '지금 수업 중이에요. 같이 듣는 수업이면 바로 들어가세요';
+  else if (n && min <= 0) b = '지금 수업 시간이에요';
+  else if (n && min <= 180) b = (min >= 60 ? Math.floor(min / 60) + '시간 ' : '') + (min % 60 ? min % 60 + '분 ' : '') + '뒤에 시작해요';
+  $('#rt').textContent = x.name + ' 수업방';
+  $('#when').innerHTML = n ? '<p>' + whenOf(n.at) + (st ? ' ' + esc(n.who) + '님 수업' : ' 수업') + '</p><b>' + timeOf(n.at) + '</b><p>' + b + '</p>' : '<b class="s">' + (st ? '오늘 남은 수업이 없어요' : '잡힌 수업이 없어요') + '</b><p>' + b + '</p>';
+  L = L.slice(1); $('#les').innerHTML = L.length ? '<h2>' + (st ? '오늘 남은 수업' : '다음 수업') + '</h2><div class="tb">' + L.map(function (l) { return '<div><b>' + (st ? esc(l.who) : whenOf(l.at)) + '</b><em>' + timeOf(l.at) + '</em></div>'; }).join('') + '</div>' : '';
 }
 
 /* ───────── 들어가기 전 확인 ───────── */
@@ -135,38 +144,39 @@ async function whoAmI() {
     var r = await c.from('profiles').select('name,role').eq('id', u.user.id).maybeSingle(); return r.data && r.data.name ? r.data : null;
   } catch (e) { return null; }
 }
-function toLobby() { history.replaceState(null, '', location.pathname); location.reload(); }
-async function viewGate(lb) {
-  var who = lb || await Promise.race([whoAmI(), new Promise(function (r) { setTimeout(r, 4000); })]);
-  if (who && (who.role === 'student' || who.role === 'parent')) { TEACHER = false; ME.role = 's'; S.docsOpen = false; }
-  app.innerHTML = '<div class="gate"><div>' + LOGO + '<h1>' + (lb ? esc(lb.room) + ' 수업방' : '들어가기 전에 확인해요') + '</h1><p id="gp">카메라와 마이크를 쓴다는 창이 뜨면 「허용」을 눌러 주세요.</p>' +
-    '<div class="pv"><span id="pvt">카메라를 켜는 중이에요</span><video id="pv" autoplay playsinline muted hidden></video></div>' +
-    '<div class="chk"><div id="c1">' + ic('videocam') + '<span>카메라 확인 중</span></div><div id="c2">' + ic('mic') + '<span>마이크 확인 중</span></div></div>' +
-    (who ? '<p id="hi" style="color:var(--ink);font-weight:700;font-size:17px"></p>' : '<label for="nm">이름</label>') + '<input type="text" id="nm" maxlength="12" autocomplete="off"' + (who ? ' hidden' : '') + '><button class="go" id="go" disabled>수업 들어가기</button><button class="sub" id="re" hidden>카메라와 마이크 다시 확인</button>' + (lb ? '<button class="sub" id="bk">수업방 목록으로</button>' : '') + '</div></div>';
-  if (lb) $('#bk').onclick = toLobby;
-  var nm = $('#nm'); if (who) $('#hi').textContent = who.name + (TEACHER || (lb && lb.look) ? ' 선생님으로 들어가요' : '님으로 들어가요'); nm.value = who ? who.name.slice(0, 12) : store('cls_name_' + ME.role) || (TEACHER ? '선생님' : '');
-  async function check() {
-    $('#re').hidden = true; if (S.stream) S.stream.getTracks().forEach(function (t) { t.stop(); });
-    var m = await getMedia(); S.stream = m.stream; if (!$('#pv')) return;
-    var v = S.stream.getVideoTracks()[0], a = S.stream.getAudioTracks()[0];
-    var set = function (id, ok, t) { var e = $(id); e.className = ok ? 'ok' : 'no'; e.innerHTML = ic(ok ? 'checkmark-circle' : 'alert-circle') + '<span>' + t + '</span>'; };
-    set('#c1', v, v ? '카메라 잘 보여요' : '카메라가 안 켜졌어요. 없이도 들어갈 수 있어요');
-    set('#c2', a, a ? '말해 보세요' : '마이크가 안 켜졌어요. 이대로면 내 소리가 안 들려요');
-    if (v) { $('#pv').srcObject = S.stream; $('#pv').hidden = false; } else $('#pvt').textContent = '카메라 없음';
-    if (a) {
-      $('#c2').insertAdjacentHTML('beforeend', '<div class="lv">' + '<i></i>'.repeat(12) + '</div>');
-      if (meter) meter.stop();
-      meter = levelOf(S.stream, function (l) { var b = document.querySelectorAll('.lv i'), n = Math.min(12, Math.round(l * 90)); b.forEach(function (x, i) { x.className = i < n ? 'f' : ''; }); });
-    }
-    if (m.err) { $('#re').hidden = false; $('#gp').textContent = m.err === 'NotAllowedError' ? '카메라나 마이크가 막혀 있어요. 주소창 옆 설정에서 허용으로 바꾸고 아래 버튼을 눌러 주세요.' : m.err === 'unsupported' ? '이 화면에서는 카메라를 쓸 수 없어요. 사파리나 크롬으로 열어 주세요.' : '카메라나 마이크를 다른 앱이 쓰고 있는지 봐 주세요.'; }
-    $('#go').disabled = false;
+var CAM = '<div class="pv"><span id="pvt">카메라를 켜는 중이에요</span><video id="pv" autoplay playsinline muted hidden></video></div>' +
+    '<div class="chk"><div id="c1">' + ic('videocam') + '<span>카메라 확인 중</span></div><div id="c2">' + ic('mic') + '<span>마이크 확인 중</span></div></div>';
+async function camCheck() {
+  $('#re').hidden = true; $('#go').disabled = true; if (S.stream) S.stream.getTracks().forEach(function (t) { t.stop(); });
+  var m = await getMedia(); S.stream = m.stream; if (!$('#pv')) return;
+  var v = S.stream.getVideoTracks()[0], a = S.stream.getAudioTracks()[0];
+  var set = function (id, ok, t) { var e = $(id); e.className = ok ? 'ok' : 'no'; e.innerHTML = ic(ok ? 'checkmark-circle' : 'alert-circle') + '<span>' + t + '</span>'; };
+  set('#c1', v, v ? '카메라 잘 보여요' : '카메라가 안 켜졌어요. 없이도 들어갈 수 있어요');
+  set('#c2', a, a ? '말해 보세요' : '마이크가 안 켜졌어요. 이대로면 내 소리가 안 들려요');
+  if (v) { $('#pv').srcObject = S.stream; $('#pv').hidden = false; } else $('#pvt').textContent = '카메라 없음';
+  if (a) {
+    $('#c2').insertAdjacentHTML('beforeend', '<div class="lv">' + '<i></i>'.repeat(12) + '</div>');
+    if (meter) meter.stop();
+    meter = levelOf(S.stream, function (l) { var b = document.querySelectorAll('.lv i'), n = Math.min(12, Math.round(l * 90)); b.forEach(function (x, i) { x.className = i < n ? 'f' : ''; }); });
   }
-  $('#re').onclick = check;
+  if (m.err) { $('#re').hidden = false; $('#gp').hidden = false; $('#gp').textContent = m.err === 'NotAllowedError' ? '카메라나 마이크가 막혀 있어요. 주소창 옆 설정에서 허용으로 바꾸고 아래 버튼을 눌러 주세요.' : m.err === 'unsupported' ? '이 화면에서는 카메라를 쓸 수 없어요. 사파리나 크롬으로 열어 주세요.' : '카메라나 마이크를 다른 앱이 쓰고 있는지 봐 주세요.'; }
+  else if (LOBBY) $('#gp').hidden = true;
+  $('#go').disabled = false;
+}
+function toLobby() { history.replaceState(null, '', location.pathname); location.reload(); }
+async function viewGate() {
+  var who = await Promise.race([whoAmI(), new Promise(function (r) { setTimeout(r, 4000); })]);
+  if (who && (who.role === 'student' || who.role === 'parent')) { TEACHER = false; ME.role = 's'; S.docsOpen = false; }
+  app.innerHTML = '<div class="gate"><div>' + LOGO + '<h1>들어가기 전에 확인해요</h1><p id="gp">카메라와 마이크를 쓴다는 창이 뜨면 「허용」을 눌러 주세요.</p>' +
+    CAM +
+    (who ? '<p id="hi" style="color:var(--ink);font-weight:700;font-size:17px"></p>' : '<label for="nm">이름</label>') + '<input type="text" id="nm" maxlength="12" autocomplete="off"' + (who ? ' hidden' : '') + '><button class="go" id="go" disabled>수업 들어가기</button><button class="sub" id="re" hidden>카메라와 마이크 다시 확인</button></div></div>';
+  var nm = $('#nm'); if (who) $('#hi').textContent = who.name + (TEACHER ? ' 선생님으로 들어가요' : '님으로 들어가요'); nm.value = who ? who.name.slice(0, 12) : store('cls_name_' + ME.role) || (TEACHER ? '선생님' : '');
+  $('#re').onclick = camCheck;
   $('#go').onclick = function () {
     ME.name = nm.value.trim() || (TEACHER ? '선생님' : '학생'); store('cls_name_' + ME.role, ME.name);
     if (meter) { meter.stop(); meter = null; } this.disabled = true; enter();
   };
-  await check();
+  await camCheck();
 }
 
 /* ───────── 서로 찾기(신호) ───────── */
