@@ -5,7 +5,7 @@
 'use strict';
 var SB = 'https://guaqfsuwrvqjffmbiwpw.supabase.co', KEY = 'sb_publishable_0bsxx0fJt86WQFuuZeoH-g_9pxVxh-C';
 var PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
-var ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }];
+var ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }], TURN = 'https://wanto-turn.perfecttoeic99.workers.dev/';
 var MAX_PEOPLE = 5, MAX_FILE = 500 * 1024 * 1024, CHUNK = 16 * 1024;
 
 var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -49,6 +49,15 @@ function viewLogin(msg) {
     account().auth.signInWithOAuth({ provider: k, options: o }).then(function (x) { if (x.error) $('#le').textContent = '로그인 화면을 열지 못했어요. 다시 눌러 주세요.'; });
   }; });
 }
+/* 바로 잇지 못하는 인터넷(휴대폰 5G 등)에서만 쓰는 중계 서버. 임시 열쇠는 로그인한 사람에게만 준다.
+   한쪽만 있어도 이어진다. 못 받으면 예전처럼 바로 잇기만 해 본다(12/27 원장님 5G 시험) */
+var turnP = null;
+function getTurn() {
+  if (!turnP) turnP = (async function () {
+    try { var u = (await account().auth.getSession()).data.session; if (!u) return; var x = await fetch(TURN, { method: 'POST', headers: { Authorization: 'Bearer ' + u.access_token } }), j = await x.json(); if (j.iceServers) ICE = ICE.slice(0, 2).concat(j.iceServers.filter(function (e) { return e.username; })); else turnP = null; }
+    catch (e) { turnP = null; }
+  })(); return turnP;
+}
 async function getLobby() { var x = await account().rpc('class_lobby'); if (x.error) throw x.error; return x.data; }
 async function start() {
   app.innerHTML = '<div class="gate"><p>수업방을 여는 중이에요</p></div>';
@@ -58,7 +67,7 @@ async function start() {
   } catch (e) {
     app.innerHTML = '<div class="gate"><div>' + LOGO + '<h1>수업방을 불러오지 못했어요</h1><p>인터넷을 확인하고 다시 눌러 주세요.</p><button class="go" id="rt">다시 불러오기</button></div></div>'; $('#rt').onclick = start; return;
   }
-  viewLobby(hash.get('room'));
+  getTurn(); viewLobby(hash.get('room'));
 }
 function enterRoom(x) {
   clearInterval(lobT); Object.keys(watch).forEach(function (k) { account().removeChannel(watch[k]); }); watch = {};
@@ -182,7 +191,8 @@ async function viewGate() {
 /* ───────── 서로 찾기(신호) ───────── */
 var sb;
 function signal(to, m) { m.to = to; m.from = ME.id; if (S.chan) S.chan.send({ type: 'broadcast', event: 'sig', payload: m }); }
-function enter() {
+async function enter() {
+  await Promise.race([getTurn(), new Promise(function (r) { setTimeout(r, 5000); })]); if (S.joined) return;
   viewRoom(); S.joined = true; S.start = Date.now(); wake();
   sb = window.supabase.createClient(SB, KEY, { auth: { persistSession: false, storageKey: 'cls-anon' } });
   openChannel(); setInterval(tick, 1000); setInterval(stats, 4000);
@@ -221,7 +231,7 @@ function addPeer(p) {
 }
 function mkPc(q) {
   if (q.pc) { q.pc.onconnectionstatechange = q.pc.onicecandidate = null; q.pc.close(); }
-  var pc = q.pc = new RTCPeerConnection({ iceServers: ICE, bundlePolicy: 'max-bundle' }); q.q = []; q.out = []; q.sending = false; q.born = Date.now(); q.live = false;
+  var pc = q.pc = new RTCPeerConnection({ iceServers: ICE, bundlePolicy: 'max-bundle', iceTransportPolicy: hash.get('relay') === '1' ? 'relay' : 'all' }); q.q = []; q.out = []; q.sending = false; q.born = Date.now(); q.live = false;
   pc.onicecandidate = function (e) { if (e.candidate) signal(q.id, { k: 'ice', g: q.gen, c: e.candidate.toJSON() }); };
   pc.onconnectionstatechange = function () { if (q.pc === pc) onState(q); };
   pc.ondatachannel = function (e) { bindDc(q, e.channel); };
@@ -664,7 +674,7 @@ function addChat(n, x, me) { var m = $('#msgs'); if (!m) return; var w = documen
 function paintWarn() {
   var n = $('#net'), w = $('#warn'); if (!n) return; var ps = Object.values(S.peers), bad = ps.filter(function (q) { return !q.live; }), t, k = false, msg = '';
   if (!ps.length) t = '기다리는 중'; else if (bad.some(function (q) { return q.was; })) { t = '다시 잇는 중'; k = true; msg = '잠깐 끊겼어요. 다시 잇고 있으니 그대로 계셔 주세요.'; }
-  else if (bad.length) { t = '연결 중'; var long = bad.some(function (q) { return Date.now() - q.here > 25000 && q.inRoom; }); if (long) { k = true; msg = '이 인터넷에서는 바로 연결이 안 되고 있어요. 와이파이를 끄고 휴대폰 데이터로 바꾸거나, 다른 와이파이로 해 보세요.'; } }
+  else if (bad.length) { t = '연결 중'; var long = bad.some(function (q) { return Date.now() - q.here > 25000 && q.inRoom; }); if (long) { k = true; msg = '이 인터넷에서는 연결이 안 되고 있어요. 와이파이를 끄고 휴대폰 데이터로 바꾸거나, 다른 와이파이로 해 보세요.'; } }
   else { t = S.q || '연결 좋음'; k = t !== '연결 좋음'; }
   $('em', n).textContent = t; n.classList.toggle('bad', k); w.hidden = !msg; if (w.textContent !== msg) w.textContent = msg;
 }
