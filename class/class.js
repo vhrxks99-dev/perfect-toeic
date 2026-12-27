@@ -135,8 +135,8 @@ function levelOf(stream, cb) {
     return { ac: ac, stop: function () { clearInterval(iv); ac.close().catch(function () {}); } };
   } catch (e) { return null; }
 }
-var A_OPT = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
-var V_OPT = { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 20, max: 30 }, facingMode: 'user' };
+var A_OPT = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: { ideal: 1 }, sampleRate: { ideal: 48000 } };
+var V_OPT = { width: { ideal: 960 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 }, facingMode: 'user' };
 async function getMedia() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return { stream: new MediaStream(), err: 'unsupported' };
   try { return { stream: await navigator.mediaDevices.getUserMedia({ audio: A_OPT, video: V_OPT }) }; } catch (e) {
@@ -259,11 +259,17 @@ function plug(q) {
   q.ms = new MediaStream([tx(q, 1).receiver.track]); q.ss = new MediaStream([tx(q, 2).receiver.track]); q.as = new MediaStream([tx(q, 0).receiver.track]); q.sa = new MediaStream([tx(q, 3).receiver.track]);
   attach(q);
 }
-function tune(q) { // 인터넷이 약하면 얼굴 화질부터 낮아지고 소리는 지킨다
-  [[0, 40e3], [1, 450e3], [2, 1500e3], [3, 96e3]].forEach(function (r) {
+function tune(q) { // 소리 96k. 둘이면 얼굴·화면을 선명하게, 사람이 늘면 나눠 쓴다. 인터넷이 약하면 얼굴 화질부터 낮아지고 소리는 지킨다
+  var n = Object.keys(S.peers).length, cam = n < 2 ? 1500e3 : n < 3 ? 800e3 : 450e3, shot = n < 2 ? 3000e3 : n < 3 ? 2000e3 : 1500e3;
+  [[0, 96e3], [1, cam, n < 2 ? 1 : 1.5], [2, shot], [3, 128e3]].forEach(function (r) {
     var s = tx(q, r[0]) && tx(q, r[0]).sender; if (!s) return; var p = s.getParameters(); if (!p.encodings || !p.encodings.length) return;
-    p.encodings[0].maxBitrate = r[1]; if (r[0] === 0) { p.encodings[0].priority = 'high'; p.encodings[0].networkPriority = 'high'; } s.setParameters(p).catch(function () {});
+    p.encodings[0].maxBitrate = r[1]; if (r[2]) p.encodings[0].scaleResolutionDownBy = r[2]; if (r[0] === 0) { p.encodings[0].priority = 'high'; p.encodings[0].networkPriority = 'high'; } s.setParameters(p).catch(function () {});
   });
+}
+function tuneAll() { Object.values(S.peers).forEach(function (q) { if (q.live && q.pc) tune(q); }); }
+function hifi(sdp) { // 상대가 보낼 소리 품질을 올려 달라고 적는다(그냥 두면 전화 음질로 잡힌다)
+  var m = /a=rtpmap:(\d+) opus\/48000/i.exec(sdp); if (!m) return sdp;
+  return sdp.replace(new RegExp('a=fmtp:' + m[1] + ' [^\\r\\n]*', 'g'), function (l) { return l.replace(/;?\s*(maxaveragebitrate|maxplaybackrate|useinbandfec)=\d+/g, '') + ';useinbandfec=1;maxplaybackrate=48000;maxaveragebitrate=128000'; });
 }
 async function onSignal(m) {
   if (!S.joined || !m.from || (m.to !== ME.id && m.to !== '*')) return;
@@ -278,17 +284,17 @@ async function onSignal(m) {
       if (m.g === q.gen && q.pc && q.pc.signalingState === 'closed') { signal(q.id, { k: 'again', fresh: true }); return; }
       if (m.g !== q.gen || !q.pc) { q.gen = m.g; mkPc(q); }
       var pc = q.pc, fresh = !pc.remoteDescription;
-      await pc.setRemoteDescription({ type: 'offer', sdp: m.d });
+      await pc.setRemoteDescription({ type: 'offer', sdp: hifi(m.d) });
       if (fresh) { pc.getTransceivers().forEach(function (t) { t.direction = 'sendrecv'; }); plug(q); }
       await pc.setLocalDescription(await pc.createAnswer()); signal(q.id, { k: 'answer', g: q.gen, d: pc.localDescription.sdp }); flushIce(q);
-    } else if (m.k === 'answer' && m.g === q.gen && q.pc.signalingState === 'have-local-offer') { await q.pc.setRemoteDescription({ type: 'answer', sdp: m.d }); flushIce(q); }
+    } else if (m.k === 'answer' && m.g === q.gen && q.pc.signalingState === 'have-local-offer') { await q.pc.setRemoteDescription({ type: 'answer', sdp: hifi(m.d) }); flushIce(q); }
     else if (m.k === 'ice' && m.g >= q.gen && !(m.g === q.gen && q.pc && q.pc.signalingState === 'closed')) { if (m.g === q.gen && q.pc && q.pc.remoteDescription) await q.pc.addIceCandidate(m.c); else q.q.push(m); }
   } catch (e) { console.warn('signal', m.k, e); }
 }
 function flushIce(q) { var l = q.q; q.q = []; l.forEach(function (m) { if (m.g === q.gen) q.pc.addIceCandidate(m.c).catch(function () {}); }); }
 function onState(q) {
   var s = q.pc.connectionState;
-  if (s === 'connected') { if (q.downAt) { LOG.down += Date.now() - q.downAt; q.downAt = 0; toast('다시 연결됐어요'); } q.live = true; q.was = true; tune(q); }
+  if (s === 'connected') { if (q.downAt) { LOG.down += Date.now() - q.downAt; q.downAt = 0; toast('다시 연결됐어요'); } q.live = true; q.was = true; tuneAll(); }
   else if (s === 'disconnected' || s === 'failed') { if (q.live) { q.live = false; q.downAt = Date.now(); LOG.drops++; } }
   paintWarn();
 }
@@ -307,7 +313,7 @@ function tick() {
   askAll(); if (S.au.play && auReady() && auEl.paused && !auEl.ended && !auTap) auApply(true); // 전화 등으로 멈췄으면 다시 맞춘다
   paintWarn();
 }
-function dropPeer(id) { var q = S.peers[id]; if (!q) return; if (q.downAt) { LOG.down += Date.now() - q.downAt; if (!q.live && !q.inRoom) { /* 나간 것 */ } } delete S.peers[id]; if (q.pc) { q.pc.onconnectionstatechange = null; q.pc.close(); } if (q.vad) q.vad.stop(); [q.ae, q.se].forEach(function (a) { if (a) a.remove(); }); buildTiles(); paintShot(); paintWarn(); }
+function dropPeer(id) { var q = S.peers[id]; if (!q) return; if (q.downAt) { LOG.down += Date.now() - q.downAt; if (!q.live && !q.inRoom) { /* 나간 것 */ } } delete S.peers[id]; if (q.pc) { q.pc.onconnectionstatechange = null; q.pc.close(); } if (q.vad) q.vad.stop(); [q.ae, q.se].forEach(function (a) { if (a) a.remove(); }); tuneAll(); buildTiles(); paintShot(); paintWarn(); }
 
 /* 카메라·마이크가 운영체제 때문에 꺼졌으면 다시 켠다(아이패드에서 전화 오거나 다른 앱을 볼 때) */
 async function reviveMedia() {
