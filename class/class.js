@@ -22,7 +22,7 @@ var uid; try { uid = sessionStorage.getItem('cls_uid') || rid(); sessionStorage.
 var ME = { id: rid(8), uid: uid, name: '', role: TEACHER ? 't' : 's' };
 
 var S = { mic: true, cam: true, screen: false, stream: null, shot: null, peers: {}, docs: [], files: {}, part: {}, strokes: {}, dead: {}, cur: null, page: 1, zoom: 1,
-  tool: null, last: 'pen', col: { pen: '#1f5fe0', hl: '#ffd60a' }, wd: { pen: 2, hl: 2 }, follow: true, au: { id: null, play: false, t: 0, r: 1, n: 0, by: '', at: 0 }, chan: null, joined: false, start: 0, chatOpen: true, docsOpen: TEACHER };
+  tool: null, last: 'pen', col: { pen: '#1f5fe0', hl: '#ffd60a' }, wd: { pen: 2, hl: 2 }, v: { n: 0 }, au: { id: null, play: false, t: 0, r: 1, n: 0, by: '', at: 0 }, chan: null, joined: false, start: 0, chatOpen: true, docsOpen: TEACHER };
 var LOG = { drops: 0, down: 0, recv: 0, sent: 0, relay: false, direct: false, loss: [], rtt: [] };
 window.__cls = { S: S, LOG: LOG, ME: ME, get au() { return auEl; } }; // 시험용
 
@@ -87,8 +87,8 @@ function viewLobby(want) {
 function manual(st) {
   var li = function (i, t, d) { return '<li>' + ic(i) + '<div><b>' + t + '</b><p>' + d + '</p></div></li>'; }, q = function (t, d) { return '<dt>' + t + '</dt><dd>' + d + '</dd>'; };
   return '<div class="man"><h2>비대면 수업 하는 방법</h2><h3>수업 전에</h3><ol><li>아이패드와 맥은 사파리, 갤럭시탭과 윈도우는 크롬으로 열어요.</li><li>카메라와 마이크를 쓴다는 창이 뜨면 「허용」을 눌러요.</li><li>말할 때 마이크 옆 파란 칸이 움직이면 준비가 끝났어요. 이어폰을 쓰면 소리가 울리지 않아요. LC 수업은 꼭 이어폰으로 들어요.</li><li>「수업방 들어가기」를 눌러요.</li></ol><h3>수업 중에 쓰는 단추</h3><ul>' +
-    (st ? li('add', '올리기', '교재 PDF나 사진을 올리면 학생 화면에도 바로 보여요. 쪽을 넘기면 학생 화면도 같이 넘어가요.') + li('musical-notes-outline', 'LC 음원', '「올리기」로 mp3를 올리면 위에 재생 막대가 생겨요. 틀거나 멈추면 학생 기기도 같이 움직여요. 학생도 틀고 멈출 수 있어요.') + li('pencil', '펜', '펜, 형광펜, 지우개를 고르고 교재 위에 바로 써요. 학생이 쓴 것도 보여요.') + li('easel-outline', '빈 칠판', '왼쪽 「자료」 목록 맨 아래에 있어요. 따로 써서 설명할 때 좋아요.') + li('desktop-outline', '화면 공유', '내 화면을 그대로 보여 줘요. 지금은 컴퓨터에서만 돼요.') + li('chatbubble-outline', '채팅', '단어나 문장을 글로 보낼 때 써요.') + li('exit-outline', '수업 끝내기', '두 번 누르면 학생 화면도 같이 끝나요.')
-      : li('add', '올리기', '숙제 사진이나 PDF를 올리면 선생님이 바로 볼 수 있어요.') + li('musical-notes-outline', 'LC 음원', 'mp3도 「올리기」로 올려요. 위에 생긴 막대로 틀고 멈추면 선생님과 같이 들려요.') + li('pencil', '펜', '펜, 형광펜, 지우개로 교재 위에 써요. 선생님도 같이 봐요.') + li('folder-open-outline', '자료', '선생님이 올린 교재를 다시 골라 볼 수 있어요.') + li('mic', '마이크', '눌러서 내 소리를 끄고 켜요.') + li('chatbubble-outline', '채팅', '궁금한 것을 글로 보낼 때 써요.') + li('exit-outline', '나가기', '수업이 끝나면 두 번 눌러 나가요.')) +
+    (st ? li('add', '올리기', '교재 PDF나 사진을 올리면 학생 화면에도 바로 보여요. 쪽을 넘기거나 화면을 옮기면 학생 화면도 똑같이 움직여요. 학생이 옮겨도 같이 움직여요.') + li('musical-notes-outline', 'LC 음원', '「올리기」로 mp3를 올리면 위에 재생 막대가 생겨요. 틀거나 멈추면 학생 기기도 같이 움직여요. 학생도 틀고 멈출 수 있어요.') + li('pencil', '펜', '펜, 형광펜, 지우개를 고르고 교재 위에 바로 써요. 학생이 쓴 것도 보여요.') + li('easel-outline', '빈 칠판', '왼쪽 「자료」 목록 맨 아래에 있어요. 따로 써서 설명할 때 좋아요.') + li('desktop-outline', '화면 공유', '내 화면을 그대로 보여 줘요. 지금은 컴퓨터에서만 돼요.') + li('chatbubble-outline', '채팅', '단어나 문장을 글로 보낼 때 써요.') + li('exit-outline', '수업 끝내기', '두 번 누르면 학생 화면도 같이 끝나요.')
+      : li('add', '올리기', '숙제 사진이나 PDF를 올리면 선생님이 바로 볼 수 있어요.') + li('musical-notes-outline', 'LC 음원', 'mp3도 「올리기」로 올려요. 위에 생긴 막대로 틀고 멈추면 선생님과 같이 들려요.') + li('pencil', '펜', '펜, 형광펜, 지우개로 교재 위에 써요. 선생님도 같이 봐요.') + li('folder-open-outline', '자료', '교재를 고르거나 쪽을 넘기면 선생님 화면도 똑같이 움직여요.') + li('mic', '마이크', '눌러서 내 소리를 끄고 켜요.') + li('chatbubble-outline', '채팅', '궁금한 것을 글로 보낼 때 써요.') + li('exit-outline', '나가기', '수업이 끝나면 두 번 눌러 나가요.')) +
     '</ul><h3>잘 안 될 때</h3><dl>' + q('소리가 안 들려요', '기기 소리를 키우고 화면을 한 번 눌러 보세요. 블루투스 이어폰이 다른 기기에 연결돼 있는지도 봐 주세요.') + q('내 소리나 얼굴이 안 나가요', '아래 「마이크」와 「카메라」가 꺼져 있는지 보고, 전화나 다른 화상 앱은 꺼 주세요.') + q('화면이 멈췄어요', '새로고침하고 「수업방 들어가기」를 다시 누르면 하던 수업으로 돌아가요.') + '</dl>' +
     '<div class="ask"><p><b>그래도 안 되면 바로 물어봐 주세요</b><br>카카오톡 채널 「완벽한토익」에서 도와드려요.</p><a class="sub" href="https://pf.kakao.com/_JCLYG/chat" target="_blank" rel="noopener">카카오톡으로 문의하기</a></div></div>';
 }
@@ -294,7 +294,7 @@ function tick() {
     if (!q.inRoom && since > 40000) return dropPeer(q.id);
     if (last > (q.downAt ? 3500 : 8000)) revive(q, !q.was || since > 15000);
   });
-  if (S.au.play && auReady() && auEl.paused && !auEl.ended && !auTap) auApply(true); // 전화 등으로 멈췄으면 다시 맞춘다
+  askAll(); if (S.au.play && auReady() && auEl.paused && !auEl.ended && !auTap) auApply(true); // 전화 등으로 멈췄으면 다시 맞춘다
   paintWarn();
 }
 function dropPeer(id) { var q = S.peers[id]; if (!q) return; if (q.downAt) { LOG.down += Date.now() - q.downAt; if (!q.live && !q.inRoom) { /* 나간 것 */ } } delete S.peers[id]; if (q.pc) { q.pc.onconnectionstatechange = null; q.pc.close(); } if (q.vad) q.vad.stop(); [q.ae, q.se].forEach(function (a) { if (a) a.remove(); }); buildTiles(); paintShot(); paintWarn(); }
@@ -316,7 +316,7 @@ function bindDc(q, dc) {
   if (dc.label === 'd') {
     q.d = dc;
     dc.onopen = function () { if (q.d !== dc) return; q.want = {};
-      say(q, { t: 'hello', name: ME.name, role: ME.role, docs: S.docs.map(meta), view: ME.role === 't' && S.cur ? view() : null, have: Object.keys(S.files), au: S.au.n ? auMsg() : null });
+      say(q, { t: 'hello', name: ME.name, role: ME.role, docs: S.docs.map(meta), view: S.v.n ? S.v : null, have: Object.keys(S.files), au: S.au.n ? auMsg() : null });
       say(q, { t: 'st', mic: S.mic && !!cur('a'), cam: S.cam && !!cur('v'), screen: !!S.shot }); sendInk(q); };
     dc.onmessage = function (e) { if (typeof e.data !== 'string') return; try { onMsg(q, JSON.parse(e.data)); } catch (x) { console.warn('msg', x); } };
   } else { q.f = dc; dc.binaryType = 'arraybuffer'; dc.bufferedAmountLowThreshold = 256 * 1024; dc.onmessage = function (e) { onFile(q, e.data); }; dc.onopen = function () { pump(q); }; }
@@ -324,18 +324,23 @@ function bindDc(q, dc) {
 function say(q, m) { if (q.d && q.d.readyState === 'open') try { q.d.send(JSON.stringify(m)); } catch (e) {} }
 function cast(m) { Object.values(S.peers).forEach(function (q) { say(q, m); }); }
 var meta = function (d) { return { id: d.id, kind: d.kind, name: d.name, pages: d.pages, size: d.size, by: d.by, mime: d.mime }; };
-var view = function () { var st = $('#stage'), p = $('#paper'); return { t: 'view', doc: S.cur, page: S.page, y: p && st ? st.scrollTop / Math.max(1, p.offsetWidth) : 0 }; };
 var allInk = function () { return [].concat.apply([], Object.values(S.strokes)); };
 function sendInk(q) {
   var dead = Object.keys(S.dead); for (var i = 0; i < dead.length; i += 500) say(q, { t: 'del', ids: dead.slice(i, i + 500) });
   var buf = [], n = 0; allInk().forEach(function (s) { buf.push(s); n += s.p.length; if (n > 6000) { say(q, { t: 'ink', s: buf }); buf = []; n = 0; } }); if (buf.length) say(q, { t: 'ink', s: buf });
 }
-function addDoc(d) { if (S.docs.some(function (x) { return x.id === d.id; })) return; S.docs.push({ id: String(d.id), kind: d.kind, name: String(d.name || '자료').slice(0, 80), pages: +d.pages || 1, size: +d.size || 0, by: String(d.by || '').slice(0, 12), mime: /^audio\/[\w.+-]{1,20}$/.test(d.mime) ? d.mime : '' }); buildList(); }
-function askFile(q, d) { if (d.kind === 'blank' || S.files[d.id] || Object.values(S.peers).some(function (p) { return p.live && p.want && p.want[d.id]; })) return; q.want = q.want || {}; q.want[d.id] = 1; say(q, { t: 'want', id: d.id, from: S.part[d.id] ? S.part[d.id].got : 0 }); }
+function addDoc(d) { if (S.docs.some(function (x) { return x.id === d.id; })) return; S.docs.push({ id: String(d.id), kind: d.kind, name: String(d.name || '자료').slice(0, 80), pages: +d.pages || 1, size: +d.size || 0, by: String(d.by || '').slice(0, 12), mime: /^audio\/[\w.+-]{1,20}$/.test(d.mime) ? d.mime : '' }); buildList(); if (S.v.doc === d.id && S.cur !== d.id) applyView(); }
+/* 파일 하나는 한 사람에게서만 받는다. 둘이 같이 보내면 섞여서 깨진다(12/27 셋째 사람이 들어올 때 발견) */
+var usable = function (p) { return p.d && p.d.readyState === 'open' && (p.live || !p.was); };
+function askFile(q, d) {
+  if (d.kind === 'blank' || S.files[d.id] || !usable(q) || !(q.have && q.have[d.id]) || Object.values(S.peers).some(function (p) { return usable(p) && p.want && p.want[d.id]; })) return;
+  q.want = q.want || {}; q.want[d.id] = 1; say(q, { t: 'want', id: d.id, from: S.part[d.id] ? S.part[d.id].got : 0 });
+}
+function askAll() { S.docs.forEach(function (d) { if (!S.files[d.id]) Object.values(S.peers).forEach(function (q) { askFile(q, d); }); }); }
 function onMsg(q, m) {
-  if (m.t === 'hello') { q.name = String(m.name || q.name).slice(0, 12); (m.docs || []).forEach(function (d) { addDoc(d); askFile(q, d); }); if (m.view) onView(m.view); q.have = {}; (m.have || []).forEach(function (x) { q.have[x] = 1; }); if (m.au) onAu(m.au); buildTiles(); }
+  if (m.t === 'hello') { q.name = String(m.name || q.name).slice(0, 12); q.have = {}; (m.have || []).forEach(function (x) { q.have[x] = 1; }); (m.docs || []).forEach(function (d) { addDoc(d); askFile(q, d); }); if (m.view) onView(m.view); if (m.au) onAu(m.au); buildTiles(); }
   else if (m.t === 'au') onAu(m);
-  else if (m.t === 'have') { (q.have = q.have || {})[m.id] = 1; paintAu(); }
+  else if (m.t === 'have') { (q.have = q.have || {})[m.id] = 1; askAll(); paintAu(); }
   else if (m.t === 'st') { q.st = { mic: !!m.mic, cam: !!m.cam, screen: !!m.screen }; buildTiles(); paintShot(); }
   else if (m.t === 'doc') { var isNew = !S.docs.some(function (x) { return x.id === m.d.id; }); addDoc(m.d); (q.have = q.have || {})[m.d.id] = 1; askFile(q, m.d); if (isNew && m.d.by && TEACHER) arrived(m.d); }
   else if (m.t === 'want') { if (S.files[m.id]) { q.out.push({ id: m.id, from: Math.max(0, +m.from || 0) }); pump(q); } }
@@ -375,13 +380,16 @@ function onAck(q, m) {
   if (q.wakeUp) q.wakeUp();
 }
 function onFile(q, data) {
-  if (typeof data === 'string') { var h = JSON.parse(data), old = S.part[h.id]; q.rx = null; if (S.files[h.id] || !(h.size > 0 && h.size <= MAX_FILE)) return;
-    if (!h.from) S.part[h.id] = { size: h.size, got: 0, blobs: [], tail: [], n: 0 }; else if (!old || old.got !== h.from || old.size !== h.size) return; q.rx = h.id; return; }
-  var id = q.rx, r = id && S.part[id]; if (!r || r.got + data.byteLength > r.size) return;
+  if (typeof data === 'string') { var h = JSON.parse(data), old = S.part[h.id], from = Math.max(0, +h.from || 0); q.rx = null; if (!(h.size > 0 && h.size <= MAX_FILE)) return;
+    q.rx = { id: h.id, n: from, ak: from, size: h.size }; if (S.files[h.id]) return;
+    if (!old || old.size !== h.size) { if (from) { if (q.want) delete q.want[h.id]; return; } old = S.part[h.id] = { size: h.size, got: 0, blobs: [], tail: [], n: 0 }; }
+    old.src = q; return; }
+  var x = q.rx; if (!x) return; var id = x.id, at = x.n, r = S.part[id]; x.n += data.byteLength;
+  if (x.n - x.ak >= 2 * CHUNK || x.n >= x.size) { x.ak = x.n; say(q, { t: 'ak', id: id, n: x.n }); } // 버리는 것도 받았다고 알려야 보내는 쪽이 멈추지 않는다
+  if (!r || r.src !== q || at > r.got || x.n <= r.got || x.n > r.size) return; if (at < r.got) data = data.slice(r.got - at);
   r.tail.push(data); r.n += data.byteLength; r.got += data.byteLength; if (r.n >= 4194304) { r.blobs.push(new Blob(r.tail)); r.tail = []; r.n = 0; }
-  if (r.got - (r.ak || 0) >= 2 * CHUNK || r.got === r.size) { r.ak = r.got; say(q, { t: 'ak', id: id, n: r.got }); }
   var pct = Math.floor(r.got / r.size * 100); if (pct !== r.pct) { r.pct = pct; if (S.cur === id) { var e = $('#ld'); if (e) e.textContent = '자료 받는 중 ' + pct + '%'; } if (S.au.id === id) paintAu(); if (pct % 5 === 0) say(q, { t: 'got', id: id, p: pct }); }
-  if (r.got === r.size) { S.files[id] = new Blob(r.blobs.concat(r.tail)); delete S.part[id]; delete q.want[id]; q.rx = null; cast({ t: 'have', id: id }); if (S.cur === id) openPage(); if (S.au.id === id) auApply(); }
+  if (r.got === r.size) { S.files[id] = new Blob(r.blobs.concat(r.tail)); delete S.part[id]; if (q.want) delete q.want[id]; q.rx = null; cast({ t: 'have', id: id }); if (S.cur === id) openPage(); if (S.au.id === id) auApply(); }
 }
 
 /* ───────── 교재 ───────── */
@@ -397,7 +405,7 @@ async function pdfOf(id) { // 보는 쪽만 읽는다(500MB 교재도 태블릿�
 var arr = [], arrT, hideT;
 function arrived(d) {
   arr.push(d); clearTimeout(arrT); arrT = setTimeout(function () {
-    var f = arr[0], n = arr.length, e = $('#newdoc'); arr = []; if (!e) return;
+    arr = arr.filter(function (x) { return x.id !== S.cur; }); var f = arr[0], n = arr.length, e = $('#newdoc'); arr = []; if (!e || !f) return;
     e.innerHTML = '<span></span><button>열기</button><button aria-label="닫기">' + ic('close') + '</button>'; $('span', e).textContent = f.by + ' 학생이 ' + (n > 1 ? '자료 ' + n + '개를' : '「' + f.name + '」 자료를') + ' 올렸어요'; e.hidden = false; clearTimeout(hideT); hideT = setTimeout(function () { e.hidden = true; }, 15000);
     var b = e.querySelectorAll('button'); b[0].onclick = function () { e.hidden = true; go(f.id, 1); }; b[1].onclick = function () { e.hidden = true; };
   }, 1200);
@@ -413,7 +421,7 @@ async function upload(files) {
     S.files[id] = buf;
     if (isPdf) try { pages = (await pdfOf(id)).numPages; } catch (e) { delete S.files[id]; toast('이 PDF는 열 수 없어요'); continue; }
     var d = { id: id, kind: isPdf ? 'pdf' : isAud ? 'aud' : 'img', mime: isAud ? audType(f) : '', name: !TEACHER && isImg ? '사진 ' + (S.docs.filter(function (x) { return x.by === ME.name && x.kind === 'img'; }).length + 1) : f.name.replace(/\.[^.]+$/, ''), pages: pages, size: buf.size, by: TEACHER ? '' : ME.name };
-    addDoc(d); cast({ t: 'doc', d: d }); if (isAud) { if (!S.au.id || !S.au.play) openAu(id); if (!TEACHER) mine++; } else if (TEACHER) go(id, 1); else { mine++; if (!S.cur) { S.cur = id; S.page = 1; openPage(); } }
+    addDoc(d); cast({ t: 'doc', d: d }); if (isAud) { if (!S.au.id || !S.au.play) openAu(id); if (!TEACHER) mine++; } else if (TEACHER) go(id, 1); else { mine++; if (!S.cur) go(id, 1); }
   }
   if (mine) toast(mine > 1 ? '자료 ' + mine + '개를 올렸어요. 선생님께 알려 드렸어요' : '올렸어요. 선생님께 알려 드렸어요');
 }
@@ -422,11 +430,31 @@ async function shrink(f) { // 사진은 긴 쪽 2,000 으로 줄여 보낸다
   c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
   return new Promise(function (r, j) { c.toBlob(function (b) { b ? r(b) : j(); }, 'image/jpeg', .88); });
 }
-function go(id, page) { if (S.docs.some(function (x) { return x.id === id && x.kind === 'aud'; })) return openAu(id); S.cur = id; var d = doc(); S.page = Math.max(1, Math.min(page, d.pages)); if (!TEACHER) S.follow = false; $('#stage').scrollTop = 0; openPage(); if (TEACHER) cast(view()); if (innerWidth <= 1080 && S.docsOpen) { S.docsOpen = false; layout(); } }
+function go(id, page) { if (S.docs.some(function (x) { return x.id === id && x.kind === 'aud'; })) return openAu(id); S.cur = id; var d = doc(); S.page = Math.max(1, Math.min(page, d.pages)); setView({ y: 0 }); openPage(); if (innerWidth <= 1080 && S.docsOpen) { S.docsOpen = false; layout(); } }
 var doc = function () { return S.docs.find(function (d) { return d.id === S.cur; }); };
-function onView(m) { S.tv = m; if (!TEACHER && S.follow) followNow(); else paintPg(); }
-function followNow() { var m = S.tv; if (!m) return; S.follow = true; if (!S.docs.some(function (d) { return d.id === m.doc; })) return; var same = S.cur === m.doc && S.page === m.page; S.cur = m.doc; S.page = m.page; var put = function () { var p = $('#paper'); if (p && S.follow) { selfScroll = Date.now(); $('#stage').scrollTop = m.y * p.offsetWidth; } }; if (same) { put(); paintPg(); } else openPage().then(put); }
-var selfScroll = 0;
+/* 같이 보는 자리: 선생님이든 학생이든 누가 움직여도 모두 같은 쪽, 같은 크기, 같은 자리를 본다(12/27 원장님).
+   자리는 종이 너비에 대한 비율이라 화면 크기가 달라도 맞고, 마지막에 움직인 사람을 따른다(n 이 큰 쪽). */
+var putAt = [0, 0], movedAt = 0, inkAt = 0, viewT = 0, castT = 0;
+function setView(x) { S.v = Object.assign({ x: 0, y: 0 }, S.v, x, { doc: S.cur, page: S.page, z: S.zoom, n: S.v.n + 1, by: ME.id }); if (!castT) castT = setTimeout(function () { castT = 0; if (S.v.by === ME.id) cast(Object.assign({ t: 'view' }, S.v)); }, 'x' in x || !('y' in x) ? 60 : 0); }
+function onView(m) {
+  if (!(m.n > S.v.n || (m.n === S.v.n && String(m.by) > S.v.by))) return; var f = function (v) { return Math.max(0, Math.min(50, +v || 0)); };
+  S.v = { doc: String(m.doc), page: Math.max(1, Math.floor(+m.page) || 1), z: Math.max(.6, Math.min(2.6, +m.z || 1)), x: f(m.x), y: f(m.y), n: +m.n, by: String(m.by) }; applyView();
+}
+function applyView() { // 내가 막 움직이거나 쓰는 중이면 손을 멈춘 뒤에 맞춘다
+  clearTimeout(viewT); var now = Date.now(); if (now - movedAt < 250 || now - inkAt < 500) { viewT = setTimeout(applyView, 120); return; }
+  var v = S.v, d = S.docs.find(function (x) { return x.id === v.doc; }); if (!d || !$('#stage')) return; var pg = Math.min(v.page, d.pages);
+  if (S.cur === v.doc && S.page === pg && S.zoom === v.z) return putView(); S.cur = v.doc; S.page = pg; S.zoom = v.z; openPage();
+}
+function putView() { var p = $('#paper'), st = $('#stage'); if (!p || S.v.doc !== S.cur) return; st.scrollLeft = S.v.x * p.offsetWidth; st.scrollTop = S.v.y * p.offsetWidth; putAt = [st.scrollLeft, st.scrollTop]; st.dataset.w = st.clientWidth + 'x' + st.clientHeight; }
+function onScroll() { // 내 손으로 움직인 것만 보낸다(맞추느라 움직인 것, 창 크기가 바뀌어 밀린 것은 빼고)
+  var p = $('#paper'), st = $('#stage'); if (!p || S.v.doc !== S.cur || S.v.page !== S.page || st.dataset.w !== st.clientWidth + 'x' + st.clientHeight) return;
+  var x = Math.max(0, Math.min(st.scrollLeft, st.scrollWidth - st.clientWidth)), y = Math.max(0, Math.min(st.scrollTop, st.scrollHeight - st.clientHeight)); if (Math.abs(x - putAt[0]) < 2 && Math.abs(y - putAt[1]) < 2) return;
+  putAt = [x, y]; movedAt = Date.now(); setView({ x: x / p.offsetWidth, y: y / p.offsetWidth });
+}
+function zoomBy(k) { // 보던 가운데를 그대로 두고 키운다
+  var p = $('#paper'), st = $('#stage'), z = Math.round(Math.max(.6, Math.min(2.6, S.zoom + k)) * 10) / 10; if (z === S.zoom) return; var a = p ? p.offsetWidth : 0, b = a * z / S.zoom, f = a ? (1 / a - 1 / b) / 2 : 0; S.zoom = z;
+  setView({ x: Math.max(0, (S.v.x || 0) + st.clientWidth * f), y: Math.max(0, (S.v.y || 0) + st.clientHeight * f) }); openPage();
+}
 
 /* ───────── LC 음원 ─────────
    파일은 교재처럼 서로 먼저 보내 두고, 각자 기기에서 튼다. 「누가 언제 무엇을 눌렀나」만 주고받는다.
@@ -493,7 +521,7 @@ async function openPage() {
     if (n !== drawNo || !st.isConnected) return; ratio = r;
     var w = Math.round(Math.max(260, Math.min(st.clientWidth - 2 * parseFloat(getComputedStyle(st).paddingLeft), 1400)) * S.zoom), dpr = Math.min(window.devicePixelRatio || 1, 2), cw = Math.min(Math.round(w * dpr), 2800);
     if (!$('#paper')) { st.innerHTML = '<div class="paper" id="paper"><canvas id="pgc"></canvas><canvas id="ink"></canvas></div>'; bindInk(); }
-    var pa = $('#paper'), c = $('#pgc'), k = $('#ink'); pa.style.width = w + 'px'; pa.style.height = Math.round(w * r) + 'px';
+    var pa = $('#paper'), c = $('#pgc'), k = $('#ink'); pa.style.width = w + 'px'; pa.style.height = Math.round(w * r) + 'px'; putView();
     var t = document.createElement('canvas'); t.width = cw; t.height = Math.round(cw * r); var g = t.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, t.width, t.height);
     if (d.kind === 'pdf') await src.render({ canvasContext: g, viewport: src.getViewport({ scale: cw / src.getViewport({ scale: 1 }).width }) }).promise; else if (src) g.drawImage(src, 0, 0, t.width, t.height);
     if (n !== drawNo || !st.isConnected) return; c.width = k.width = t.width; c.height = k.height = t.height; c.getContext('2d').drawImage(t, 0, 0); paintInk();
@@ -521,7 +549,7 @@ function bindInk() {
   var flush = function () { sendRaf = 0; if (now && pend.length) cast({ t: 'pt', k: now.k, id: now.id, p: pend }); pend = []; };
   var wipe = function (e) { var p = pt(e), hit = (S.strokes[key()] || []).filter(function (s) { return near(s, p, 110 + thick(s) / 2); }).map(function (s) { return s.id; }); if (hit.length) { hit.forEach(killInk); cast({ t: 'del', ids: hit }); paintInk(); } };
   c.addEventListener('pointerdown', function (e) {
-    if (e.button > 0) return; e.preventDefault(); rect = c.getBoundingClientRect(); try { c.setPointerCapture(e.pointerId); } catch (x) {}
+    if (e.button > 0) return; if (S.tool) inkAt = Date.now(); e.preventDefault(); rect = c.getBoundingClientRect(); try { c.setPointerCapture(e.pointerId); } catch (x) {}
     if (e.pointerType === 'pen') { S.pen = true; penAt = Date.now(); }
     if (e.pointerType === 'touch') { fingers[e.pointerId] = [e.clientX, e.clientY]; var many = Object.keys(fingers).length > 1;
       if (S.pen || many) { if (many && now && now.touch) { var id = now.id; now = null; pend = []; killInk(id); cast({ t: 'del', ids: [id] }); paintInk(); } return; } } // 펜슬을 쓰는 기기에서 손가락은 화면 넘기기
@@ -533,7 +561,7 @@ function bindInk() {
     if (e.pointerType === 'pen') penAt = Date.now();
     var f = fingers[e.pointerId];
     if (f && (S.pen || Object.keys(fingers).length > 1)) { if (Date.now() - penAt > 400) { var n = Object.keys(fingers).length, st = $('#stage'); st.scrollTop -= (e.clientY - f[1]) / n; st.scrollLeft -= (e.clientX - f[0]) / n; } fingers[e.pointerId] = [e.clientX, e.clientY]; return; }
-    if (!now || now.pid !== e.pointerId) return; rect = c.getBoundingClientRect(); if (now.del) return wipe(e);
+    if (!now || now.pid !== e.pointerId) return; inkAt = Date.now(); rect = c.getBoundingClientRect(); if (now.del) return wipe(e);
     var s = findInk(now.k, now.id); if (!s) return; var ev = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (!ev.length) ev = [e];
     ev.forEach(function (x) { var p = pt(x), l = s.p.length; if (Math.abs(p[0] - s.p[l - 2]) + Math.abs(p[1] - s.p[l - 1]) < 8) return; s.p.push(p[0], p[1]); pend.push(p[0], p[1]); });
     paintInk(); if (!sendRaf) sendRaf = requestAnimationFrame(flush);
@@ -568,8 +596,7 @@ function viewRoom() {
   var sure = 0; $('#bOut').onclick = function () { if (Date.now() - sure > 4000) { sure = Date.now(); return toast('끝내려면 한 번 더 눌러 주세요'); } if (TEACHER) cast({ t: 'end' }); setTimeout(function () { finish('수업이 끝났어요'); }, 250); };
   $('#cf').onsubmit = function (e) { e.preventDefault(); var x = $('#ci').value.trim(); if (!x) return; cast({ t: 'chat', x: x }); addChat(ME.name, x, true); $('#ci').value = ''; };
   $('#file').onchange = function () { upload(Array.from(this.files)); this.value = ''; };
-  var sT; $('#stage').addEventListener('scroll', function () { if (TEACHER) { if (!sT) sT = setTimeout(function () { sT = 0; if (S.cur) cast(view()); }, 120); } else if (Date.now() - selfScroll > 300 && S.follow && S.tv && S.touching) { S.follow = false; paintPg(); } }, { passive: true });
-  ['pointerdown', 'wheel', 'touchstart'].forEach(function (n) { $('#stage').addEventListener(n, function () { if (!S.tool || n === 'wheel') { S.touching = true; setTimeout(function () { S.touching = false; }, 1500); } }, { passive: true }); });
+  $('#stage').addEventListener('scroll', onScroll, { passive: true });
   var rT; new ResizeObserver(function () { clearTimeout(rT); rT = setTimeout(function () { if ($('#stage')) openPage(); }, 180); }).observe($('#stage'));
   $('#turn').onclick = function () { var v = $('#shot'), a = ((+v.dataset.a || 0) + 90) % 360; v.dataset.a = a; };
   layout(); buildTiles(); paintBar(); openPage(); bindAu();
@@ -588,11 +615,10 @@ function buildList() {
 }
 function paintPg() {
   var e = $('#pg'), d = doc(); if (!e) return; e.hidden = !d; if (!d) return;
-  e.innerHTML = '<button id="pv1" aria-label="앞 쪽">' + ic('chevron-back') + '</button><span><input id="pn" inputmode="numeric" aria-label="쪽 번호" value="' + S.page + '"> / ' + d.pages + '</span><button id="nx" aria-label="다음 쪽">' + ic('chevron-forward') + '</button><button id="zo" aria-label="작게">' + ic('remove') + '</button><button id="zi" aria-label="크게">' + ic('add') + '</button>' + (!TEACHER && !S.follow && S.tv ? '<button id="follow">' + ic('navigate-outline') + '선생님 보는 곳으로</button>' : '');
+  e.innerHTML = '<button id="pv1" aria-label="앞 쪽">' + ic('chevron-back') + '</button><span><input id="pn" inputmode="numeric" aria-label="쪽 번호" value="' + S.page + '"> / ' + d.pages + '</span><button id="nx" aria-label="다음 쪽">' + ic('chevron-forward') + '</button><button id="zo" aria-label="작게">' + ic('remove') + '</button><button id="zi" aria-label="크게">' + ic('add') + '</button>';
   $('#pn').onfocus = function () { this.select(); }; $('#pn').onchange = function () { var n = parseInt(this.value, 10); if (n) go(S.cur, n); else this.value = S.page; };
   $('#pv1').disabled = S.page <= 1; $('#nx').disabled = S.page >= d.pages; $('#pv1').onclick = function () { go(S.cur, S.page - 1); }; $('#nx').onclick = function () { go(S.cur, S.page + 1); };
-  $('#zo').onclick = function () { S.zoom = Math.max(.6, S.zoom - .2); openPage(); }; $('#zi').onclick = function () { S.zoom = Math.min(2.6, S.zoom + .2); openPage(); };
-  if ($('#follow')) $('#follow').onclick = followNow;
+  $('#zo').onclick = function () { zoomBy(-.2); }; $('#zi').onclick = function () { zoomBy(.2); };
 }
 var COLORS = { pen: [['#1f5fe0', '파랑'], ['#d63a4a', '빨강'], ['#14213b', '검정'], ['#17834a', '초록'], ['#7a3fc4', '보라']], hl: [['#ffd60a', '노랑'], ['#5fdc6b', '연두'], ['#ff7eb6', '분홍'], ['#4fc3f7', '하늘']] };
 var PENCIL = ["M358.62 129.28L86.49 402.08 70 442l39.92-16.49 272.8-272.13-24.1-24.1zM413.07 74.84l-11.79 11.78 24.1 24.1 11.79-11.79a16.51 16.51 0 000-23.34l-.75-.75a16.51 16.51 0 00-23.35 0z"]; // Ionicons pencil
