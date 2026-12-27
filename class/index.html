@@ -118,6 +118,16 @@ input[type=email],input[type=password]{width:100%;font-size:16px;border:2px soli
 }
 @media(max-width:900px){.aud{flex-wrap:wrap;gap:4px 6px;padding:6px 10px}#auN{order:8;flex:0 1 auto;max-width:34%}.tl{order:9;flex:1 1 55%}.aud button{padding:10px}#auX{margin-left:auto}.vo{display:none}}
 @media(max-width:480px){.bar>button{font-size:11px;letter-spacing:-.4px;padding:9px 1px 7px}.bar #bScr{display:none}}
+/* 자료실 */
+.lbm{display:flex;gap:11px;align-items:center;padding:13px 10px;font-size:17px;font-weight:700;text-align:left;margin-top:14px;color:var(--b);background:var(--on)}.lbm svg{width:22px;height:22px}
+.lib{border:0;padding:0;margin:auto;width:min(920px,calc(100vw - 24px));height:min(680px,calc(100dvh - 32px));border-radius:16px;background:#fff;color:var(--ink);overflow:hidden}#libIn{height:100%;display:flex;flex-direction:column}.lib::backdrop{background:rgba(20,33,59,.5)}
+.lh{display:flex;justify-content:space-between;align-items:center;padding:20px 16px 12px 26px}.lh h2{font-size:24px;letter-spacing:-.5px}.lh button{font-size:16px;font-weight:700;color:var(--soft);padding:10px 12px}
+.ls{display:flex;gap:10px;padding:0 26px 16px}.ls input{flex:1;min-width:0}.lt{display:flex;gap:6px}.lt button{padding:0 18px;min-height:48px;font-size:16px;font-weight:700;background:var(--bg);white-space:nowrap}.lt button[aria-pressed=true]{background:var(--b);color:#fff}
+.lb{flex:1;min-height:0;display:grid;grid-template-columns:220px minmax(0,1fr);border-top:1px solid var(--line)}.lb.one{grid-template-columns:minmax(0,1fr)}.lf{background:var(--bg);padding:12px;overflow:auto}.lf button{width:100%;display:flex;justify-content:space-between;gap:8px;text-align:left;padding:12px;font-size:16px;font-weight:600}.lf small{font-size:14px;color:var(--soft)}.lf button[aria-pressed=true]{background:#fff;color:var(--b);font-weight:800}
+.ll{overflow:auto;padding:4px 24px}.lr{display:flex;align-items:center;gap:12px;padding:12px 2px}.lr+.lr{border-top:1px solid #e4eaf6}.lr i{font-style:normal;flex:none;width:50px;text-align:center;font-size:13px;font-weight:800;padding:6px 0;border-radius:8px;background:var(--on);color:var(--b)}.lr p{flex:1;min-width:0;font-size:17px;font-weight:700;overflow-wrap:anywhere;line-height:1.4}.lr small{display:block;font-size:14px;font-weight:500;color:var(--soft)}
+.gt{flex:none;min-width:84px;background:var(--b);color:#fff;font-size:15px;font-weight:700;padding:12px 14px;font-variant-numeric:tabular-nums}.dl{flex:none;font-size:14px;font-weight:600;color:var(--soft);padding:12px 8px}.lw{padding:40px 26px;text-align:center;font-size:17px;line-height:1.6;color:var(--soft);text-wrap:balance}
+.lz{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:12px 26px max(12px,env(safe-area-inset-bottom))}.lz p{flex:1;min-width:0;font-size:15px;color:var(--soft);line-height:1.45;overflow-wrap:anywhere}.lz input[type=text]{width:170px;padding:11px}.ad{display:flex;gap:6px;align-items:center;font-size:16px;font-weight:700;color:var(--b);padding:12px;white-space:nowrap}.ad svg{width:20px;height:20px}
+@media(max-width:700px){.lh{padding:14px 8px 8px 18px}.ls{flex-direction:column;padding:0 18px 12px}.lt button{flex:1;padding:0 8px}.lb{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.lb.one{grid-template-rows:minmax(0,1fr)}.lf{display:flex;gap:6px;padding:8px 18px}.lf button{width:auto;flex:none;padding:10px 12px}.ll{padding:2px 18px}.lr{gap:9px}.lr p{font-size:16px}.gt{min-width:74px;padding:12px 10px}.dl{padding:12px 4px}.lz{flex-wrap:wrap;padding:10px 18px}.lz p{flex:1 0 100%}.lz input[type=text]{flex:1;width:auto}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -126,6 +136,6 @@ input[type=email],input[type=password]{width:100%;font-size:16px;border:2px soli
 <main id="app"></main>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.115.0/dist/umd/supabase.js"></script>
-<script src="class.js?v=20261227l"></script>
+<script src="class.js?v=20261227m"></script>
 </body>
 </html>

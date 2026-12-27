@@ -27,7 +27,7 @@ var LOG = { drops: 0, down: 0, recv: 0, sent: 0, relay: false, direct: false, lo
 window.__cls = { S: S, LOG: LOG, ME: ME, get au() { return auEl; } }; // 시험용
 
 var toastT;
-function toast(t, ms) { var e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { e.hidden = true; }, ms || 3200); }
+function toast(t, ms) { var e = $('#toast'); ($('dialog[open]') || document.body).append(e); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { e.hidden = true; }, ms || 3200); }
 
 /* ───────── 첫 화면: 로그인 → 선생님 방 고르기 ─────────
    방 비밀번호는 서버 class_lobby() 가 들어갈 수 있는 사람에게만 준다. 시간 제한 없이 언제든 들어간다. */
@@ -81,9 +81,10 @@ function busy(x) { return (inside[x.id] || []).length > 0; }
 function live2(x) { return (inside[x.id] || []).some(function (p) { return p.role === 't'; }) && inside[x.id].length > 1; }
 function viewLobby(want) {
   var mine = LOBBY.rooms.filter(function (x) { return x.key; }); pick = mine.find(function (x) { return String(x.id) === want; }) || mine.find(function (x) { return x.own; }) || mine.slice().sort(function (a, b) { return next(a) === next(b) ? 0 : next(a) - next(b); })[0] || null;
-  app.innerHTML = '<div class="lob"><aside>' + LOGO + '<h2>비대면 수업방</h2><div id="rl"></div><div class="who"><b>' + esc(LOBBY.name) + '</b><small>' + (LOBBY.staff ? '선생님으로 로그인' : '학생으로 로그인') + '</small><button id="lo">로그아웃</button></div></aside><section id="rm">' +
+  app.innerHTML = '<div class="lob"><aside>' + LOGO + '<h2>비대면 수업방</h2><div id="rl"></div>' + (LOBBY.staff ? '<button class="lbm" id="lbM">' + ic('folder-open-outline') + '자료실</button>' : '') + '<div class="who"><b>' + esc(LOBBY.name) + '</b><small>' + (LOBBY.staff ? '선생님으로 로그인' : '학생으로 로그인') + '</small><button id="lo">로그아웃</button></div></aside><section id="rm">' +
     (pick ? '<h1 id="rt"></h1><div class="in2"><div>' + CAM + '<p id="gp">카메라와 마이크를 쓴다는 창이 뜨면 「허용」을 눌러 주세요.</p><button class="sub" id="re" hidden>카메라와 마이크 다시 확인</button></div><div><div id="when"></div><button class="go" id="go" disabled>' + ic('videocam') + '수업방 들어가기</button><div id="les"></div></div></div>'
       : '<h1>아직 들어갈 수업방이 없어요</h1><p class="no">담당 선생님이 정해지면 여기에서 바로 들어갈 수 있어요.</p>') + manual(LOBBY.staff) + '</section></div>';
+  if ($('#lbM')) $('#lbM').onclick = openLib;
   $('#lo').onclick = async function () { clearInterval(lobT); await account().auth.signOut({ scope: 'local' }); location.replace(location.pathname); };
   if (pick) { $('#re').onclick = camCheck; $('#go').onclick = function () { if (!pick) return; this.disabled = true; enterRoom(pick); }; camCheck(); }
   mine.forEach(function (x) {
@@ -426,6 +427,74 @@ function arrived(d) {
     var b = e.querySelectorAll('button'); b[0].onclick = function () { e.hidden = true; go(f.id, 1); }; b[1].onclick = function () { e.hidden = true; };
   }, 1200);
 }
+/* ───────── 자료실(12/27 원장님) ─────────
+   한 번 넣어 두고 수업마다 꺼내 쓴다. 선생님만 열 수 있고, 꺼낸 자료만 「올리기」와 똑같이 학생에게 간다.
+   함께 쓰는 자료는 원장·부원장·실장이 넣고, 내 자료는 본인만 본다. 권한은 서버 class_lib_* 가 정한다. */
+var LIB = 'https://wanto-class-lib.perfecttoeic99.workers.dev', L0 = { d: null, tab: 'shared', folder: '', q: '', got: {}, busy: '' };
+async function libCall(path, o) {
+  var s = (await account().auth.getSession()).data.session; if (!s) throw new Error('다시 로그인해 주세요');
+  o = o || {}; o.headers = Object.assign({ Authorization: 'Bearer ' + s.access_token }, o.headers); var r; try { r = await fetch(LIB + path, o); } catch (e) { throw new Error('인터넷을 확인하고 다시 눌러 주세요'); }
+  if (!r.ok) { var j = await r.json().catch(function () { return {}; }); throw new Error(j.error || '잠시 뒤 다시 해 주세요'); } return r;
+}
+var mb = function (n) { return n >= 1e9 ? (n / 1e9).toFixed(1) + 'GB' : n >= 1e6 ? Math.round(n / 1e6) + 'MB' : Math.max(1, Math.round(n / 1e3)) + 'KB'; };
+var mimeOf = function (f) { return /\.pdf$/i.test(f.name) || /pdf$/i.test(f.type) ? 'application/pdf' : /^image\//.test(f.type) ? f.type : /^audio\//.test(f.type) || /\.(mp3|m4a|wav|aac)$/i.test(f.name) ? audType(f) : ''; };
+async function openLib() {
+  var x = $('#lib'); if (!x) { x = document.createElement('dialog'); x.id = 'lib'; x.className = 'lib'; x.setAttribute('aria-labelledby', 'libT'); x.innerHTML = '<div id="libIn"></div>'; document.body.append(x); x.onclose = function () { document.body.append($('#toast')); }; x.onclick = function (e) { if (e.target === x) x.close(); }; }
+  $('#libIn').innerHTML = '<div class="lh"><h2 id="libT">자료실</h2><button id="libX">닫기</button></div><p class="lw">불러오는 중이에요</p>'; $('#libX').onclick = function () { x.close(); }; if (!x.open) x.showModal(); await loadLib();
+}
+async function loadLib() {
+  try { if (!(await account().auth.getSession()).data.session) throw new Error('완토 아이디로 로그인하면 자료실을 쓸 수 있어요'); var r = await account().rpc('class_lib_list'); if (r.error) throw new Error('자료실을 불러오지 못했어요. 닫고 다시 눌러 주세요'); if (!r.data) throw new Error('선생님만 볼 수 있어요'); L0.d = r.data; paintLib(); }
+  catch (e) { var w = $('#lib .lw'); if (w) w.textContent = e.message; else toast(e.message); }
+}
+function paintLib() {
+  var x = $('#lib'), d = L0.d, mine = L0.tab === 'mine', all = d.items.filter(function (i) { return i.mine === mine; }), can = mine || d.boss;
+  var fs = all.map(function (i) { return i.folder; }).filter(function (f, i, a) { return f && a.indexOf(f) === i; }); if (fs.indexOf(L0.folder) < 0) L0.folder = '';
+  $('#libIn').innerHTML = '<div class="lh"><h2 id="libT">자료실</h2><button id="libX">닫기</button></div>' +
+    '<div class="ls"><input type="text" id="libQ" aria-label="자료 이름 찾기" placeholder="자료 이름 찾기" value="' + esc(L0.q) + '"><div class="lt">' + [['shared', '함께 쓰는 자료'], ['mine', '내 자료']].map(function (t) { return '<button data-tab="' + t[0] + '" aria-pressed="' + (t[0] === L0.tab) + '">' + t[1] + '</button>'; }).join('') + '</div></div>' +
+    '<div class="lb' + (fs.length ? '' : ' one') + '">' + (fs.length ? '<div class="lf">' + [''].concat(fs).map(function (f) { return '<button data-f="' + esc(f) + '" aria-pressed="' + (f === L0.folder) + '">' + (f ? esc(f) : '전체') + '<small>' + all.filter(function (i) { return !f || i.folder === f; }).length + '</small></button>'; }).join('') + '</div>' : '') + '<div class="ll" id="libL"></div></div>' +
+    '<div class="lz"><p id="libS">' + (mine ? '1GB 중 ' + mb(d.used || 0) + ' 썼어요. 나만 볼 수 있어요' : S.joined ? '꺼낸 자료만 학생 화면에 보여요' : '수업방 안에서 꺼내 쓸 수 있어요') + '</p>' +
+    (can ? (mine ? '' : '<input type="text" id="libF" list="libFs" maxlength="30" aria-label="넣을 폴더 이름" placeholder="폴더 이름" value="' + esc(L0.folder) + '"><datalist id="libFs">' + fs.map(function (f) { return '<option value="' + esc(f) + '">'; }).join('') + '</datalist>') + '<button class="ad" id="libA">' + ic('add') + (mine ? '내 자료 넣기' : '함께 쓰는 자료 넣기') + '</button><input type="file" id="libU" accept="application/pdf,image/*,audio/*,.mp3,.m4a,.wav" multiple hidden>' : '') + '</div>';
+  $('#libX').onclick = function () { x.close(); };
+  $('#libQ').oninput = function () { L0.q = this.value; rows(); };
+  x.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { L0.tab = b.dataset.tab; L0.folder = ''; paintLib(); }; });
+  x.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { L0.folder = b.dataset.f; paintLib(); }; });
+  if (can) { $('#libA').onclick = function () { if (L0.busy) return toast('지금 넣는 중이에요. 끝나면 다시 눌러 주세요'); $('#libU').click(); }; $('#libU').onchange = function () { putLib(Array.from(this.files), $('#libF') ? $('#libF').value.trim() : '', !mine); this.value = ''; }; }
+  if (L0.busy) $('#libS').textContent = L0.busy; rows();
+  function rows() {
+    var q = L0.q.trim().toLowerCase(), l = all.filter(function (i) { return (!L0.folder || i.folder === L0.folder) && (!q || (i.folder + ' ' + i.title).toLowerCase().indexOf(q) >= 0); });
+    $('#libL').innerHTML = l.length ? l.map(function (i) { return '<div class="lr"><i>' + (i.mime === 'application/pdf' ? 'PDF' : /^audio/.test(i.mime) ? '음원' : '사진') + '</i><p>' + esc(i.title) + '<small>' + (i.folder && !L0.folder ? esc(i.folder) + ', ' : '') + mb(i.size) + '</small></p>' + (can ? '<button class="dl" data-del="' + i.id + '">지우기</button>' : '') + (S.joined ? '<button class="gt" data-get="' + i.id + '">' + (L0.got[i.id] || '꺼내기') + '</button>' : '') + '</div>'; }).join('')
+      : '<p class="lw">' + (q ? '찾는 자료가 없어요' : mine ? '아직 넣은 자료가 없어요. 아래에서 넣어 두면 수업마다 꺼내 쓸 수 있어요' : '아직 넣은 자료가 없어요') + '</p>';
+    $('#libL').querySelectorAll('[data-get]').forEach(function (b) { b.onclick = function () { takeLib(b.dataset.get); }; });
+    $('#libL').querySelectorAll('[data-del]').forEach(function (b) { var t = 0; b.onclick = async function () {
+      if (Date.now() - t > 4000) { t = Date.now(); b.textContent = '정말 지우기'; setTimeout(function () { if (b.isConnected && Date.now() - t >= 4000) b.textContent = '지우기'; }, 4100); return; }
+      b.disabled = true; try { await libCall('/file?id=' + b.dataset.del, { method: 'DELETE' }); toast('지웠어요'); } catch (e) { toast(e.message); } await loadLib();
+    }; });
+  }
+}
+function markLib(id, t) { L0.got[id] = t; var b = $('#libL [data-get="' + id + '"]'); if (b) b.textContent = t || '꺼내기'; }
+async function takeLib(id) {
+  var i = L0.d.items.find(function (x) { return x.id === id; }); if (!i || /%|받는/.test(L0.got[id] || '')) return; markLib(id, '받는 중');
+  try {
+    var r = await libCall('/file?id=' + id), rd = r.body.getReader(), a = [], n = 0, p = -1; for (;;) { var c = await rd.read(); if (c.done) break; a.push(c.value); n += c.value.length; var k = Math.floor(n / i.size * 100); if (k !== p) markLib(id, (p = k) + '%'); }
+    if (n !== i.size) throw new Error('파일이 덜 받아졌어요. 다시 눌러 주세요'); if (!S.joined) return;
+    var had = S.docs.length; await upload([new File(a, i.title + ({ 'application/pdf': '.pdf', 'audio/mpeg': '.mp3' }[i.mime] || ''), { type: i.mime })]); if (S.docs.length === had) return markLib(id, '');
+    markLib(id, '꺼냈어요'); if (/^audio/.test(i.mime) || $('#lib').open) $('#lib').close();
+  } catch (e) { markLib(id, ''); toast(e.message); }
+}
+async function putLib(files, folder, shared) {
+  var ok = 0, say1 = function (t) { L0.busy = t; var e = $('#libS'); if (e && t) e.textContent = t; };
+  for (var k = 0; k < files.length; k++) {
+    var f = files[k], m = mimeOf(f), name = f.name.replace(/\.[^.]+$/, '').normalize('NFC'), at = files.length > 1 ? (k + 1) + '/' + files.length + ' ' : ''; if (!m) { toast('PDF, 사진, 음원만 넣을 수 있어요'); continue; }
+    try {
+      if (/^image/.test(m)) { try { f = await shrink(f); m = f.type || 'image/jpeg'; } catch (e) { throw new Error('이 사진은 열 수 없어요'); } }
+      say1(at + name + ' 넣는 중 0%'); var J = { 'Content-Type': 'application/json' }, s = await (await libCall('/start', { method: 'POST', headers: J, body: JSON.stringify({ title: name, folder: folder, mime: m, size: f.size, shared: shared }) })).json(), parts = [], q = new URLSearchParams({ id: s.id, key: s.key, uid: s.uid, size: s.size, sig: s.sig });
+      for (var n = 1, o = 0; o < f.size; n++, o += s.part) { var g = f.slice(o, o + s.part), done = null; for (var t = 0; !done; t++) try { done = await (await libCall('/part?n=' + n + '&' + q, { method: 'PUT', body: g })).json(); } catch (e) { if (t > 2) throw e; await new Promise(function (r) { setTimeout(r, 1500 * (t + 1)); }); } parts.push(done); say1(at + name + ' 넣는 중 ' + Math.min(99, Math.floor((o + g.size) / f.size * 100)) + '%'); }
+      await libCall('/done', { method: 'POST', headers: J, body: JSON.stringify({ id: s.id, key: s.key, uid: s.uid, size: s.size, sig: s.sig, parts: parts }) }); ok++;
+    } catch (e) { toast(name + ': ' + e.message, 6000); }
+  }
+  say1(''); if (ok) toast(ok > 1 ? '자료 ' + ok + '개를 넣었어요' : '넣었어요'); if ($('#lib') && $('#lib').open) await loadLib();
+}
+
 async function upload(files) {
   var mine = 0;
   for (var f of files) {
@@ -625,8 +694,8 @@ function paintBar() {
 }
 function buildList() {
   var l = $('#list'); if (!l) return; l.innerHTML = '<h2>수업 자료</h2>'; S.docs.forEach(function (d) { var b = document.createElement('button'); b.textContent = d.name; if (d.by) { var by = document.createElement('small'); by.textContent = d.by + ' 학생'; b.append(by); } var pr = Object.values(S.peers).map(function (q) { return q.prog && q.prog[d.id]; }).filter(function (p) { return p >= 0 && p < 100; }); if (pr.length) b.append(' (보내는 중 ' + Math.min.apply(null, pr) + '%)'); if (d.kind === 'aud') { b.classList.add('mu'); b.insertAdjacentHTML('afterbegin', ic('musical-notes-outline')); } b.setAttribute('aria-current', d.id === S.cur || d.id === S.au.id); b.onclick = function () { go(d.id, 1); }; l.append(b); });
-  l.insertAdjacentHTML('beforeend', '<button class="add" id="ad">' + ic('add') + (TEACHER ? '자료 올리기' : '숙제 올리기') + '</button>' + (TEACHER ? '<button class="add" id="bl" style="margin-top:0">' + ic('easel-outline') + '빈 칠판</button>' : ''));
-  $('#ad').onclick = function () { $('#file').click(); };
+  l.insertAdjacentHTML('beforeend', (TEACHER ? '<button class="add" id="lbB">' + ic('folder-open-outline') + '자료실에서 꺼내기</button>' : '') + '<button class="add" id="ad"' + (TEACHER ? ' style="margin-top:0"' : '') + '>' + ic('add') + (TEACHER ? '자료 올리기' : '숙제 올리기') + '</button>' + (TEACHER ? '<button class="add" id="bl" style="margin-top:0">' + ic('easel-outline') + '빈 칠판</button>' : ''));
+  $('#ad').onclick = function () { $('#file').click(); }; if ($('#lbB')) $('#lbB').onclick = openLib;
   if ($('#bl')) $('#bl').onclick = function () { var n = S.docs.filter(function (d) { return d.kind === 'blank'; }).length + 1, d = { id: rid(), kind: 'blank', name: '칠판 ' + n, pages: 20 }; addDoc(d); cast({ t: 'doc', d: d }); go(d.id, 1); };
 }
 function paintPg() {
