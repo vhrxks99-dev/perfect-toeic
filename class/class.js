@@ -378,7 +378,7 @@ function viewRoom() {
   var b = function (id, i, t, x) { return '<button id="' + id + '" ' + (x || '') + '>' + ic(i) + '<span>' + t + '</span></button>'; };
   var share = navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia;
   app.innerHTML = '<div class="room"><header class="top"><img src="logo.png" alt="완벽한토익"><span class="t">비대면 수업</span><div class="r"><span id="net" role="status">' + ic('cellular') + '<em style="font-style:normal">기다리는 중</em></span><span>' + ic('time-outline') + '<em id="tm" style="font-style:normal">방금 시작</em></span></div></header>' +
-    '<div class="mid" id="mid"><aside class="list" id="list"></aside><section class="stagebox"><div class="stage" id="stage"></div><div class="pg" id="pg"></div><video id="shot" autoplay playsinline muted hidden></video><div class="warn" id="warn" hidden></div></section>' +
+    '<div class="mid" id="mid"><aside class="list" id="list"></aside><section class="stagebox"><div class="stage" id="stage"></div><div class="pg" id="pg"></div><div class="shotbox" id="shotbox" hidden><p id="shotname"></p><video id="shot" autoplay playsinline muted></video></div><div class="warn" id="warn" hidden></div></section>' +
     '<aside class="side"><div class="tiles" id="tiles"></div><section class="chat" id="chat" aria-label="채팅"><div class="msgs" id="msgs"></div><form id="cf"><input id="ci" aria-label="채팅 쓰기" placeholder="메시지" maxlength="500" autocomplete="off"><button aria-label="보내기">' + ic('send') + '</button></form></section></aside></div>' +
     '<nav class="bar"><div class="tools" id="tools" hidden></div>' + b('bMic', 'mic', '마이크') + b('bCam', 'videocam', '카메라') + (share ? b('bScr', 'desktop-outline', '화면 공유') : '') + b('bDoc', 'folder-open-outline', '자료') + b('bPen', 'pencil', '펜') + b('bChat', 'chatbubble-outline', '채팅') + (TEACHER ? '' : b('bHand', 'hand-left-outline', '질문')) + b('bOut', 'exit-outline', TEACHER ? '수업 끝내기' : '나가기', 'class="out"') + '</nav></div>' +
     '<input type="file" id="file" accept="application/pdf,image/*" multiple hidden>';
@@ -444,7 +444,7 @@ function attach(q) {
   var au = function (o, s) { o = o || document.body.appendChild(document.createElement('audio')); o.autoplay = true; o.srcObject = s; play(o); return o; };
   q.ae = au(q.ae, q.as); q.se = au(q.se, q.sa); if (q.vad) q.vad.stop(); q.vad = null; buildTiles(); paintShot();
 }
-function paintShot() { var v = $('#shot'); if (!v) return; var q = Object.values(S.peers).find(function (p) { return p.st.screen && p.ss; }); v.hidden = !q; var s = q ? q.ss : null; if (v.srcObject !== s) { v.srcObject = s; if (s) play(v); } }
+function paintShot() { var v = $('#shot'); if (!v) return; var q = Object.values(S.peers).find(function (p) { return p.st.screen && p.ss; }); $('#shotbox').hidden = !q; if (q) $('#shotname').textContent = q.name + ' 화면'; var s = q ? q.ss : null; if (v.srcObject !== s) { v.srcObject = s; if (s) play(v); } }
 async function shareScreen() {
   if (S.shot) return stopShare(); try { S.shot = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 12, max: 20 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch (e) { S.shot = null; return; }
   var v = S.shot.getVideoTracks()[0]; v.contentHint = 'detail'; v.onended = stopShare; pushShot(); toast('내 화면을 보여 주고 있어요');

@@ -55,7 +55,7 @@ input[type=text]{width:100%;font-size:16px;border:2px solid var(--line);backgrou
 #ink{pointer-events:none}.pen #ink{pointer-events:auto;touch-action:none;cursor:crosshair}
 .empty{height:100%;display:grid;place-content:center;text-align:center;gap:10px;color:var(--soft);font-size:17px;line-height:1.6}
 .empty svg{width:46px;height:46px;margin:0 auto;color:#8eaeea}
-#shot{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#14213b}
+.shotbox{position:absolute;inset:0;background:var(--bg);padding:12px 16px 16px;display:grid;grid-template-rows:auto minmax(0,1fr);gap:9px}.shotbox p{font-weight:700;font-size:15.5px}#shot{width:100%;height:100%;object-fit:contain;min-height:0}
 .pg{display:flex;align-items:center;justify-content:center;gap:4px;padding:5px;background:var(--bg);font-weight:600;font-size:15px}
 .pg button{padding:8px;display:flex;gap:6px;align-items:center;font-weight:700}.pg span{min-width:64px;text-align:center}.pg svg{width:21px;height:21px}#pn{width:46px;text-align:center;font-size:16px;font-weight:600;border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:4px 2px}#follow{color:var(--b)}
 .side{padding:16px 16px 16px 0;display:flex;flex-direction:column;gap:12px;min-height:0}
@@ -90,6 +90,6 @@ input[type=text]{width:100%;font-size:16px;border:2px solid var(--line);backgrou
 <main id="app"></main>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.115.0/dist/umd/supabase.js"></script>
-<script src="class.js?v=20261227b"></script>
+<script src="class.js?v=20261227c"></script>
 </body>
 </html>
