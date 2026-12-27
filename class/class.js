@@ -6,7 +6,7 @@
 var SB = 'https://guaqfsuwrvqjffmbiwpw.supabase.co', KEY = 'sb_publishable_0bsxx0fJt86WQFuuZeoH-g_9pxVxh-C';
 var PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
 var ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }];
-var MAX_PEOPLE = 3, MAX_FILE = 50 * 1024 * 1024, CHUNK = 16 * 1024;
+var MAX_PEOPLE = 3, MAX_FILE = 500 * 1024 * 1024, CHUNK = 16 * 1024;
 
 var $ = function (s, r) { return (r || document).querySelector(s); };
 var app = $('#app');
@@ -21,7 +21,7 @@ var TEACHER = hash.get('t') === '1';
 var uid; try { uid = sessionStorage.getItem('cls_uid') || rid(); sessionStorage.setItem('cls_uid', uid); } catch (e) { uid = rid(); }
 var ME = { id: rid(8), uid: uid, name: '', role: TEACHER ? 't' : 's' };
 
-var S = { mic: true, cam: true, screen: false, stream: null, shot: null, peers: {}, docs: [], files: {}, strokes: {}, dead: {}, cur: null, page: 1, zoom: 1,
+var S = { mic: true, cam: true, screen: false, stream: null, shot: null, peers: {}, docs: [], files: {}, part: {}, strokes: {}, dead: {}, cur: null, page: 1, zoom: 1,
   tool: null, color: '#1f5fe0', follow: true, chan: null, joined: false, start: 0, chatOpen: true, docsOpen: TEACHER };
 var LOG = { drops: 0, down: 0, recv: 0, sent: 0, relay: false, direct: false, loss: [], rtt: [] };
 window.__cls = { S: S, LOG: LOG, ME: ME }; // 시험용
@@ -245,12 +245,13 @@ function sendInk(q) {
   var buf = [], n = 0; allInk().forEach(function (s) { buf.push(s); n += s.p.length; if (n > 6000) { say(q, { t: 'ink', s: buf }); buf = []; n = 0; } }); if (buf.length) say(q, { t: 'ink', s: buf });
 }
 function addDoc(d) { if (S.docs.some(function (x) { return x.id === d.id; })) return; S.docs.push({ id: String(d.id), kind: d.kind, name: String(d.name || '자료').slice(0, 80), pages: +d.pages || 1, size: +d.size || 0 }); buildList(); }
-function askFile(q, d) { if (d.kind === 'blank' || S.files[d.id] || Object.values(S.peers).some(function (p) { return p.live && p.want && p.want[d.id]; })) return; q.want = q.want || {}; q.want[d.id] = 1; say(q, { t: 'want', id: d.id }); }
+function askFile(q, d) { if (d.kind === 'blank' || S.files[d.id] || Object.values(S.peers).some(function (p) { return p.live && p.want && p.want[d.id]; })) return; q.want = q.want || {}; q.want[d.id] = 1; say(q, { t: 'want', id: d.id, from: S.part[d.id] ? S.part[d.id].got : 0 }); }
 function onMsg(q, m) {
   if (m.t === 'hello') { q.name = String(m.name || q.name).slice(0, 12); (m.docs || []).forEach(function (d) { addDoc(d); askFile(q, d); }); if (m.view) onView(m.view); buildTiles(); }
   else if (m.t === 'st') { q.st = { mic: !!m.mic, cam: !!m.cam, screen: !!m.screen }; buildTiles(); paintShot(); }
   else if (m.t === 'doc') { addDoc(m.d); askFile(q, m.d); }
-  else if (m.t === 'want') { if (S.files[m.id]) { q.out.push(m.id); pump(q); } }
+  else if (m.t === 'want') { if (S.files[m.id]) { q.out.push({ id: m.id, from: Math.max(0, +m.from || 0) }); pump(q); } }
+  else if (m.t === 'got') { q.prog = q.prog || {}; q.prog[m.id] = +m.p || 0; buildList(); }
   else if (m.t === 'view') onView(m);
   else if (m.t === 'ink') m.s.forEach(putInk), paintInk();
   else if (m.t === 'pt') { var s = findInk(m.k, m.id); if (s) { s.p = s.p.concat(m.p); paintInk(); } }
@@ -259,43 +260,54 @@ function onMsg(q, m) {
   else if (m.t === 'hand') { toast(q.name + ' 님이 질문이 있어요', 6000); beep(); }
   else if (m.t === 'end' && q.role === 't') finish('선생님이 수업을 끝냈어요');
 }
+/* 큰 교재도 되게: 파일을 통째로 메모리에 올리지 않고 조금씩 읽어 보내고, 끊기면 받은 데부터 이어 받는다 */
 async function pump(q) {
   if (q.sending || !q.out.length || !q.f || q.f.readyState !== 'open') return; q.sending = true; var dc = q.f;
   try { while (q.out.length && dc.readyState === 'open') {
-    var id = q.out.shift(), buf = S.files[id]; dc.send(JSON.stringify({ id: id, size: buf.byteLength }));
-    for (var o = 0; o < buf.byteLength; o += CHUNK) {
-      if (dc.bufferedAmount > 1024 * 1024) await new Promise(function (r) { var done = function () { dc.removeEventListener('bufferedamountlow', done); dc.removeEventListener('close', done); r(); }; dc.addEventListener('bufferedamountlow', done); dc.addEventListener('close', done); });
-      if (dc.readyState !== 'open') throw 0; dc.send(buf.slice(o, o + CHUNK));
+    var w = q.out.shift(), file = S.files[w.id]; dc.send(JSON.stringify({ id: w.id, size: file.size, from: w.from }));
+    for (var o = w.from; o < file.size; o += 64 * CHUNK) {
+      var buf = await file.slice(o, o + 64 * CHUNK).arrayBuffer();
+      for (var i = 0; i < buf.byteLength; i += CHUNK) {
+        if (dc.bufferedAmount > 1024 * 1024) await new Promise(function (r) { var done = function () { dc.removeEventListener('bufferedamountlow', done); dc.removeEventListener('close', done); r(); }; dc.addEventListener('bufferedamountlow', done); dc.addEventListener('close', done); });
+        if (dc.readyState !== 'open') throw 0; dc.send(buf.slice(i, i + CHUNK));
+      }
     }
   } } catch (e) {} if (q.f === dc) q.sending = false;
 }
 function onFile(q, data) {
-  if (typeof data === 'string') { var h = JSON.parse(data); if (h.size > MAX_FILE) return; q.rx = { id: h.id, size: h.size, got: 0, b: new Uint8Array(h.size) }; return; }
-  var r = q.rx; if (!r || r.got + data.byteLength > r.size) return; r.b.set(new Uint8Array(data), r.got); r.got += data.byteLength;
-  var pct = Math.floor(r.got / r.size * 100); if (S.cur === r.id && pct !== r.pct) { r.pct = pct; var e = $('#ld'); if (e) e.textContent = '자료 받는 중 ' + pct + '%'; }
-  if (r.got === r.size) { S.files[r.id] = r.b.buffer; delete q.want[r.id]; q.rx = null; if (S.cur === r.id) openPage(); }
+  if (typeof data === 'string') { var h = JSON.parse(data), old = S.part[h.id]; q.rx = null; if (S.files[h.id] || !(h.size > 0 && h.size <= MAX_FILE)) return;
+    if (!h.from) S.part[h.id] = { size: h.size, got: 0, blobs: [], tail: [], n: 0 }; else if (!old || old.got !== h.from || old.size !== h.size) return; q.rx = h.id; return; }
+  var id = q.rx, r = id && S.part[id]; if (!r || r.got + data.byteLength > r.size) return;
+  r.tail.push(data); r.n += data.byteLength; r.got += data.byteLength; if (r.n >= 4194304) { r.blobs.push(new Blob(r.tail)); r.tail = []; r.n = 0; }
+  var pct = Math.floor(r.got / r.size * 100); if (pct !== r.pct) { r.pct = pct; if (S.cur === id) { var e = $('#ld'); if (e) e.textContent = '자료 받는 중 ' + pct + '%'; } if (pct % 5 === 0) say(q, { t: 'got', id: id, p: pct }); }
+  if (r.got === r.size) { S.files[id] = new Blob(r.blobs.concat(r.tail)); delete S.part[id]; delete q.want[id]; q.rx = null; if (S.cur === id) openPage(); }
 }
 
 /* ───────── 교재 ───────── */
 var pdfP, pdfs = {}, drawNo = 0, ratio = 0.75;
 function pdfLib() { return pdfP || (pdfP = import(PDFJS + 'pdf.min.mjs').then(function (m) { m.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs'; return m; }, function (e) { pdfP = null; throw e; })); }
-async function pdfOf(id) { if (!pdfs[id]) { var L = await pdfLib(); pdfs[id] = L.getDocument({ data: new Uint8Array(S.files[id].slice(0)), cMapUrl: PDFJS.replace('legacy/build/', 'cmaps/'), cMapPacked: true, standardFontDataUrl: PDFJS.replace('legacy/build/', 'standard_fonts/') }).promise; pdfs[id].catch(function () { delete pdfs[id]; }); } return pdfs[id]; }
+async function pdfOf(id) { // 보는 쪽만 읽는다(500MB 교재도 태블릿이 버티게)
+  if (!pdfs[id]) { var L = await pdfLib(), f = S.files[id], t = new L.PDFDataRangeTransport(f.size, null);
+    t.requestDataRange = function (a, b) { f.slice(a, b).arrayBuffer().then(function (x) { t.onDataRange(a, new Uint8Array(x)); }); };
+    pdfs[id] = L.getDocument({ range: t, rangeChunkSize: 262144, disableAutoFetch: true, disableStream: true, cMapUrl: PDFJS.replace('legacy/build/', 'cmaps/'), cMapPacked: true, standardFontDataUrl: PDFJS.replace('legacy/build/', 'standard_fonts/') }).promise; pdfs[id].catch(function () { delete pdfs[id]; }); }
+  return pdfs[id];
+}
 async function upload(files) {
   for (var f of files) {
-    if (f.size > MAX_FILE) { toast('50MB보다 큰 파일은 올릴 수 없어요'); continue; }
+    if (f.size > MAX_FILE) { toast('500MB보다 큰 파일은 올릴 수 없어요'); continue; }
     var isPdf = /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name), isImg = /^image\//.test(f.type); if (!isPdf && !isImg) { toast('PDF와 사진만 올릴 수 있어요'); continue; }
-    var id = rid(), buf = await f.arrayBuffer(), pages = 1;
+    var id = rid(), buf = f, pages = 1;
     if (isImg) { try { buf = await shrink(f); } catch (e) { toast('이 사진은 열 수 없어요'); continue; } }
     S.files[id] = buf;
     if (isPdf) try { pages = (await pdfOf(id)).numPages; } catch (e) { delete S.files[id]; toast('이 PDF는 열 수 없어요'); continue; }
-    var d = { id: id, kind: isPdf ? 'pdf' : 'img', name: f.name.replace(/\.[^.]+$/, ''), pages: pages, size: buf.byteLength };
+    var d = { id: id, kind: isPdf ? 'pdf' : 'img', name: f.name.replace(/\.[^.]+$/, ''), pages: pages, size: buf.size };
     addDoc(d); cast({ t: 'doc', d: d }); if (TEACHER || !S.cur) go(id, 1); else toast('올렸어요. 자료에서 고르면 열려요');
   }
 }
 async function shrink(f) { // 사진은 긴 쪽 2,000 으로 줄여 보낸다
   var u = URL.createObjectURL(f), im = new Image(); im.src = u; await im.decode(); var k = Math.min(1, 2000 / Math.max(im.width, im.height)), c = document.createElement('canvas');
   c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
-  return new Promise(function (r, j) { c.toBlob(function (b) { b ? b.arrayBuffer().then(r) : j(); }, 'image/jpeg', .88); });
+  return new Promise(function (r, j) { c.toBlob(function (b) { b ? r(b) : j(); }, 'image/jpeg', .88); });
 }
 function go(id, page) { S.cur = id; var d = doc(); S.page = Math.max(1, Math.min(page, d.pages)); if (!TEACHER) S.follow = false; $('#stage').scrollTop = 0; openPage(); if (TEACHER) cast(view()); if (innerWidth <= 1080 && S.docsOpen) { S.docsOpen = false; layout(); } }
 var doc = function () { return S.docs.find(function (d) { return d.id === S.cur; }); };
@@ -309,7 +321,7 @@ async function openPage() {
   try {
     var src, r;
     if (d.kind === 'pdf') { var pg = await (await pdfOf(d.id)).getPage(S.page), vp = pg.getViewport({ scale: 1 }); r = vp.height / vp.width; src = pg; }
-    else if (d.kind === 'img') { var im = new Image(), u = URL.createObjectURL(new Blob([S.files[d.id]])); im.src = u; await im.decode(); URL.revokeObjectURL(u); r = im.height / im.width; src = im; }
+    else if (d.kind === 'img') { var im = new Image(), u = URL.createObjectURL(S.files[d.id]); im.src = u; await im.decode(); URL.revokeObjectURL(u); r = im.height / im.width; src = im; }
     else r = .7;
     if (n !== drawNo) return; ratio = r;
     var w = Math.round(Math.max(260, Math.min(st.clientWidth - 2 * parseFloat(getComputedStyle(st).paddingLeft), 1400)) * S.zoom), dpr = Math.min(window.devicePixelRatio || 1, 2), cw = Math.min(Math.round(w * dpr), 2800);
@@ -396,7 +408,7 @@ function paintBar() {
   var s = $('#bScr'); if (s) { s.setAttribute('aria-pressed', !!S.shot); s.lastChild.textContent = S.shot ? '공유 멈추기' : '화면 공유'; }
 }
 function buildList() {
-  var l = $('#list'); if (!l) return; l.innerHTML = '<h2>수업 자료</h2>'; S.docs.forEach(function (d) { var b = document.createElement('button'); b.textContent = d.name; b.setAttribute('aria-current', d.id === S.cur); b.onclick = function () { go(d.id, 1); }; l.append(b); });
+  var l = $('#list'); if (!l) return; l.innerHTML = '<h2>수업 자료</h2>'; S.docs.forEach(function (d) { var b = document.createElement('button'); b.textContent = d.name; var pr = Object.values(S.peers).map(function (q) { return q.prog && q.prog[d.id]; }).filter(function (p) { return p >= 0 && p < 100; }); if (pr.length) b.append(' (보내는 중 ' + Math.min.apply(null, pr) + '%)'); b.setAttribute('aria-current', d.id === S.cur); b.onclick = function () { go(d.id, 1); }; l.append(b); });
   l.insertAdjacentHTML('beforeend', '<button class="add" id="ad">' + ic('add') + (TEACHER ? '자료 올리기' : '사진 올리기') + '</button>' + (TEACHER ? '<button class="add" id="bl" style="margin-top:0">' + ic('easel-outline') + '빈 칠판</button>' : ''));
   $('#ad').onclick = function () { $('#file').click(); };
   if ($('#bl')) $('#bl').onclick = function () { var n = S.docs.filter(function (d) { return d.kind === 'blank'; }).length + 1, d = { id: rid(), kind: 'blank', name: '칠판 ' + n, pages: 20 }; addDoc(d); cast({ t: 'doc', d: d }); go(d.id, 1); };
