@@ -64,12 +64,21 @@ async function getMedia() {
     return { stream: st, err: err };
   }
 }
+/* 완토 아이디로 로그인돼 있으면 그 이름으로 들어간다. 학생 아이디는 선생님 주소로 와도 학생이다 */
+async function whoAmI() {
+  try {
+    var c = window.supabase.createClient(SB, KEY), u = (await c.auth.getSession()).data.session; if (!u) return null;
+    var r = await c.from('profiles').select('name,role').eq('id', u.user.id).maybeSingle(); return r.data && r.data.name ? r.data : null;
+  } catch (e) { return null; }
+}
 async function viewGate() {
+  var who = await Promise.race([whoAmI(), new Promise(function (r) { setTimeout(r, 4000); })]);
+  if (who && (who.role === 'student' || who.role === 'parent')) { TEACHER = false; ME.role = 's'; S.docsOpen = false; }
   app.innerHTML = '<div class="gate"><div><img class="logo" src="logo.png" alt="완벽한토익"><h1>들어가기 전에 확인해요</h1><p id="gp">카메라와 마이크를 쓴다는 창이 뜨면 「허용」을 눌러 주세요.</p>' +
     '<div class="pv"><span id="pvt">카메라를 켜는 중이에요</span><video id="pv" autoplay playsinline muted hidden></video></div>' +
     '<div class="chk"><div id="c1">' + ic('videocam') + '<span>카메라 확인 중</span></div><div id="c2">' + ic('mic') + '<span>마이크 확인 중</span></div></div>' +
-    '<label for="nm">이름</label><input type="text" id="nm" maxlength="12" autocomplete="off"><button class="go" id="go" disabled>수업 들어가기</button><button class="sub" id="re" hidden>카메라와 마이크 다시 확인</button></div></div>';
-  var nm = $('#nm'); nm.value = store('cls_name_' + ME.role) || (TEACHER ? '선생님' : '');
+    (who ? '<p id="hi" style="color:var(--ink);font-weight:700;font-size:17px"></p>' : '<label for="nm">이름</label>') + '<input type="text" id="nm" maxlength="12" autocomplete="off"' + (who ? ' hidden' : '') + '><button class="go" id="go" disabled>수업 들어가기</button><button class="sub" id="re" hidden>카메라와 마이크 다시 확인</button></div></div>';
+  var nm = $('#nm'); if (who) $('#hi').textContent = who.name + (TEACHER ? ' 선생님으로 들어가요' : ' 님으로 들어가요'); nm.value = who ? who.name.slice(0, 12) : store('cls_name_' + ME.role) || (TEACHER ? '선생님' : '');
   async function check() {
     $('#re').hidden = true; if (S.stream) S.stream.getTracks().forEach(function (t) { t.stop(); });
     var m = await getMedia(); S.stream = m.stream; if (!$('#pv')) return;
@@ -251,34 +260,47 @@ function onMsg(q, m) {
   else if (m.t === 'st') { q.st = { mic: !!m.mic, cam: !!m.cam, screen: !!m.screen }; buildTiles(); paintShot(); }
   else if (m.t === 'doc') { addDoc(m.d); askFile(q, m.d); }
   else if (m.t === 'want') { if (S.files[m.id]) { q.out.push({ id: m.id, from: Math.max(0, +m.from || 0) }); pump(q); } }
+  else if (m.t === 'ak') onAck(q, m);
   else if (m.t === 'got') { q.prog = q.prog || {}; q.prog[m.id] = +m.p || 0; buildList(); }
   else if (m.t === 'view') onView(m);
   else if (m.t === 'ink') m.s.forEach(putInk), paintInk();
   else if (m.t === 'pt') { var s = findInk(m.k, m.id); if (s) { s.p = s.p.concat(m.p); paintInk(); } }
   else if (m.t === 'del') { m.ids.forEach(killInk); paintInk(); }
   else if (m.t === 'chat') { addChat(q.name, m.x, false); }
-  else if (m.t === 'hand') { toast(q.name + ' 님이 질문이 있어요', 6000); beep(); }
   else if (m.t === 'end' && q.role === 't') finish('선생님이 수업을 끝냈어요');
 }
 /* 큰 교재도 되게: 파일을 통째로 메모리에 올리지 않고 조금씩 읽어 보내고, 끊기면 받은 데부터 이어 받는다 */
+/* 목소리가 먼저다: 받는 쪽이 「여기까지 받았다」고 알려 주는 데 걸린 시간을 재서, 늦어지면 바로 줄여 보낸다.
+   한꺼번에 밀어 넣으면 공유기에 줄이 쌓여 목소리와 연결 확인 신호까지 밀리고 끊긴다(12/27 원장님 아이패드). */
 async function pump(q) {
   if (q.sending || !q.out.length || !q.f || q.f.readyState !== 'open') return; q.sending = true; var dc = q.f;
+  var wait = function (ms) { return new Promise(function (r) { q.wakeUp = r; setTimeout(r, ms); }); };
   try { while (q.out.length && dc.readyState === 'open') {
     var w = q.out.shift(), file = S.files[w.id]; dc.send(JSON.stringify({ id: w.id, size: file.size, from: w.from }));
+    var P = q.pace = { id: w.id, sent: w.from, ack: w.from, win: 65536, best: 1e9, marks: [], cut: 0 };
     for (var o = w.from; o < file.size; o += 64 * CHUNK) {
       var buf = await file.slice(o, o + 64 * CHUNK).arrayBuffer();
       for (var i = 0; i < buf.byteLength; i += CHUNK) {
-        if (dc.bufferedAmount > 1024 * 1024) await new Promise(function (r) { var done = function () { dc.removeEventListener('bufferedamountlow', done); dc.removeEventListener('close', done); r(); }; dc.addEventListener('bufferedamountlow', done); dc.addEventListener('close', done); });
-        if (dc.readyState !== 'open') throw 0; dc.send(buf.slice(i, i + CHUNK));
+        while (P.sent - P.ack >= P.win && dc.readyState === 'open' && q.f === dc) await wait(1000);
+        if (dc.readyState !== 'open' || q.f !== dc) throw 0;
+        var part = buf.slice(i, i + CHUNK); dc.send(part); P.sent += part.byteLength; P.marks.push([P.sent, performance.now()]);
       }
     }
   } } catch (e) {} if (q.f === dc) q.sending = false;
+}
+function onAck(q, m) {
+  var P = q.pace; if (!P || P.id !== m.id || m.n <= P.ack) return; var now = performance.now(), t = 0;
+  while (P.marks.length && P.marks[0][0] <= m.n) t = P.marks.shift()[1]; P.ack = m.n;
+  if (t) { var d = now - t; P.best = Math.min(P.best, d); P.last = d;
+    if (d > P.best + 90) { if (now - P.cut > d) { P.win = Math.max(4 * CHUNK, P.win * (d > P.best + 300 ? .5 : .8)); P.cut = now; } } else P.win = Math.min(3145728, P.win + CHUNK); }
+  if (q.wakeUp) q.wakeUp();
 }
 function onFile(q, data) {
   if (typeof data === 'string') { var h = JSON.parse(data), old = S.part[h.id]; q.rx = null; if (S.files[h.id] || !(h.size > 0 && h.size <= MAX_FILE)) return;
     if (!h.from) S.part[h.id] = { size: h.size, got: 0, blobs: [], tail: [], n: 0 }; else if (!old || old.got !== h.from || old.size !== h.size) return; q.rx = h.id; return; }
   var id = q.rx, r = id && S.part[id]; if (!r || r.got + data.byteLength > r.size) return;
   r.tail.push(data); r.n += data.byteLength; r.got += data.byteLength; if (r.n >= 4194304) { r.blobs.push(new Blob(r.tail)); r.tail = []; r.n = 0; }
+  if (r.got - (r.ak || 0) >= 2 * CHUNK || r.got === r.size) { r.ak = r.got; say(q, { t: 'ak', id: id, n: r.got }); }
   var pct = Math.floor(r.got / r.size * 100); if (pct !== r.pct) { r.pct = pct; if (S.cur === id) { var e = $('#ld'); if (e) e.textContent = '자료 받는 중 ' + pct + '%'; } if (pct % 5 === 0) say(q, { t: 'got', id: id, p: pct }); }
   if (r.got === r.size) { S.files[id] = new Blob(r.blobs.concat(r.tail)); delete S.part[id]; delete q.want[id]; q.rx = null; if (S.cur === id) openPage(); }
 }
@@ -378,9 +400,9 @@ function viewRoom() {
   var b = function (id, i, t, x) { return '<button id="' + id + '" ' + (x || '') + '>' + ic(i) + '<span>' + t + '</span></button>'; };
   var share = navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia;
   app.innerHTML = '<div class="room"><header class="top"><img src="logo.png" alt="완벽한토익"><span class="t">비대면 수업</span><div class="r"><span id="net" role="status">' + ic('cellular') + '<em style="font-style:normal">기다리는 중</em></span><span>' + ic('time-outline') + '<em id="tm" style="font-style:normal">방금 시작</em></span></div></header>' +
-    '<div class="mid" id="mid"><aside class="list" id="list"></aside><section class="stagebox"><div class="stage" id="stage"></div><div class="pg" id="pg"></div><div class="shotbox" id="shotbox" hidden><p id="shotname"></p><video id="shot" autoplay playsinline muted></video></div><div class="warn" id="warn" hidden></div></section>' +
+    '<div class="mid" id="mid"><aside class="list" id="list"></aside><section class="stagebox"><div class="stage" id="stage"></div><div class="pg" id="pg"></div><div class="shotbox" id="shotbox" hidden><div class="shothead"><p id="shotname"></p><button id="turn">' + ic('refresh-outline') + '화면 돌리기</button></div><div class="shotwrap"><video id="shot" autoplay playsinline muted></video></div></div><div class="warn" id="warn" hidden></div></section>' +
     '<aside class="side"><div class="tiles" id="tiles"></div><section class="chat" id="chat" aria-label="채팅"><div class="msgs" id="msgs"></div><form id="cf"><input id="ci" aria-label="채팅 쓰기" placeholder="메시지" maxlength="500" autocomplete="off"><button aria-label="보내기">' + ic('send') + '</button></form></section></aside></div>' +
-    '<nav class="bar"><div class="tools" id="tools" hidden></div>' + b('bMic', 'mic', '마이크') + b('bCam', 'videocam', '카메라') + (share ? b('bScr', 'desktop-outline', '화면 공유') : '') + b('bDoc', 'folder-open-outline', '자료') + b('bPen', 'pencil', '펜') + b('bChat', 'chatbubble-outline', '채팅') + (TEACHER ? '' : b('bHand', 'hand-left-outline', '질문')) + b('bOut', 'exit-outline', TEACHER ? '수업 끝내기' : '나가기', 'class="out"') + '</nav></div>' +
+    '<nav class="bar"><div class="tools" id="tools" hidden></div>' + b('bMic', 'mic', '마이크') + b('bCam', 'videocam', '카메라') + (share ? b('bScr', 'desktop-outline', '화면 공유') : '') + b('bDoc', 'folder-open-outline', '자료') + b('bPen', 'pencil', '펜') + b('bChat', 'chatbubble-outline', '채팅') + b('bOut', 'exit-outline', TEACHER ? '수업 끝내기' : '나가기', 'class="out"') + '</nav></div>' +
     '<input type="file" id="file" accept="application/pdf,image/*" multiple hidden>';
   if (innerWidth <= 1080) S.docsOpen = false; if (innerWidth <= 700 || innerHeight > innerWidth) S.chatOpen = false;
   $('#bMic').onclick = function () { if (!cur('a')) return toast('마이크가 없어요'); S.mic = !S.mic; applyMe(); };
@@ -392,13 +414,13 @@ function viewRoom() {
   $('#bDoc').onclick = function () { S.docsOpen = !S.docsOpen; layout(); };
   $('#bPen').onclick = function () { S.tool = S.tool ? null : 'pen'; paintTools(); };
   $('#bChat').onclick = function () { S.chatOpen = !S.chatOpen; $('#bChat').classList.remove('off'); layout(); };
-  if ($('#bHand')) $('#bHand').onclick = function () { cast({ t: 'hand' }); toast('선생님께 알렸어요'); };
   var sure = 0; $('#bOut').onclick = function () { if (Date.now() - sure > 4000) { sure = Date.now(); return toast('끝내려면 한 번 더 눌러 주세요'); } if (TEACHER) cast({ t: 'end' }); setTimeout(function () { finish('수업이 끝났어요'); }, 250); };
   $('#cf').onsubmit = function (e) { e.preventDefault(); var x = $('#ci').value.trim(); if (!x) return; cast({ t: 'chat', x: x }); addChat(ME.name, x, true); $('#ci').value = ''; };
   $('#file').onchange = function () { upload(Array.from(this.files)); this.value = ''; };
   var sT; $('#stage').addEventListener('scroll', function () { if (TEACHER) { if (!sT) sT = setTimeout(function () { sT = 0; if (S.cur) cast(view()); }, 120); } else if (Date.now() - selfScroll > 300 && S.follow && S.tv && S.touching) { S.follow = false; paintPg(); } }, { passive: true });
   ['pointerdown', 'wheel', 'touchstart'].forEach(function (n) { $('#stage').addEventListener(n, function () { if (!S.tool || n === 'wheel') { S.touching = true; setTimeout(function () { S.touching = false; }, 1500); } }, { passive: true }); });
   var rT; new ResizeObserver(function () { clearTimeout(rT); rT = setTimeout(function () { if ($('#stage')) openPage(); }, 180); }).observe($('#stage'));
+  $('#turn').onclick = function () { var v = $('#shot'), a = ((+v.dataset.a || 0) + 90) % 360; v.dataset.a = a; };
   layout(); buildTiles(); paintBar(); openPage();
 }
 function layout() { $('#mid').classList.toggle('docs', S.docsOpen); $('#list').hidden = !S.docsOpen; $('#chat').hidden = !S.chatOpen; $('#bDoc').setAttribute('aria-pressed', S.docsOpen); $('#bChat').setAttribute('aria-pressed', S.chatOpen); }
@@ -452,7 +474,6 @@ async function shareScreen() {
 function stopShare() { if (!S.shot) return; S.shot.getTracks().forEach(function (t) { t.onended = null; t.stop(); }); S.shot = null; pushShot(); }
 function pushShot() { Object.values(S.peers).forEach(function (q) { if (q.pc && tx(q, 3)) { tx(q, 2).sender.replaceTrack(S.shot && S.shot.getVideoTracks()[0] || null).catch(function () {}); tx(q, 3).sender.replaceTrack(S.shot && S.shot.getAudioTracks()[0] || null).catch(function () {}); } }); applyMe(); }
 function addChat(n, x, me) { var m = $('#msgs'); if (!m) return; var w = document.createElement('p'); if (me) w.className = 'me'; else { var s = document.createElement('small'); s.textContent = n; w.append(s, document.createElement('br')); } w.append(String(x).slice(0, 500)); m.append(w); m.scrollTop = 1e9; if (!me && !S.chatOpen) { toast(n + ': ' + String(x).slice(0, 60)); $('#bChat').classList.add('off'); } }
-function beep() { try { var a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 760; g.gain.value = .06; o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + .18); setTimeout(function () { a.close(); }, 500); } catch (e) {} }
 
 /* ───────── 연결 상태 ───────── */
 function paintWarn() {
