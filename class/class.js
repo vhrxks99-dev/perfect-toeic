@@ -99,7 +99,7 @@ function viewLobby(want) {
 /* 수업하는 방법. 단추 이름은 viewRoom() 과 같게 둘 것 */
 function manual(st) {
   var li = function (i, t, d) { return '<li>' + ic(i) + '<div><b>' + t + '</b><p>' + d + '</p></div></li>'; }, q = function (t, d) { return '<dt>' + t + '</dt><dd>' + d + '</dd>'; };
-  return '<div class="man"><h2>비대면 수업 하는 방법</h2><h3>수업 전에</h3><ol><li>아이패드와 맥은 사파리, 갤럭시탭과 윈도우는 크롬으로 열어요.</li><li>카메라와 마이크를 쓴다는 창이 뜨면 「허용」을 눌러요.</li><li>말할 때 마이크 옆 파란 칸이 움직이면 준비가 끝났어요. 이어폰을 쓰면 소리가 울리지 않아요. LC 수업은 꼭 이어폰으로 들어요.</li><li>「수업방 들어가기」를 눌러요.</li></ol><h3>수업 중에 쓰는 단추</h3><ul>' +
+  return '<div class="man"><h2>비대면 수업 하는 방법</h2><h3>수업 전에</h3><ol><li>아이패드와 맥은 사파리, 갤럭시탭은 크롬, 윈도우는 크롬이나 엣지로 열어요. 카톡 안에서 열지 말고 앱이나 홈페이지의 「비대면 수업」으로 들어와 주세요.</li><li>카메라와 마이크를 쓴다는 창이 뜨면 「허용」을 눌러요.</li><li>말할 때 마이크 옆 파란 칸이 움직이면 준비가 끝났어요. 이어폰을 쓰면 소리가 울리지 않아요. LC 수업은 꼭 이어폰으로 들어요.</li><li>「수업방 들어가기」를 눌러요.</li></ol><h3>수업 중에 쓰는 단추</h3><ul>' +
     (st ? li('folder-open-outline', '자료실', '우리 교재와 음원이 들어 있어요. 「자료실에서 꺼내기」로 고르면 학생 화면에도 바로 보여요. 책과 음원은 칸이 따로 있고, 「폴더 만들기」로 출판사별로 나눌 수 있어요. 자주 쓰는 내 자료는 「내 자료」에 한 번만 넣어 두면 다음 수업에도 꺼내 쓸 수 있고, 다른 선생님과 학생은 볼 수 없어요.') + li('add', '올리기', '교재 PDF나 사진을 올리면 학생 화면에도 바로 보여요. 쪽을 넘기거나 화면을 옮기면 학생 화면도 똑같이 움직여요. 학생이 옮겨도 같이 움직여요.') + li('musical-notes-outline', 'LC 음원', '「올리기」로 mp3를 올리면 위에 재생 막대가 생겨요. 틀거나 멈추면 학생 기기도 같이 움직여요. 학생도 틀고 멈출 수 있어요.') + li('pencil', '펜', '펜, 형광펜, 지우개를 고르고 교재 위에 바로 써요. 학생이 쓴 것도 보여요.') + li('easel-outline', '빈 칠판', '왼쪽 「자료」 목록 맨 아래에 있어요. 따로 써서 설명할 때 좋아요.') + li('desktop-outline', '화면 공유', '내 화면을 그대로 보여 줘요. 지금은 컴퓨터에서만 돼요.') + li('chatbubble-outline', '채팅', '단어나 문장을 글로 보낼 때 써요.') + li('exit-outline', '수업 끝내기', '두 번 누르면 학생 화면도 같이 끝나요.')
       : li('add', '올리기', '숙제 사진이나 PDF를 올리면 선생님이 바로 볼 수 있어요.') + li('musical-notes-outline', 'LC 음원', 'mp3도 「올리기」로 올려요. 위에 생긴 막대로 틀고 멈추면 선생님과 같이 들려요.') + li('pencil', '펜', '펜, 형광펜, 지우개로 교재 위에 써요. 선생님도 같이 봐요.') + li('folder-open-outline', '자료', '교재를 고르거나 쪽을 넘기면 선생님 화면도 똑같이 움직여요.') + li('mic', '마이크', '눌러서 내 소리를 끄고 켜요.') + li('chatbubble-outline', '채팅', '궁금한 것을 글로 보낼 때 써요.') + li('exit-outline', '나가기', '수업이 끝나면 두 번 눌러 나가요.')) +
     '</ul><h3>잘 안 될 때</h3><dl>' + q('소리가 안 들려요', '기기 소리를 키우고 화면을 한 번 눌러 보세요. 블루투스 이어폰이 다른 기기에 연결돼 있는지도 봐 주세요.') + q('내 소리나 얼굴이 안 나가요', '아래 「마이크」와 「카메라」가 꺼져 있는지 보고, 전화나 다른 화상 앱은 꺼 주세요.') + q('화면이 멈췄어요', '새로고침하고 「수업방 들어가기」를 다시 누르면 하던 수업으로 돌아가요.') + '</dl>' +
@@ -791,6 +791,6 @@ function finish(title) {
 }
 function device() { var u = navigator.userAgent, i = /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1); var d = i ? '아이패드' : /iPhone/.test(u) ? '아이폰' : /Android/.test(u) ? '안드로이드' : /Mac/.test(u) ? '맥' : /Windows/.test(u) ? '윈도우' : '기타'; return d + ' ' + (/SamsungBrowser/.test(u) ? '삼성 인터넷' : /Edg/.test(u) ? '엣지' : /Chrome|CriOS/.test(u) ? '크롬' : /Safari/.test(u) ? '사파리' : /Firefox/.test(u) ? '파이어폭스' : ''); }
 
-if (!window.RTCPeerConnection) app.innerHTML = '<div class="gate"><div><h1>이 브라우저에서는 열 수 없어요</h1><p>아이패드와 맥은 사파리, 갤럭시탭과 윈도우는 크롬으로 열어 주세요.</p></div></div>';
+if (!window.RTCPeerConnection) app.innerHTML = '<div class="gate"><div><h1>이 브라우저에서는 열 수 없어요</h1><p>아이패드와 맥은 사파리, 갤럭시탭은 크롬, 윈도우는 크롬이나 엣지로 열어 주세요.</p></div></div>';
 else if (ROOM.length >= 12) viewGate(); else start();
 })();
