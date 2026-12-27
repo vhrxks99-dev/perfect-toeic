@@ -22,7 +22,7 @@ var uid; try { uid = sessionStorage.getItem('cls_uid') || rid(); sessionStorage.
 var ME = { id: rid(8), uid: uid, name: '', role: TEACHER ? 't' : 's' };
 
 var S = { mic: true, cam: true, screen: false, stream: null, shot: null, peers: {}, docs: [], files: {}, part: {}, strokes: {}, dead: {}, cur: null, page: 1, zoom: 1,
-  tool: null, color: '#1f5fe0', follow: true, chan: null, joined: false, start: 0, chatOpen: true, docsOpen: TEACHER };
+  tool: null, last: 'pen', col: { pen: '#1f5fe0', hl: '#ffd60a' }, wd: { pen: 2, hl: 2 }, follow: true, chan: null, joined: false, start: 0, chatOpen: true, docsOpen: TEACHER };
 var LOG = { drops: 0, down: 0, recv: 0, sent: 0, relay: false, direct: false, loss: [], rtt: [] };
 window.__cls = { S: S, LOG: LOG, ME: ME }; // 시험용
 
@@ -246,19 +246,19 @@ function bindDc(q, dc) {
 }
 function say(q, m) { if (q.d && q.d.readyState === 'open') try { q.d.send(JSON.stringify(m)); } catch (e) {} }
 function cast(m) { Object.values(S.peers).forEach(function (q) { say(q, m); }); }
-var meta = function (d) { return { id: d.id, kind: d.kind, name: d.name, pages: d.pages, size: d.size }; };
+var meta = function (d) { return { id: d.id, kind: d.kind, name: d.name, pages: d.pages, size: d.size, by: d.by }; };
 var view = function () { var st = $('#stage'), p = $('#paper'); return { t: 'view', doc: S.cur, page: S.page, y: p && st ? st.scrollTop / Math.max(1, p.offsetWidth) : 0 }; };
 var allInk = function () { return [].concat.apply([], Object.values(S.strokes)); };
 function sendInk(q) {
   var dead = Object.keys(S.dead); for (var i = 0; i < dead.length; i += 500) say(q, { t: 'del', ids: dead.slice(i, i + 500) });
   var buf = [], n = 0; allInk().forEach(function (s) { buf.push(s); n += s.p.length; if (n > 6000) { say(q, { t: 'ink', s: buf }); buf = []; n = 0; } }); if (buf.length) say(q, { t: 'ink', s: buf });
 }
-function addDoc(d) { if (S.docs.some(function (x) { return x.id === d.id; })) return; S.docs.push({ id: String(d.id), kind: d.kind, name: String(d.name || '자료').slice(0, 80), pages: +d.pages || 1, size: +d.size || 0 }); buildList(); }
+function addDoc(d) { if (S.docs.some(function (x) { return x.id === d.id; })) return; S.docs.push({ id: String(d.id), kind: d.kind, name: String(d.name || '자료').slice(0, 80), pages: +d.pages || 1, size: +d.size || 0, by: String(d.by || '').slice(0, 12) }); buildList(); }
 function askFile(q, d) { if (d.kind === 'blank' || S.files[d.id] || Object.values(S.peers).some(function (p) { return p.live && p.want && p.want[d.id]; })) return; q.want = q.want || {}; q.want[d.id] = 1; say(q, { t: 'want', id: d.id, from: S.part[d.id] ? S.part[d.id].got : 0 }); }
 function onMsg(q, m) {
   if (m.t === 'hello') { q.name = String(m.name || q.name).slice(0, 12); (m.docs || []).forEach(function (d) { addDoc(d); askFile(q, d); }); if (m.view) onView(m.view); buildTiles(); }
   else if (m.t === 'st') { q.st = { mic: !!m.mic, cam: !!m.cam, screen: !!m.screen }; buildTiles(); paintShot(); }
-  else if (m.t === 'doc') { addDoc(m.d); askFile(q, m.d); }
+  else if (m.t === 'doc') { var isNew = !S.docs.some(function (x) { return x.id === m.d.id; }); addDoc(m.d); askFile(q, m.d); if (isNew && m.d.by && TEACHER) arrived(m.d); }
   else if (m.t === 'want') { if (S.files[m.id]) { q.out.push({ id: m.id, from: Math.max(0, +m.from || 0) }); pump(q); } }
   else if (m.t === 'ak') onAck(q, m);
   else if (m.t === 'got') { q.prog = q.prog || {}; q.prog[m.id] = +m.p || 0; buildList(); }
@@ -314,7 +314,17 @@ async function pdfOf(id) { // 보는 쪽만 읽는다(500MB 교재도 태블릿�
     pdfs[id] = L.getDocument({ range: t, rangeChunkSize: 262144, disableAutoFetch: true, disableStream: true, cMapUrl: PDFJS.replace('legacy/build/', 'cmaps/'), cMapPacked: true, standardFontDataUrl: PDFJS.replace('legacy/build/', 'standard_fonts/') }).promise; pdfs[id].catch(function () { delete pdfs[id]; }); }
   return pdfs[id];
 }
+/* 학생이 숙제를 올리면 선생님께 알리고, 「열기」를 누를 때만 화면을 바꾼다(설명하던 교재가 갑자기 바뀌지 않게) */
+var arr = [], arrT, hideT;
+function arrived(d) {
+  arr.push(d); clearTimeout(arrT); arrT = setTimeout(function () {
+    var f = arr[0], n = arr.length, e = $('#newdoc'); arr = []; if (!e) return;
+    e.innerHTML = '<span></span><button>열기</button><button aria-label="닫기">' + ic('close') + '</button>'; $('span', e).textContent = f.by + ' 학생이 ' + (n > 1 ? '자료 ' + n + '개를' : '「' + f.name + '」 자료를') + ' 올렸어요'; e.hidden = false; clearTimeout(hideT); hideT = setTimeout(function () { e.hidden = true; }, 15000);
+    var b = e.querySelectorAll('button'); b[0].onclick = function () { e.hidden = true; go(f.id, 1); }; b[1].onclick = function () { e.hidden = true; };
+  }, 1200);
+}
 async function upload(files) {
+  var mine = 0;
   for (var f of files) {
     if (f.size > MAX_FILE) { toast('500MB보다 큰 파일은 올릴 수 없어요'); continue; }
     var isPdf = /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name), isImg = /^image\//.test(f.type); if (!isPdf && !isImg) { toast('PDF와 사진만 올릴 수 있어요'); continue; }
@@ -322,9 +332,10 @@ async function upload(files) {
     if (isImg) { try { buf = await shrink(f); } catch (e) { toast('이 사진은 열 수 없어요'); continue; } }
     S.files[id] = buf;
     if (isPdf) try { pages = (await pdfOf(id)).numPages; } catch (e) { delete S.files[id]; toast('이 PDF는 열 수 없어요'); continue; }
-    var d = { id: id, kind: isPdf ? 'pdf' : 'img', name: f.name.replace(/\.[^.]+$/, ''), pages: pages, size: buf.size };
-    addDoc(d); cast({ t: 'doc', d: d }); if (TEACHER || !S.cur) go(id, 1); else toast('올렸어요. 자료에서 고르면 열려요');
+    var d = { id: id, kind: isPdf ? 'pdf' : 'img', name: !TEACHER && isImg ? '사진 ' + (S.docs.filter(function (x) { return x.by === ME.name && x.kind === 'img'; }).length + 1) : f.name.replace(/\.[^.]+$/, ''), pages: pages, size: buf.size, by: TEACHER ? '' : ME.name };
+    addDoc(d); cast({ t: 'doc', d: d }); if (TEACHER) go(id, 1); else { mine++; if (!S.cur) { S.cur = id; S.page = 1; openPage(); } }
   }
+  if (mine) toast(mine > 1 ? '자료 ' + mine + '개를 올렸어요. 선생님께 알려 드렸어요' : '올렸어요. 선생님께 알려 드렸어요');
 }
 async function shrink(f) { // 사진은 긴 쪽 2,000 으로 줄여 보낸다
   var u = URL.createObjectURL(f), im = new Image(); im.src = u; await im.decode(); var k = Math.min(1, 2000 / Math.max(im.width, im.height)), c = document.createElement('canvas');
@@ -338,7 +349,7 @@ function followNow() { var m = S.tv; if (!m) return; S.follow = true; if (!S.doc
 var selfScroll = 0;
 async function openPage() {
   var n = ++drawNo, st = $('#stage'), d = doc(); if (!st) return; buildList(); paintPg();
-  if (!d) { st.innerHTML = '<div class="empty">' + ic('document-text-outline') + (TEACHER ? '<p>「자료」에서 교재 PDF나 사진을 올리면<br>학생 화면에도 바로 보여요</p>' : '<p>선생님이 교재를 올리면<br>여기에 보여요</p>') + '</div>'; return; }
+  if (!d) { st.innerHTML = '<div class="empty">' + ic('document-text-outline') + (TEACHER ? '<p>아래 「올리기」로 교재 PDF나 사진을 올리면<br>학생 화면에도 바로 보여요</p>' : '<p>선생님이 교재를 올리면 여기에 보여요<br>숙제는 아래 「올리기」로 보내 주세요</p>') + '</div>'; return; }
   if (d.kind !== 'blank' && !S.files[d.id]) { st.innerHTML = '<div class="empty">' + ic('document-text-outline') + '<p id="ld">자료 받는 중</p></div>'; Object.values(S.peers).forEach(function (q) { askFile(q, d); }); return; }
   try {
     var src, r;
@@ -358,27 +369,31 @@ async function openPage() {
 /* ───────── 펜 ───────── 좌표는 종이 너비를 10000 으로 본 숫자 */
 var key = function () { return S.cur + ':' + S.page; };
 var findInk = function (k, id) { return (S.strokes[k] || []).find(function (s) { return s.id === id; }); };
-function putInk(s) { if (!s || S.dead[s.id] || !Array.isArray(s.p)) return; var l = S.strokes[s.k] = S.strokes[s.k] || [], o = l.find(function (x) { return x.id === s.id; }); if (o) { if (s.p.length > o.p.length) o.p = s.p; } else l.push({ id: s.id, k: s.k, by: s.by, c: /^#[0-9a-f]{6}$/i.test(s.c) ? s.c : '#1f5fe0', h: s.h ? 1 : 0, p: s.p }); }
+function putInk(s) { if (!s || S.dead[s.id] || !Array.isArray(s.p)) return; var l = S.strokes[s.k] = S.strokes[s.k] || [], o = l.find(function (x) { return x.id === s.id; }); if (o) { if (s.p.length > o.p.length) o.p = s.p; } else l.push({ id: s.id, k: s.k, by: s.by, c: /^#[0-9a-f]{6}$/i.test(s.c) ? s.c : '#1f5fe0', h: s.h ? 1 : 0, w: [1, 2, 3].indexOf(s.w) < 0 ? 2 : s.w, p: s.p }); }
 function killInk(id) { S.dead[id] = 1; Object.keys(S.strokes).forEach(function (k) { S.strokes[k] = S.strokes[k].filter(function (s) { return s.id !== id; }); }); }
+var thick = function (s) { return (s.h ? [0, 130, 210, 320] : [0, 15, 28, 56])[s.w || 2]; };
 var inkRaf;
 function paintInk() { if (inkRaf) return; inkRaf = requestAnimationFrame(function () {
   inkRaf = 0; var c = $('#ink'); if (!c) return; var g = c.getContext('2d'), z = c.width / 10000; g.clearRect(0, 0, c.width, c.height); g.lineCap = g.lineJoin = 'round';
-  (S.strokes[key()] || []).forEach(function (s) { var p = s.p; if (p.length < 2) return; g.strokeStyle = s.c; g.globalAlpha = s.h ? .32 : 1; g.lineWidth = (s.h ? 210 : 28) * z; g.beginPath(); g.moveTo(p[0] * z, p[1] * z); if (p.length === 2) g.lineTo(p[0] * z + .1, p[1] * z);
+  (S.strokes[key()] || []).forEach(function (s) { var p = s.p; if (p.length < 2) return; g.strokeStyle = s.c; g.globalAlpha = s.h ? .42 : 1; g.lineWidth = thick(s) * z; g.beginPath(); g.moveTo(p[0] * z, p[1] * z); if (p.length === 2) g.lineTo(p[0] * z + .1, p[1] * z);
     for (var i = 2; i < p.length; i += 2) { var j = i + 2 < p.length; g.quadraticCurveTo(p[i] * z, p[i + 1] * z, j ? (p[i] + p[i + 2]) / 2 * z : p[i] * z, j ? (p[i + 1] + p[i + 3]) / 2 * z : p[i + 1] * z); } g.stroke(); }); g.globalAlpha = 1;
 }); }
+function near(s, p, R) { // 점이 아니라 이은 선까지의 거리로 본다(빨리 그은 줄도 지워지게)
+  var a = s.p; for (var i = 0; i < a.length; i += 2) { var x = a[i], y = a[i + 1], dx = i + 2 < a.length ? a[i + 2] - x : 0, dy = i + 2 < a.length ? a[i + 3] - y : 0, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p[0] - x) * dx + (p[1] - y) * dy) / l)) : 0; if (Math.hypot(x + dx * t - p[0], y + dy * t - p[1]) < R) return true; } return false;
+}
 function bindInk() {
   var c = $('#ink'), now = null, pend = [], sendRaf = 0, fingers = {}, penAt = 0, rect;
   var pt = function (e) { return [Math.round((e.clientX - rect.left) / rect.width * 10000), Math.round((e.clientY - rect.top) / rect.width * 10000)]; };
   var flush = function () { sendRaf = 0; if (now && pend.length) cast({ t: 'pt', k: now.k, id: now.id, p: pend }); pend = []; };
-  var wipe = function (e) { var p = pt(e), R = 160, hit = (S.strokes[key()] || []).filter(function (s) { for (var i = 0; i < s.p.length; i += 2) if (Math.abs(s.p[i] - p[0]) < R && Math.abs(s.p[i + 1] - p[1]) < R) return true; return false; }).map(function (s) { return s.id; }); if (hit.length) { hit.forEach(killInk); cast({ t: 'del', ids: hit }); paintInk(); } };
+  var wipe = function (e) { var p = pt(e), hit = (S.strokes[key()] || []).filter(function (s) { return near(s, p, 110 + thick(s) / 2); }).map(function (s) { return s.id; }); if (hit.length) { hit.forEach(killInk); cast({ t: 'del', ids: hit }); paintInk(); } };
   c.addEventListener('pointerdown', function (e) {
     if (e.button > 0) return; e.preventDefault(); rect = c.getBoundingClientRect(); try { c.setPointerCapture(e.pointerId); } catch (x) {}
     if (e.pointerType === 'pen') { S.pen = true; penAt = Date.now(); }
     if (e.pointerType === 'touch') { fingers[e.pointerId] = [e.clientX, e.clientY]; var many = Object.keys(fingers).length > 1;
       if (S.pen || many) { if (many && now && now.touch) { var id = now.id; now = null; pend = []; killInk(id); cast({ t: 'del', ids: [id] }); paintInk(); } return; } } // 펜슬을 쓰는 기기에서 손가락은 화면 넘기기
     if (S.tool === 'del') { now = { del: 1, pid: e.pointerId }; return wipe(e); }
-    now = { id: rid(), k: key(), by: ME.id, c: S.color, h: S.tool === 'hl' ? 1 : 0, p: pt(e), pid: e.pointerId, touch: e.pointerType === 'touch' };
-    putInk(now); cast({ t: 'ink', s: [{ id: now.id, k: now.k, by: now.by, c: now.c, h: now.h, p: now.p }] }); paintInk();
+    now = { id: rid(), k: key(), by: ME.id, c: S.col[S.tool], h: S.tool === 'hl' ? 1 : 0, w: S.wd[S.tool], p: pt(e), pid: e.pointerId, touch: e.pointerType === 'touch' };
+    putInk(now); cast({ t: 'ink', s: [{ id: now.id, k: now.k, by: now.by, c: now.c, h: now.h, w: now.w, p: now.p }] }); paintInk();
   });
   c.addEventListener('pointermove', function (e) {
     if (e.pointerType === 'pen') penAt = Date.now();
@@ -400,9 +415,9 @@ function viewRoom() {
   var b = function (id, i, t, x) { return '<button id="' + id + '" ' + (x || '') + '>' + ic(i) + '<span>' + t + '</span></button>'; };
   var share = navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia;
   app.innerHTML = '<div class="room"><header class="top"><img src="logo.png" alt="완벽한토익"><span class="t">비대면 수업</span><div class="r"><span id="net" role="status">' + ic('cellular') + '<em style="font-style:normal">기다리는 중</em></span><span>' + ic('time-outline') + '<em id="tm" style="font-style:normal">방금 시작</em></span></div></header>' +
-    '<div class="mid" id="mid"><aside class="list" id="list"></aside><section class="stagebox"><div class="stage" id="stage"></div><div class="pg" id="pg"></div><div class="shotbox" id="shotbox" hidden><div class="shothead"><p id="shotname"></p><button id="turn">' + ic('refresh-outline') + '화면 돌리기</button></div><div class="shotwrap"><video id="shot" autoplay playsinline muted></video></div></div><div class="warn" id="warn" hidden></div></section>' +
+    '<div class="mid" id="mid"><aside class="list" id="list"></aside><section class="stagebox"><div class="stage" id="stage"></div><div class="pg" id="pg"></div><div class="shotbox" id="shotbox" hidden><div class="shothead"><p id="shotname"></p><button id="turn">' + ic('refresh-outline') + '화면 돌리기</button></div><div class="shotwrap"><video id="shot" autoplay playsinline muted></video></div></div><div class="newdoc" id="newdoc" role="status" hidden></div><div class="warn" id="warn" hidden></div></section>' +
     '<aside class="side"><div class="tiles" id="tiles"></div><section class="chat" id="chat" aria-label="채팅"><div class="msgs" id="msgs"></div><form id="cf"><input id="ci" aria-label="채팅 쓰기" placeholder="메시지" maxlength="500" autocomplete="off"><button aria-label="보내기">' + ic('send') + '</button></form></section></aside></div>' +
-    '<nav class="bar"><div class="tools" id="tools" hidden></div>' + b('bMic', 'mic', '마이크') + b('bCam', 'videocam', '카메라') + (share ? b('bScr', 'desktop-outline', '화면 공유') : '') + b('bDoc', 'folder-open-outline', '자료') + b('bPen', 'pencil', '펜') + b('bChat', 'chatbubble-outline', '채팅') + b('bOut', 'exit-outline', TEACHER ? '수업 끝내기' : '나가기', 'class="out"') + '</nav></div>' +
+    '<nav class="bar"><div class="tools" id="tools" hidden></div>' + b('bMic', 'mic', '마이크') + b('bCam', 'videocam', '카메라') + (share ? b('bScr', 'desktop-outline', '화면 공유') : '') + b('bDoc', 'folder-open-outline', '자료') + b('bUp', 'add', '올리기') + b('bPen', 'pencil', '펜') + b('bChat', 'chatbubble-outline', '채팅') + b('bOut', 'exit-outline', TEACHER ? '수업 끝내기' : '나가기', 'class="out"') + '</nav></div>' +
     '<input type="file" id="file" accept="application/pdf,image/*" multiple hidden>';
   if (innerWidth <= 1080) S.docsOpen = false; if (innerWidth <= 700 || innerHeight > innerWidth) S.chatOpen = false;
   $('#bMic').onclick = function () { if (!cur('a')) return toast('마이크가 없어요'); S.mic = !S.mic; applyMe(); };
@@ -412,7 +427,8 @@ function viewRoom() {
   };
   if (share) $('#bScr').onclick = shareScreen;
   $('#bDoc').onclick = function () { S.docsOpen = !S.docsOpen; layout(); };
-  $('#bPen').onclick = function () { S.tool = S.tool ? null : 'pen'; paintTools(); };
+  $('#bUp').onclick = function () { $('#file').click(); };
+  $('#bPen').onclick = function () { if (!S.tool && !$('#shotbox').hidden) return toast('공유 화면 위에는 아직 쓸 수 없어요'); if (!S.tool && !S.cur) return toast('자료를 먼저 열어 주세요'); S.tool = S.tool ? null : S.last; paintTools(); };
   $('#bChat').onclick = function () { S.chatOpen = !S.chatOpen; $('#bChat').classList.remove('off'); layout(); };
   var sure = 0; $('#bOut').onclick = function () { if (Date.now() - sure > 4000) { sure = Date.now(); return toast('끝내려면 한 번 더 눌러 주세요'); } if (TEACHER) cast({ t: 'end' }); setTimeout(function () { finish('수업이 끝났어요'); }, 250); };
   $('#cf').onsubmit = function (e) { e.preventDefault(); var x = $('#ci').value.trim(); if (!x) return; cast({ t: 'chat', x: x }); addChat(ME.name, x, true); $('#ci').value = ''; };
@@ -430,8 +446,8 @@ function paintBar() {
   var s = $('#bScr'); if (s) { s.setAttribute('aria-pressed', !!S.shot); s.lastChild.textContent = S.shot ? '공유 멈추기' : '화면 공유'; }
 }
 function buildList() {
-  var l = $('#list'); if (!l) return; l.innerHTML = '<h2>수업 자료</h2>'; S.docs.forEach(function (d) { var b = document.createElement('button'); b.textContent = d.name; var pr = Object.values(S.peers).map(function (q) { return q.prog && q.prog[d.id]; }).filter(function (p) { return p >= 0 && p < 100; }); if (pr.length) b.append(' (보내는 중 ' + Math.min.apply(null, pr) + '%)'); b.setAttribute('aria-current', d.id === S.cur); b.onclick = function () { go(d.id, 1); }; l.append(b); });
-  l.insertAdjacentHTML('beforeend', '<button class="add" id="ad">' + ic('add') + (TEACHER ? '자료 올리기' : '사진 올리기') + '</button>' + (TEACHER ? '<button class="add" id="bl" style="margin-top:0">' + ic('easel-outline') + '빈 칠판</button>' : ''));
+  var l = $('#list'); if (!l) return; l.innerHTML = '<h2>수업 자료</h2>'; S.docs.forEach(function (d) { var b = document.createElement('button'); b.textContent = d.name; if (d.by) { var by = document.createElement('small'); by.textContent = d.by + ' 학생'; b.append(by); } var pr = Object.values(S.peers).map(function (q) { return q.prog && q.prog[d.id]; }).filter(function (p) { return p >= 0 && p < 100; }); if (pr.length) b.append(' (보내는 중 ' + Math.min.apply(null, pr) + '%)'); b.setAttribute('aria-current', d.id === S.cur); b.onclick = function () { go(d.id, 1); }; l.append(b); });
+  l.insertAdjacentHTML('beforeend', '<button class="add" id="ad">' + ic('add') + (TEACHER ? '자료 올리기' : '숙제 올리기') + '</button>' + (TEACHER ? '<button class="add" id="bl" style="margin-top:0">' + ic('easel-outline') + '빈 칠판</button>' : ''));
   $('#ad').onclick = function () { $('#file').click(); };
   if ($('#bl')) $('#bl').onclick = function () { var n = S.docs.filter(function (d) { return d.kind === 'blank'; }).length + 1, d = { id: rid(), kind: 'blank', name: '칠판 ' + n, pages: 20 }; addDoc(d); cast({ t: 'doc', d: d }); go(d.id, 1); };
 }
@@ -443,12 +459,20 @@ function paintPg() {
   $('#zo').onclick = function () { S.zoom = Math.max(.6, S.zoom - .2); openPage(); }; $('#zi').onclick = function () { S.zoom = Math.min(2.6, S.zoom + .2); openPage(); };
   if ($('#follow')) $('#follow').onclick = followNow;
 }
-var COLORS = [['#1f5fe0', '파랑'], ['#d63a4a', '빨강'], ['#14213b', '검정']];
+var COLORS = { pen: [['#1f5fe0', '파랑'], ['#d63a4a', '빨강'], ['#14213b', '검정'], ['#17834a', '초록'], ['#7a3fc4', '보라']], hl: [['#ffd60a', '노랑'], ['#5fdc6b', '연두'], ['#ff7eb6', '분홍'], ['#4fc3f7', '하늘']] };
+var PENCIL = ["M358.62 129.28L86.49 402.08 70 442l39.92-16.49 272.8-272.13-24.1-24.1zM413.07 74.84l-11.79 11.78 24.1 24.1 11.79-11.79a16.51 16.51 0 000-23.34l-.75-.75a16.51 16.51 0 00-23.35 0z"]; // Ionicons pencil
+function cursorOf(k) { // 마우스 모양: 펜은 지금 고른 색의 연필(끝이 써지는 자리), 지우개는 동그라미
+  var v = k === 'del' ? '<circle cx="12" cy="12" r="10" fill="#fff" fill-opacity=".7" stroke="#14213b" stroke-width="2"/>' : '<g transform="scale(.0546875)" fill="' + S.col[k] + '" stroke="#fff" stroke-width="30" paint-order="stroke" stroke-linejoin="round">' + PENCIL.map(function (d) { return '<path d="' + d + '"/>'; }).join('') + '</g>';
+  var n = k === 'del' ? 24 : 28; return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + n + '" height="' + n + '">' + v + '</svg>').replace(/'/g, '%27') + '") ' + (k === 'del' ? '12 12' : '2 26') + ', crosshair';
+}
+var TOOLS = [['pen', '펜'], ['hl', '형광펜'], ['del', '지우개']];
 function paintTools() {
-  var t = $('#tools'), on = !!S.tool; t.hidden = !on; $('#bPen').setAttribute('aria-pressed', on); $('#stage').classList.toggle('pen', on); if (!on) return;
-  t.innerHTML = COLORS.map(function (c) { return '<button data-c="' + c[0] + '" aria-label="' + c[1] + ' 펜" aria-pressed="' + (S.tool === 'pen' && S.color === c[0]) + '"><b style="background:' + c[0] + '"></b></button>'; }).join('') +
-    '<button data-t="hl" aria-label="형광펜" aria-pressed="' + (S.tool === 'hl') + '">' + ic('color-fill-outline') + '</button><button data-t="del" aria-label="지우개" aria-pressed="' + (S.tool === 'del') + '">' + ic('backspace-outline') + '</button><button data-u="1" aria-label="되돌리기">' + ic('arrow-undo-outline') + '</button>' + (TEACHER ? '<button data-x="1" aria-label="이 쪽 모두 지우기">' + ic('trash-outline') + '</button>' : '');
-  var sure = 0; t.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var d = b.dataset; if (d.c) { S.color = d.c; S.tool = 'pen'; } else if (d.t) S.tool = d.t; else if (d.u) return undo(); else if (d.x) { if (Date.now() - sure > 4000) { sure = Date.now(); return toast('이 쪽 글씨를 모두 지우려면 한 번 더 눌러 주세요'); } var ids = (S.strokes[key()] || []).map(function (s) { return s.id; }); ids.forEach(killInk); cast({ t: 'del', ids: ids }); return paintInk(); } paintTools(); }; });
+  var t = $('#tools'), on = !!S.tool, k = S.tool; t.hidden = !on; $('#bPen').setAttribute('aria-pressed', on); $('#stage').classList.toggle('pen', on); if (!on) return; S.last = k; $('#stage').style.setProperty('--cur', cursorOf(k));
+  var bt = function (a, v, now, name, inner) { return '<button data-' + a + '="' + v + '"' + (name ? ' aria-label="' + name + '"' : '') + ' aria-pressed="' + (now === v) + '">' + inner + '</button>'; };
+  t.innerHTML = '<div class="seg">' + TOOLS.map(function (x) { return bt('t', x[0], k, '', x[1]); }).join('') + '</div>' +
+    (k === 'del' ? '<p>지울 글씨를 문지르세요</p>' : '<div>' + COLORS[k].map(function (c) { return bt('c', c[0], S.col[k], c[1], '<b style="background:' + c[0] + '"></b>'); }).join('') + '</div><div>' + [[1, '가늘게'], [2, '보통'], [3, '굵게']].map(function (w) { return bt('w', w[0], S.wd[k], w[1], '<u style="height:' + (k === 'hl' ? w[0] * 5 + 3 : w[0] * 2.5) + 'px;background:' + S.col[k] + '"></u>'); }).join('') + '</div>') +
+    '<div><button data-u="1" aria-label="되돌리기">' + ic('arrow-undo-outline') + '</button>' + (TEACHER ? '<button data-x="1" aria-label="이 쪽 모두 지우기">' + ic('trash-outline') + '</button>' : '') + '</div>';
+  var sure = 0; t.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var d = b.dataset; if (d.c) S.col[k] = d.c; else if (d.w) S.wd[k] = +d.w; else if (d.t) S.tool = d.t; else if (d.u) return undo(); else if (d.x) { if (Date.now() - sure > 4000) { sure = Date.now(); return toast('이 쪽 글씨를 모두 지우려면 한 번 더 눌러 주세요'); } var ids = (S.strokes[key()] || []).map(function (s) { return s.id; }); ids.forEach(killInk); cast({ t: 'del', ids: ids }); return paintInk(); } paintTools(); }; });
 }
 function buildTiles() {
   var t = $('#tiles'); if (!t) return; var keep = {};
