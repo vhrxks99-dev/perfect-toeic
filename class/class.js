@@ -1,12 +1,12 @@
 /* 완토 수업방 시험판 (2026-12-27 원장님 「돈 안 드는 방법으로 만들어봐」)
    소리·얼굴·교재는 기기끼리 바로 잇는다(WebRTC). 서로 찾을 때만 Supabase 실시간 채널을 쓴다.
-   주소: /class/#r=방번호 (학생)  /class/#r=방번호&t=1 (선생님)  /class/ (방 만들기) */
+   주소: /class/#r=방번호 (학생)  /class/#r=방번호&t=1 (선생님)  /class/ (로그인하고 선생님 방 고르기, #room=번호 는 그 방으로 바로) */
 (function () {
 'use strict';
 var SB = 'https://guaqfsuwrvqjffmbiwpw.supabase.co', KEY = 'sb_publishable_0bsxx0fJt86WQFuuZeoH-g_9pxVxh-C';
 var PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
 var ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }];
-var MAX_PEOPLE = 3, MAX_FILE = 500 * 1024 * 1024, CHUNK = 16 * 1024;
+var MAX_PEOPLE = 5, MAX_FILE = 500 * 1024 * 1024, CHUNK = 16 * 1024;
 
 var $ = function (s, r) { return (r || document).querySelector(s); };
 var app = $('#app');
@@ -29,15 +29,79 @@ window.__cls = { S: S, LOG: LOG, ME: ME }; // 시험용
 var toastT;
 function toast(t, ms) { var e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { e.hidden = true; }, ms || 3200); }
 
-/* ───────── 방 만들기 ───────── */
-function viewMake() {
-  app.innerHTML = '<div class="gate"><div><img class="logo" src="logo.png" alt="완벽한토익"><h1>시험용 수업방 만들기</h1><p>누르면 새 방이 하나 생기고, 학생에게 보낼 주소가 나와요.</p><button class="go" id="mk">새 수업방 만들기</button></div></div>';
-  $('#mk').onclick = function () {
-    var r = rid(10), base = location.origin + location.pathname, st = base + '#r=' + r;
-    app.innerHTML = '<div class="gate"><div><img class="logo" src="logo.png" alt="완벽한토익"><h1>수업방이 생겼어요</h1><p>아래 주소를 학생에게 보내고, 선생님은 파란 버튼으로 들어가세요.</p><div class="link">' + esc(st) + '</div><button class="sub" id="cp">학생 주소 복사</button><button class="go" id="in">선생님으로 들어가기</button></div></div>';
-    $('#cp').onclick = function () { navigator.clipboard.writeText(st).then(function () { toast('복사했어요'); }, function () { toast('주소를 길게 눌러 복사해 주세요'); }); };
-    $('#in').onclick = function () { location.hash = 'r=' + r + '&t=1'; location.reload(); };
+/* ───────── 첫 화면: 로그인 → 선생님 방 고르기 ─────────
+   방 비밀번호는 서버 class_lobby() 가 들어갈 수 있는 사람에게만 준다. 시간 제한 없이 언제든 들어간다. */
+var acc, LOBBY = null, watch = {}, inside = {}, pick = null, lobT;
+function account() { return acc || (acc = window.supabase.createClient(SB, KEY)); }
+var LOGO = '<img class="logo" src="logo.png" alt="완벽한토익">';
+function viewLogin(msg) {
+  app.innerHTML = '<div class="gate"><div>' + LOGO + '<h1>비대면 수업방</h1><p>완벽한토익 앱과 같은 아이디로 로그인해 주세요.</p><form id="lf" style="margin-top:20px"><label for="em">이메일</label><input type="email" id="em" autocomplete="username" required><label for="pw" style="margin-top:14px">비밀번호</label><input type="password" id="pw" autocomplete="current-password" required><p class="err" id="le" role="alert"></p><button class="go">로그인</button></form>' +
+    '<div class="soc"><button class="sub" data-p="kakao">카카오로 로그인</button><button class="sub" data-p="google">구글로 로그인</button><button class="sub" data-p="apple">애플로 로그인</button></div></div></div>';
+  if (msg) $('#le').textContent = msg;
+  $('#lf').onsubmit = async function (e) {
+    e.preventDefault(); var b = $('#lf button'); b.disabled = true; $('#le').textContent = '';
+    var x = await account().auth.signInWithPassword({ email: $('#em').value.trim().toLowerCase(), password: $('#pw').value });
+    if (x.error) { b.disabled = false; $('#le').textContent = /Invalid/.test(x.error.message) ? '이메일이나 비밀번호가 맞지 않아요.' : '로그인하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'; return; }
+    start();
   };
+  app.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () {
+    var k = b.dataset.p, o = { redirectTo: location.origin + location.pathname }; if (k === 'kakao') o.scopes = 'profile_nickname account_email name phone_number';
+    account().auth.signInWithOAuth({ provider: k, options: o }).then(function (x) { if (x.error) $('#le').textContent = '로그인 화면을 열지 못했어요. 다시 눌러 주세요.'; });
+  }; });
+}
+async function getLobby() { var x = await account().rpc('class_lobby'); if (x.error) throw x.error; return x.data; }
+async function start() {
+  app.innerHTML = '<div class="gate"><p>수업방을 여는 중이에요</p></div>';
+  try {
+    if (!(await account().auth.getSession()).data.session) return viewLogin();
+    LOBBY = await getLobby(); if (!LOBBY) return viewLogin('회원 정보를 찾지 못했어요. 다시 로그인해 주세요.');
+  } catch (e) {
+    app.innerHTML = '<div class="gate"><div>' + LOGO + '<h1>수업방을 불러오지 못했어요</h1><p>인터넷을 확인하고 다시 눌러 주세요.</p><button class="go" id="rt">다시 불러오기</button></div></div>'; $('#rt').onclick = start; return;
+  }
+  var want = hash.get('room'), w = LOBBY.rooms.find(function (x) { return String(x.id) === want && x.key; }); hash.delete('room');
+  if (w) return enterRoom(w);
+  viewLobby();
+}
+function enterRoom(x) {
+  clearInterval(lobT); Object.keys(watch).forEach(function (k) { account().removeChannel(watch[k]); }); watch = {};
+  ROOM = x.key; TEACHER = !!(LOBBY.staff && (x.own || x.open)); ME.role = TEACHER ? 't' : 's'; S.docsOpen = TEACHER;
+  history.replaceState(null, '', location.pathname + '#room=' + x.id); viewGate({ name: LOBBY.name, room: x.name, look: LOBBY.staff && !TEACHER });
+}
+var seoul = function (d, o) { return new Intl.DateTimeFormat('ko-KR', Object.assign({ timeZone: 'Asia/Seoul' }, o)).format(new Date(d)); };
+var dayOf = function (d) { return seoul(d, { month: 'long', day: 'numeric', weekday: 'long' }); }, timeOf = function (d) { return seoul(d, { hour: 'numeric', minute: '2-digit', hour12: true }); };
+function whenOf(d) { return dayOf(d) === dayOf(Date.now()) ? '오늘' : dayOf(d); }
+function busy(x) { return (inside[x.id] || []).length > 0; }
+function live2(x) { return (inside[x.id] || []).some(function (p) { return p.role === 't'; }) && inside[x.id].length > 1; }
+function viewLobby() {
+  var mine = LOBBY.rooms.filter(function (x) { return x.key; }); pick = mine.find(function (x) { return x.own; }) || mine.slice().sort(function (a, b) { return next(a) - next(b); })[0] || null;
+  app.innerHTML = '<div class="lob"><aside>' + LOGO + '<h2>비대면 수업방</h2><div id="rl"></div><div class="who"><b>' + esc(LOBBY.name) + '</b><small>' + (LOBBY.staff ? '선생님으로 로그인' : '학생으로 로그인') + '</small><button id="lo">로그아웃</button></div></aside><section id="rm"></section></div>';
+  $('#lo').onclick = async function () { clearInterval(lobT); await account().auth.signOut({ scope: 'local' }); location.replace(location.pathname); };
+  mine.forEach(function (x) {
+    var ch = watch[x.id] = account().channel('class-' + x.key);
+    ch.on('presence', { event: 'sync' }, function () { var st = ch.presenceState(), seen = {}; inside[x.id] = Object.keys(st).map(function (k) { return st[k][0]; }).filter(function (p) { return p && p.uid && !seen[p.uid] && (seen[p.uid] = 1); }); if ($('#rl')) paintLobby(); }).subscribe();
+  });
+  paintLobby(); lobT = setInterval(relobby, 60000);
+}
+async function relobby() { if (!$('#rl') || document.hidden) return; try { var n = await getLobby(); if (n && $('#rl')) { LOBBY = n; pick = pick && n.rooms.find(function (x) { return x.id === pick.id && x.key; }); paintLobby(); } } catch (e) {} }
+document.addEventListener('visibilitychange', relobby);
+function next(x) { return x.lessons && x.lessons[0] ? +new Date(x.lessons[0].at) : Infinity; }
+function paintLobby() {
+  var st = LOBBY.staff;
+  $('#rl').innerHTML = LOBBY.rooms.map(function (x) {
+    var t = !x.key ? '' : live2(x) ? '수업 중' : busy(x) ? '들어와 있음' : st ? '비어 있음' : '내 선생님';
+    return '<button data-id="' + x.id + '"' + (x.key ? '' : ' disabled') + (pick && pick.id === x.id ? ' aria-current="true"' : '') + '>' + ic('videocam') + '<span>' + esc(x.name) + '</span><small' + (busy(x) ? ' class="on"' : '') + '>' + t + '</small></button>' +
+      (st && busy(x) ? '<p>' + inside[x.id].map(function (p) { return esc(String(p.name || '').slice(0, 12)); }).join(', ') + '</p>' : '');
+  }).join('');
+  $('#rl').querySelectorAll('button').forEach(function (b) { b.onclick = function () { pick = LOBBY.rooms.find(function (x) { return x.id === +b.dataset.id; }); paintLobby(); if (innerWidth <= 700) $('#rm').scrollIntoView(); }; });
+  var x = pick, m = $('#rm'); if (!x) { m.innerHTML = '<h1>아직 들어갈 수업방이 없어요</h1><p>담당 선생님이 정해지면 여기에서 바로 들어갈 수 있어요.</p>'; return; }
+  var L = x.lessons || [], n = L[0], now = n && new Date(n.at) <= Date.now(), a, b = '언제든 들어갈 수 있어요.';
+  if (live2(x)) { a = '지금 수업 중이에요.'; b = st ? '들어가면 같이 볼 수 있어요.' : '같이 듣는 수업이면 바로 들어가세요.'; }
+  else if (!st && busy(x)) a = '먼저 들어온 사람이 있어요.';
+  else if (n) a = now ? '지금 ' + (st ? esc(n.who) + '님 ' : '') + '수업 시간이에요.' : whenOf(n.at) + ' ' + timeOf(n.at) + (st ? ' ' + esc(n.who) + '님 수업이 있어요.' : ' 수업이에요.');
+  else a = st ? '오늘 남은 비대면 수업이 없어요.' : '잡혀 있는 비대면 수업이 없어요.';
+  m.innerHTML = '<h1>' + esc(x.name) + ' 수업방</h1><p>' + a + '<br>' + b + '</p><button class="go" id="en">' + ic('videocam') + '수업방 들어가기</button>' +
+    (L.length ? '<h2>' + (st ? '오늘 비대면 수업' : '내 비대면 수업') + '</h2><div class="tb">' + L.map(function (l) { var on = new Date(l.at) <= Date.now(); return '<div>' + (st ? '<b>' + timeOf(l.at) + '</b><span>' + esc(l.who) + '</span>' : '<b>' + whenOf(l.at) + '</b><span>' + timeOf(l.at) + '</span>') + '<em' + (on ? ' class="on"' : '') + '>' + (on ? '지금' : '예정') + '</em></div>'; }).join('') + '</div>' : '');
+  $('#en').onclick = function () { enterRoom(x); };
 }
 
 /* ───────── 들어가기 전 확인 ───────── */
@@ -67,18 +131,20 @@ async function getMedia() {
 /* 완토 아이디로 로그인돼 있으면 그 이름으로 들어간다. 학생 아이디는 선생님 주소로 와도 학생이다 */
 async function whoAmI() {
   try {
-    var c = window.supabase.createClient(SB, KEY), u = (await c.auth.getSession()).data.session; if (!u) return null;
+    var c = account(), u = (await c.auth.getSession()).data.session; if (!u) return null;
     var r = await c.from('profiles').select('name,role').eq('id', u.user.id).maybeSingle(); return r.data && r.data.name ? r.data : null;
   } catch (e) { return null; }
 }
-async function viewGate() {
-  var who = await Promise.race([whoAmI(), new Promise(function (r) { setTimeout(r, 4000); })]);
+function toLobby() { history.replaceState(null, '', location.pathname); location.reload(); }
+async function viewGate(lb) {
+  var who = lb || await Promise.race([whoAmI(), new Promise(function (r) { setTimeout(r, 4000); })]);
   if (who && (who.role === 'student' || who.role === 'parent')) { TEACHER = false; ME.role = 's'; S.docsOpen = false; }
-  app.innerHTML = '<div class="gate"><div><img class="logo" src="logo.png" alt="완벽한토익"><h1>들어가기 전에 확인해요</h1><p id="gp">카메라와 마이크를 쓴다는 창이 뜨면 「허용」을 눌러 주세요.</p>' +
+  app.innerHTML = '<div class="gate"><div>' + LOGO + '<h1>' + (lb ? esc(lb.room) + ' 수업방' : '들어가기 전에 확인해요') + '</h1><p id="gp">카메라와 마이크를 쓴다는 창이 뜨면 「허용」을 눌러 주세요.</p>' +
     '<div class="pv"><span id="pvt">카메라를 켜는 중이에요</span><video id="pv" autoplay playsinline muted hidden></video></div>' +
     '<div class="chk"><div id="c1">' + ic('videocam') + '<span>카메라 확인 중</span></div><div id="c2">' + ic('mic') + '<span>마이크 확인 중</span></div></div>' +
-    (who ? '<p id="hi" style="color:var(--ink);font-weight:700;font-size:17px"></p>' : '<label for="nm">이름</label>') + '<input type="text" id="nm" maxlength="12" autocomplete="off"' + (who ? ' hidden' : '') + '><button class="go" id="go" disabled>수업 들어가기</button><button class="sub" id="re" hidden>카메라와 마이크 다시 확인</button></div></div>';
-  var nm = $('#nm'); if (who) $('#hi').textContent = who.name + (TEACHER ? ' 선생님으로 들어가요' : ' 님으로 들어가요'); nm.value = who ? who.name.slice(0, 12) : store('cls_name_' + ME.role) || (TEACHER ? '선생님' : '');
+    (who ? '<p id="hi" style="color:var(--ink);font-weight:700;font-size:17px"></p>' : '<label for="nm">이름</label>') + '<input type="text" id="nm" maxlength="12" autocomplete="off"' + (who ? ' hidden' : '') + '><button class="go" id="go" disabled>수업 들어가기</button><button class="sub" id="re" hidden>카메라와 마이크 다시 확인</button>' + (lb ? '<button class="sub" id="bk">수업방 목록으로</button>' : '') + '</div></div>';
+  if (lb) $('#bk').onclick = toLobby;
+  var nm = $('#nm'); if (who) $('#hi').textContent = who.name + (TEACHER || (lb && lb.look) ? ' 선생님으로 들어가요' : '님으로 들어가요'); nm.value = who ? who.name.slice(0, 12) : store('cls_name_' + ME.role) || (TEACHER ? '선생님' : '');
   async function check() {
     $('#re').hidden = true; if (S.stream) S.stream.getTracks().forEach(function (t) { t.stop(); });
     var m = await getMedia(); S.stream = m.stream; if (!$('#pv')) return;
@@ -120,7 +186,7 @@ function openChannel() {
   ch.on('presence', { event: 'sync' }, function () {
     var st = ch.presenceState(), all = Object.keys(st).map(function (k) { return Object.assign({ id: k }, st[k][0]); });
     var others = all.filter(function (p) { return p.id !== ME.id && p.uid !== ME.uid; });
-    if (first) { first = false; if (others.length >= MAX_PEOPLE) { S.joined = false; S.stream.getTracks().forEach(function (t) { t.stop(); }); sb.removeChannel(ch); app.innerHTML = '<div class="gate"><div><h1>방이 꽉 찼어요</h1><p>시험용 방은 세 명까지 들어올 수 있어요.</p></div></div>'; return; }
+    if (first) { first = false; if (others.length >= MAX_PEOPLE) { S.joined = false; S.stream.getTracks().forEach(function (t) { t.stop(); }); sb.removeChannel(ch); app.innerHTML = '<div class="gate"><div><h1>방이 꽉 찼어요</h1><p>한 방에 다섯 명까지 들어올 수 있어요.</p></div></div>'; return; }
       ch.track({ uid: ME.uid, name: ME.name, role: ME.role }); }
     others.forEach(function (p) {
       Object.values(S.peers).forEach(function (q) { if (q.uid === p.uid && q.id !== p.id && !st[q.id]) dropPeer(q.id); });
@@ -356,13 +422,13 @@ async function openPage() {
     if (d.kind === 'pdf') { var pg = await (await pdfOf(d.id)).getPage(S.page), vp = pg.getViewport({ scale: 1 }); r = vp.height / vp.width; src = pg; }
     else if (d.kind === 'img') { var im = new Image(), u = URL.createObjectURL(S.files[d.id]); im.src = u; await im.decode(); URL.revokeObjectURL(u); r = im.height / im.width; src = im; }
     else r = .7;
-    if (n !== drawNo) return; ratio = r;
+    if (n !== drawNo || !st.isConnected) return; ratio = r;
     var w = Math.round(Math.max(260, Math.min(st.clientWidth - 2 * parseFloat(getComputedStyle(st).paddingLeft), 1400)) * S.zoom), dpr = Math.min(window.devicePixelRatio || 1, 2), cw = Math.min(Math.round(w * dpr), 2800);
     if (!$('#paper')) { st.innerHTML = '<div class="paper" id="paper"><canvas id="pgc"></canvas><canvas id="ink"></canvas></div>'; bindInk(); }
     var pa = $('#paper'), c = $('#pgc'), k = $('#ink'); pa.style.width = w + 'px'; pa.style.height = Math.round(w * r) + 'px';
     var t = document.createElement('canvas'); t.width = cw; t.height = Math.round(cw * r); var g = t.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, t.width, t.height);
     if (d.kind === 'pdf') await src.render({ canvasContext: g, viewport: src.getViewport({ scale: cw / src.getViewport({ scale: 1 }).width }) }).promise; else if (src) g.drawImage(src, 0, 0, t.width, t.height);
-    if (n !== drawNo) return; c.width = k.width = t.width; c.height = k.height = t.height; c.getContext('2d').drawImage(t, 0, 0); paintInk();
+    if (n !== drawNo || !st.isConnected) return; c.width = k.width = t.width; c.height = k.height = t.height; c.getContext('2d').drawImage(t, 0, 0); paintInk();
   } catch (e) { console.warn('page', e); if (n === drawNo) { st.innerHTML = '<div class="empty">' + ic('alert-circle') + '<p>이 쪽을 열지 못했어요</p></div>'; } }
 }
 
@@ -523,12 +589,12 @@ function finish(title) {
     if (S.chan) { S.chan.send({ type: 'broadcast', event: 'sig', payload: { from: ME.id, to: '*', k: 'bye' } }); sb.removeChannel(S.chan); }
     Object.keys(S.peers).forEach(dropPeer); [S.stream, S.shot].forEach(function (s) { if (s) s.getTracks().forEach(function (t) { t.stop(); }); }); if (lock) lock.release().catch(function () {});
     var row = function (a, b) { return '<div><span>' + a + '</span><b>' + b + '</b></div>'; }, how = LOG.relay ? '중간에서 이어 줌' : LOG.direct ? '기기끼리 바로' : '연결 안 됨';
-    app.innerHTML = '<div class="gate"><div><img class="logo" src="logo.png" alt="완벽한토익"><h1>' + title + '</h1><p>시험 결과예요. 이 화면을 사진으로 찍어 보내 주시면 어디를 고칠지 볼 수 있어요.</p><div class="sum">' + row('수업한 시간', min < 1 ? '1분 안 됨' : Math.round(min) + '분') + row('끊긴 횟수', LOG.drops + '번') + row('끊겨 있던 시간', Math.round(LOG.down / 1000) + '초') + row('소리 빠진 비율', (avg(LOG.loss) * 100).toFixed(1) + '%') + row('늦게 들리는 정도', Math.round(avg(LOG.rtt)) + 'ms') + row('쓴 데이터', Math.round((LOG.sent + LOG.recv) / 1048576) + 'MB') + row('연결 방식', how) + row('기기', device()) + '</div><button class="sub" id="ag">다시 들어가기</button></div></div>';
+    app.innerHTML = '<div class="gate"><div><img class="logo" src="logo.png" alt="완벽한토익"><h1>' + title + '</h1><p>시험 결과예요. 이 화면을 사진으로 찍어 보내 주시면 어디를 고칠지 볼 수 있어요.</p><div class="sum">' + row('수업한 시간', min < 1 ? '1분 안 됨' : Math.round(min) + '분') + row('끊긴 횟수', LOG.drops + '번') + row('끊겨 있던 시간', Math.round(LOG.down / 1000) + '초') + row('소리 빠진 비율', (avg(LOG.loss) * 100).toFixed(1) + '%') + row('늦게 들리는 정도', Math.round(avg(LOG.rtt)) + 'ms') + row('쓴 데이터', Math.round((LOG.sent + LOG.recv) / 1048576) + 'MB') + row('연결 방식', how) + row('기기', device()) + '</div><button class="sub" id="ag">다시 들어가기</button>' + (LOBBY ? '<button class="sub" id="bk">수업방 목록으로</button>' : '') + '</div></div>'; if (LOBBY) $('#bk').onclick = toLobby;
     $('#ag').onclick = function () { location.reload(); };
   });
 }
 function device() { var u = navigator.userAgent, i = /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1); var d = i ? '아이패드' : /iPhone/.test(u) ? '아이폰' : /Android/.test(u) ? '안드로이드' : /Mac/.test(u) ? '맥' : /Windows/.test(u) ? '윈도우' : '기타'; return d + ' ' + (/SamsungBrowser/.test(u) ? '삼성 인터넷' : /Edg/.test(u) ? '엣지' : /Chrome|CriOS/.test(u) ? '크롬' : /Safari/.test(u) ? '사파리' : /Firefox/.test(u) ? '파이어폭스' : ''); }
 
 if (!window.RTCPeerConnection) app.innerHTML = '<div class="gate"><div><h1>이 브라우저에서는 열 수 없어요</h1><p>아이패드와 맥은 사파리, 갤럭시탭과 윈도우는 크롬으로 열어 주세요.</p></div></div>';
-else if (ROOM.length >= 12) viewGate(); else viewMake();
+else if (ROOM.length >= 12) viewGate(); else start();
 })();
