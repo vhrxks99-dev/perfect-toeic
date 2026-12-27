@@ -15353,6 +15353,8 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     const day = (s) => String(s || '').slice(0, 10);
     const sKey = (r) => r.student_id || `n:${r.student_name || ''}`;
     const isSplit = (r) => r.kind === 'payment' && !r.teacher_id;
+    /** 담당 없는 줄 중 환불 계산기가 나눈 것만 (메모에 「환불 처리」) */
+    const isRefundSplit = (r) => isSplit(r) && /환불 처리/.test(r.memo || '');
     /** 1,234,567 — 기기 글꼴·Intl 에 기대지 않는다 */
     function w(v) {
         const s = String(Math.abs(Math.round(v))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -15414,6 +15416,8 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
                 date: md(r.paid_at), student: r.student_name || '', teacher: r.teacher_name || '', method: r.method || '', amount: g(r), unused: 0, unusedNote: '', _k: sKey(r),
             }));
             for (const u of rows.filter((r) => isSplit(r) && bizOf(r) === A.key).sort(byPaid)) {
+                // 12/27 원장님: 환불이 아니라 선생님 정해질 때까지 학원이 맡아 둔 줄은 「학원」 으로 따로 보여 준다
+                if (!isRefundSplit(u)) { lessonItems.push({ date: md(u.paid_at), student: u.student_name || '', teacher: '학원', method: u.method || '', amount: g(u), unused: 0, unusedNote: '', _k: sKey(u) }); continue; }
                 const host = lessonItems.find((x) => x._k === sKey(u));
                 const note = `그중 ${w(g(u))}은 안 들은 회차 → 환불표`;
                 if (host) {
@@ -15452,7 +15456,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
                     const mine = inp.hist.filter((h) => sKey(h) === k);
                     const paidRows = mine.filter((h) => h.kind !== 'book' && h.kind !== 'refund');
                     const paid = paidRows.reduce((t, h) => t + g(h), 0);
-                    const split = paidRows.some(isSplit);
+                    const split = paidRows.some(isRefundSplit);
                     let teacher;
                     let used;
                     if (split) {
@@ -15466,7 +15470,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
                         const total = paidRows.reduce((t, h) => t + Math.max(0, n(h.sessions)), 0);
                         const back = Math.abs(mine.filter((h) => h.kind === 'refund').reduce((t, h) => t + n(h.sessions), 0));
                         teacher = total > 0 ? R(paid * (1 - back / total)) : paid - n(r.amount);
-                        used = total > 0 ? `${total - back}회 들음 (${total}회 중)` : '';
+                        used = total > 0 ? (back ? `${total}회 중 ${back}회 환불` : `${total}회 들음`) : '';
                     }
                     return { date: md(r.paid_at), student: r.student_name || '', paid, refund: n(r.amount), teacher, academy: paid - n(r.amount) - teacher, used, memo: r.memo || '' };
                 }),
@@ -15509,7 +15513,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
                 splitV += g(u) ? R((n(u.vat) * keep) / g(u)) : 0;
             }
             if (splitV)
-                vatRows.push({ label: '학원 (미수강분)', count: `${splitL.length}건`, gross: splitG, vat: splitV });
+                vatRows.push({ label: '학원 (담당 없는 수업료)', count: `${splitL.length}건`, gross: splitG, vat: splitV });
             vatRows.push({ label: '책값 (학원)', count: `${bookRows.length}${book.title === '책 매출' ? '권' : '건'}`, gross: book.total, vat: bookRows.reduce((t, r) => t + n(r.vat), 0) });
             const vat = { rows: vatRows, total: vatRows.reduce((t, x) => t + x.vat, 0) };
             // 8. 카드 수수료 — 0.4% 카드사(이미 빠져서 들어옴) · 1.1% 잉여금
