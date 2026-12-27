@@ -61,6 +61,9 @@ function getTurn() {
 async function getLobby() { var x = await account().rpc('class_lobby'); if (x.error) throw x.error; return x.data; }
 async function start() {
   app.innerHTML = '<div class="gate"><p>수업방을 여는 중이에요</p></div>';
+  // 앱에서 넘어오면 한 번만 쓰는 열쇠(#k=)로 로그인을 이어 받는다. 주소에서는 바로 지운다. 안 되면 평소 로그인으로 간다
+  var k = hash.get('k');
+  if (k) { hash.delete('k'); history.replaceState(null, '', location.pathname); try { await account().auth.verifyOtp({ token_hash: k, type: 'magiclink' }); } catch (e) {} }
   try {
     if (!(await account().auth.getSession()).data.session) return viewLogin();
     LOBBY = await getLobby(); if (!LOBBY) return viewLogin('회원 정보를 찾지 못했어요. 다시 로그인해 주세요.');
