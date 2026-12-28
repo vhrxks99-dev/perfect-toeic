@@ -21,7 +21,7 @@ var TEACHER = hash.get('t') === '1';
 var uid; try { uid = sessionStorage.getItem('cls_uid') || rid(); sessionStorage.setItem('cls_uid', uid); } catch (e) { uid = rid(); }
 var ME = { id: rid(8), uid: uid, name: '', role: TEACHER ? 't' : 's' };
 
-var S = { mic: true, cam: true, screen: false, stream: null, shot: null, peers: {}, docs: [], files: {}, part: {}, strokes: {}, dead: {}, nb: { n: 0, id: null }, at: {}, cur: null, page: 1, zoom: 1,
+var S = { mic: true, cam: true, screen: false, stream: null, shot: null, peers: {}, docs: [], files: {}, part: {}, strokes: {}, dead: {}, nb: { n: 0, id: null }, at: {}, cur: null, page: 1, zoom: 1, two: false, full: false,
   tool: null, last: 'pen', col: { pen: '#1f5fe0', hl: '#ffd60a' }, wd: { pen: 2, hl: 2 }, v: { n: 0 }, au: { id: null, play: false, t: 0, r: 1, n: 0, by: '', at: 0 }, chan: null, joined: false, start: 0, chatOpen: true, docsOpen: TEACHER };
 var LOG = { drops: 0, down: 0, recv: 0, sent: 0, relay: false, direct: false, loss: [], rtt: [] };
 window.__cls = { S: S, LOG: LOG, ME: ME, get au() { return auEl; }, get note() { return NOTE; } }; // 시험용
@@ -646,15 +646,15 @@ var doc = function () { return S.docs.find(function (d) { return d.id === S.cur;
 /* 같이 보는 자리: 선생님이든 학생이든 누가 움직여도 모두 같은 쪽, 같은 크기, 같은 자리를 본다(12/27 원장님).
    자리는 종이 너비에 대한 비율이라 화면 크기가 달라도 맞고, 마지막에 움직인 사람을 따른다(n 이 큰 쪽). */
 var putAt = [0, 0], movedAt = 0, inkAt = 0, viewT = 0, castT = 0;
-function setView(x) { S.v = Object.assign({ x: 0, y: 0 }, S.v, x, { doc: S.cur, page: S.page, z: S.zoom, n: S.v.n + 1, by: ME.id }); if (!castT) castT = setTimeout(function () { castT = 0; if (S.v.by === ME.id) cast(Object.assign({ t: 'view' }, S.v)); }, 'x' in x || !('y' in x) ? 60 : 0); }
+function setView(x) { S.v = Object.assign({ x: 0, y: 0 }, S.v, x, { doc: S.cur, page: S.page, z: S.zoom, two: S.two, n: S.v.n + 1, by: ME.id }); if (!castT) castT = setTimeout(function () { castT = 0; if (S.v.by === ME.id) cast(Object.assign({ t: 'view' }, S.v)); }, 'x' in x || !('y' in x) ? 60 : 0); }
 function onView(m) {
   if (!(m.n > S.v.n || (m.n === S.v.n && String(m.by) > S.v.by))) return; var f = function (v) { return Math.max(0, Math.min(50, +v || 0)); };
-  S.v = { doc: String(m.doc), page: Math.max(1, Math.floor(+m.page) || 1), z: Math.max(.6, Math.min(2.6, +m.z || 1)), x: f(m.x), y: f(m.y), n: +m.n, by: String(m.by) }; applyView();
+  S.v = { doc: String(m.doc), page: Math.max(1, Math.floor(+m.page) || 1), z: Math.max(.6, Math.min(2.6, +m.z || 1)), two: !!m.two, x: f(m.x), y: f(m.y), n: +m.n, by: String(m.by) }; applyView();
 }
 function applyView() { // 내가 막 움직이거나 쓰는 중이면 손을 멈춘 뒤에 맞춘다
   clearTimeout(viewT); var now = Date.now(); if (now - movedAt < 250 || now - inkAt < 500) { viewT = setTimeout(applyView, 120); return; }
   var v = S.v, d = S.docs.find(function (x) { return x.id === v.doc; }); if (!d || !$('#stage')) return; var pg = Math.min(v.page, d.pages);
-  if (S.cur === v.doc && S.page === pg && S.zoom === v.z) return putView(); S.cur = v.doc; S.page = pg; S.zoom = v.z; openPage();
+  if (S.cur === v.doc && S.page === pg && S.zoom === v.z && S.two === !!v.two) return putView(); S.two = !!v.two; S.cur = v.doc; S.page = pg; S.zoom = v.z; openPage();
 }
 function putView() { var p = $('#paper'), st = $('#stage'); if (!p || S.v.doc !== S.cur) return; st.scrollLeft = S.v.x * p.offsetWidth; st.scrollTop = S.v.y * p.offsetWidth; putAt = [st.scrollLeft, st.scrollTop]; st.dataset.w = st.clientWidth + 'x' + st.clientHeight; }
 function onScroll() { // 내 손으로 움직인 것만 보낸다(맞추느라 움직인 것, 창 크기가 바뀌어 밀린 것은 빼고)
@@ -724,50 +724,57 @@ async function openPage() {
   var n = ++drawNo, st = $('#stage'), d = doc(); if (!st) return; if (d) S.at[S.cur] = S.page; buildList(); paintPg();
   if (!d) { st.innerHTML = '<div class="empty">' + ic('document-text-outline') + (TEACHER ? '<p>아래 「올리기」로 교재 PDF나 사진, LC 음원을 올리면<br>학생 화면에도 바로 보여요</p>' : '<p>선생님이 교재를 올리면 여기에 보여요<br>숙제는 아래 「올리기」로 보내 주세요</p>') + '</div>'; return; }
   if (d.kind !== 'blank' && !S.files[d.id]) { st.innerHTML = '<div class="empty">' + ic('document-text-outline') + '<p id="ld">자료 받는 중</p></div>'; Object.values(S.peers).forEach(function (q) { askFile(q, d); }); ensure(d); return; }
-  needInk(key()).catch(function () { setTimeout(function () { if (doc() === d) needInk(key()).catch(function () {}); }, 4000); });
+  keys().forEach(function (x) { needInk(x).catch(function () { setTimeout(function () { if (doc() === d) needInk(x).catch(function () {}); }, 4000); }); });
   try {
-    var src, r;
-    if (d.kind === 'pdf') { var pg = await (await pdfOf(d.id)).getPage(S.page), vp = pg.getViewport({ scale: 1 }); r = vp.height / vp.width; src = pg; }
+    var src, r, two = span() > 1, pg2 = null;
+    if (d.kind === 'pdf') { var pg = await (await pdfOf(d.id)).getPage(S.page), vp = pg.getViewport({ scale: 1 }); r = vp.height / vp.width; src = pg; if (keys()[1]) { pg2 = await (await pdfOf(d.id)).getPage(S.page + 1); vp = pg2.getViewport({ scale: 1 }); r = Math.max(r, vp.height / vp.width); } }
     else if (d.kind === 'img') { var im = new Image(), u = URL.createObjectURL(S.files[d.id]); im.src = u; await im.decode(); URL.revokeObjectURL(u); r = im.height / im.width; src = im; }
     else r = .7;
-    if (n !== drawNo || !st.isConnected) return; ratio = r;
-    var w = Math.round(Math.max(260, Math.min(st.clientWidth - 2 * parseFloat(getComputedStyle(st).paddingLeft), 1400)) * S.zoom), dpr = Math.min(window.devicePixelRatio || 1, 2), cw = Math.min(Math.round(w * dpr), 2800);
+    if (n !== drawNo || !st.isConnected) return; ratio = r; if (two) r /= 2;
+    var w = Math.round(Math.max(260, Math.min(st.clientWidth - 2 * parseFloat(getComputedStyle(st).paddingLeft), two ? 2200 : 1400)) * S.zoom), dpr = Math.min(window.devicePixelRatio || 1, 2), cw = Math.min(Math.round(w * dpr), two ? 4000 : 2800); if (two) cw -= cw % 2;
     if (!$('#paper')) { st.innerHTML = '<div class="paper" id="paper"><canvas id="pgc"></canvas><canvas id="ink"></canvas></div>'; bindInk(); }
     var pa = $('#paper'), c = $('#pgc'), k = $('#ink'); pa.style.width = w + 'px'; pa.style.height = Math.round(w * r) + 'px'; putView();
     var t = document.createElement('canvas'); t.width = cw; t.height = Math.round(cw * r); var g = t.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, t.width, t.height);
-    if (d.kind === 'pdf') await src.render({ canvasContext: g, viewport: src.getViewport({ scale: cw / src.getViewport({ scale: 1 }).width }) }).promise; else if (src) g.drawImage(src, 0, 0, t.width, t.height);
+    if (d.kind === 'pdf') { var pw = two ? cw / 2 : cw, both = [src, pg2];
+      for (var o = 0; o < 2 && both[o]; o++) { var x = both[o], h = t, hg = g; if (two) { h = document.createElement('canvas'); h.width = pw; h.height = t.height; hg = h.getContext('2d'); hg.fillStyle = '#fff'; hg.fillRect(0, 0, pw, h.height); }
+        await x.render({ canvasContext: hg, viewport: x.getViewport({ scale: pw / x.getViewport({ scale: 1 }).width }) }).promise; if (n !== drawNo) return; if (two) { g.drawImage(h, o * pw, 0); h.width = h.height = 0; } } } else if (src) g.drawImage(src, 0, 0, t.width, t.height);
+    if (two) { g.fillStyle = '#c9d2e3'; g.fillRect(cw / 2 - 1, 0, 2, t.height); if (!keys()[1]) { g.fillStyle = '#eef2f9'; g.fillRect(cw / 2 + 1, 0, cw / 2, t.height); } }
     if (n !== drawNo || !st.isConnected) return; c.width = k.width = t.width; c.height = k.height = t.height; c.getContext('2d').drawImage(t, 0, 0); paintInk();
   } catch (e) { console.warn('page', e); if (n === drawNo) { st.innerHTML = '<div class="empty">' + ic('alert-circle') + '<p>이 쪽을 열지 못했어요</p></div>'; } }
 }
 
 /* ───────── 펜 ───────── 좌표는 종이 너비를 10000 으로 본 숫자 */
-var key = function () { return S.cur + ':' + S.page; };
+/* 두 쪽 보기(12/28 원장님): 종이 한 장에 나란히 그린다. 필기는 쪽마다 따로, 그 쪽 너비를 10000 으로 본다 */
+var span = function () { var d = doc(); return S.two && d && d.pages > 1 ? 2 : 1; };
+var keys = function () { var d = doc(), l = [S.cur + ':' + S.page]; if (span() > 1 && S.page < d.pages) l.push(S.cur + ':' + (S.page + 1)); return l; };
+var mine = [];
 var findInk = function (k, id) { return (S.strokes[k] || []).find(function (s) { return s.id === id; }); };
 function putInk(s) { if (!s || S.dead[s.id] || !Array.isArray(s.p)) return; var l = S.strokes[s.k] = S.strokes[s.k] || [], o = l.find(function (x) { return x.id === s.id; }); if (o) { if (s.p.length <= o.p.length) return; o.p = s.p; touch(s.k); } else touch(s.k), l.push({ id: s.id, k: s.k, by: s.by, c: /^#[0-9a-f]{6}$/i.test(s.c) ? s.c : '#1f5fe0', h: s.h ? 1 : 0, w: [1, 2, 3].indexOf(s.w) < 0 ? 2 : s.w, p: s.p }); }
 function killInk(id) { S.dead[id] = 1; Object.keys(S.strokes).forEach(function (k) { var l = S.strokes[k].filter(function (s) { return s.id !== id; }); if (l.length < S.strokes[k].length) { S.strokes[k] = l; touch(k); } }); }
 var thick = function (s) { return (s.h ? [0, 130, 210, 320] : [0, 15, 28, 56])[s.w || 2]; };
 var inkRaf;
 function paintInk() { if (inkRaf) return; inkRaf = requestAnimationFrame(function () {
-  inkRaf = 0; var c = $('#ink'); if (!c) return; var g = c.getContext('2d'), z = c.width / 10000; g.clearRect(0, 0, c.width, c.height); g.lineCap = g.lineJoin = 'round';
-  (S.strokes[key()] || []).forEach(function (s) { var p = s.p; if (p.length < 2) return; g.strokeStyle = s.c; g.globalAlpha = s.h ? .42 : 1; g.lineWidth = thick(s) * z; g.beginPath(); g.moveTo(p[0] * z, p[1] * z); if (p.length === 2) g.lineTo(p[0] * z + .1, p[1] * z);
-    for (var i = 2; i < p.length; i += 2) { var j = i + 2 < p.length; g.quadraticCurveTo(p[i] * z, p[i + 1] * z, j ? (p[i] + p[i + 2]) / 2 * z : p[i] * z, j ? (p[i + 1] + p[i + 3]) / 2 * z : p[i + 1] * z); } g.stroke(); }); g.globalAlpha = 1;
+  inkRaf = 0; var c = $('#ink'); if (!c) return; var g = c.getContext('2d'), z = c.width / span() / 10000; g.clearRect(0, 0, c.width, c.height); g.lineCap = g.lineJoin = 'round';
+  keys().forEach(function (kk, side) { g.setTransform(1, 0, 0, 1, side * c.width / 2, 0); (S.strokes[kk] || []).forEach(function (s) { var p = s.p; if (p.length < 2) return; g.strokeStyle = s.c; g.globalAlpha = s.h ? .42 : 1; g.lineWidth = thick(s) * z; g.lineCap = s.h ? 'butt' : 'round'; g.beginPath(); g.moveTo(p[0] * z, p[1] * z); if (p.length === 2) g.lineTo(p[0] * z + (s.h ? thick(s) * z / 2 : .1), p[1] * z);
+    for (var i = 2; i < p.length; i += 2) { var j = i + 2 < p.length; g.quadraticCurveTo(p[i] * z, p[i + 1] * z, j ? (p[i] + p[i + 2]) / 2 * z : p[i] * z, j ? (p[i + 1] + p[i + 3]) / 2 * z : p[i + 1] * z); } g.stroke(); }); }); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
 }); }
 function near(s, p, R) { // 점이 아니라 이은 선까지의 거리로 본다(빨리 그은 줄도 지워지게)
   var a = s.p; for (var i = 0; i < a.length; i += 2) { var x = a[i], y = a[i + 1], dx = i + 2 < a.length ? a[i + 2] - x : 0, dy = i + 2 < a.length ? a[i + 3] - y : 0, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p[0] - x) * dx + (p[1] - y) * dy) / l)) : 0; if (Math.hypot(x + dx * t - p[0], y + dy * t - p[1]) < R) return true; } return false;
 }
 function bindInk() {
   var c = $('#ink'), now = null, pend = [], sendRaf = 0, fingers = {}, penAt = 0, rect;
-  var pt = function (e) { return [Math.round((e.clientX - rect.left) / rect.width * 10000), Math.round((e.clientY - rect.top) / rect.width * 10000)]; };
+  var sideOf = function (e) { return span() > 1 && e.clientX - rect.left > rect.width / 2 ? 1 : 0; };
+  var pt = function (e, side) { var n = span(), w = rect.width / n, x = Math.round((e.clientX - rect.left - side * w) / w * 10000); return [n > 1 ? Math.max(0, Math.min(10000, x)) : x, Math.round((e.clientY - rect.top) / w * 10000)]; }; // 쓰기 시작한 쪽을 벗어나지 않게
   var flush = function () { sendRaf = 0; if (now && pend.length) cast({ t: 'pt', k: now.k, id: now.id, p: pend }); pend = []; };
-  var wipe = function (e) { var p = pt(e), hit = (S.strokes[key()] || []).filter(function (s) { return near(s, p, 110 + thick(s) / 2); }).map(function (s) { return s.id; }); if (hit.length) { hit.forEach(killInk); cast({ t: 'del', ids: hit }); paintInk(); } };
+  var wipe = function (e) { var sd = sideOf(e), p = pt(e, sd), hit = (S.strokes[keys()[sd]] || []).filter(function (s) { return near(s, p, 110 + thick(s) / 2); }).map(function (s) { return s.id; }); if (hit.length) { hit.forEach(killInk); cast({ t: 'del', ids: hit }); paintInk(); } };
   c.addEventListener('pointerdown', function (e) {
     if (e.button > 0) return; if (S.tool) inkAt = Date.now(); e.preventDefault(); rect = c.getBoundingClientRect(); try { c.setPointerCapture(e.pointerId); } catch (x) {}
     if (e.pointerType === 'pen') { S.pen = true; penAt = Date.now(); }
     if (e.pointerType === 'touch') { fingers[e.pointerId] = [e.clientX, e.clientY]; var many = Object.keys(fingers).length > 1;
       if (S.pen || many) { if (many && now && now.touch) { var id = now.id; now = null; pend = []; killInk(id); cast({ t: 'del', ids: [id] }); paintInk(); } return; } } // 펜슬을 쓰는 기기에서 손가락은 화면 넘기기
     if (S.tool === 'del') { now = { del: 1, pid: e.pointerId }; return wipe(e); }
-    now = { id: rid(), k: key(), by: ME.id, c: S.col[S.tool], h: S.tool === 'hl' ? 1 : 0, w: S.wd[S.tool], p: pt(e), pid: e.pointerId, touch: e.pointerType === 'touch' };
-    putInk(now); cast({ t: 'ink', s: [{ id: now.id, k: now.k, by: now.by, c: now.c, h: now.h, w: now.w, p: now.p }] }); paintInk();
+    var sd = sideOf(e), kk = keys()[sd]; if (!kk) return; now = { id: rid(), k: kk, side: sd, by: ME.id, c: S.col[S.tool], h: S.tool === 'hl' ? 1 : 0, w: S.wd[S.tool], p: pt(e, sd), pid: e.pointerId, touch: e.pointerType === 'touch' };
+    mine.push(now.id); putInk(now); cast({ t: 'ink', s: [{ id: now.id, k: now.k, by: now.by, c: now.c, h: now.h, w: now.w, p: now.p }] }); paintInk();
   });
   c.addEventListener('pointermove', function (e) {
     if (e.pointerType === 'pen') penAt = Date.now();
@@ -775,14 +782,14 @@ function bindInk() {
     if (f && (S.pen || Object.keys(fingers).length > 1)) { if (Date.now() - penAt > 400) { var n = Object.keys(fingers).length, st = $('#stage'); st.scrollTop -= (e.clientY - f[1]) / n; st.scrollLeft -= (e.clientX - f[0]) / n; } fingers[e.pointerId] = [e.clientX, e.clientY]; return; }
     if (!now || now.pid !== e.pointerId) return; inkAt = Date.now(); rect = c.getBoundingClientRect(); if (now.del) return wipe(e);
     var s = findInk(now.k, now.id); if (!s) return; var ev = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (!ev.length) ev = [e];
-    ev.forEach(function (x) { var p = pt(x), l = s.p.length; if (Math.abs(p[0] - s.p[l - 2]) + Math.abs(p[1] - s.p[l - 1]) < 8) return; s.p.push(p[0], p[1]); pend.push(p[0], p[1]); }); touch(now.k);
+    ev.forEach(function (x) { var p = pt(x, now.side), l = s.p.length; if (Math.abs(p[0] - s.p[l - 2]) + Math.abs(p[1] - s.p[l - 1]) < 8) return; s.p.push(p[0], p[1]); pend.push(p[0], p[1]); }); touch(now.k);
     paintInk(); if (!sendRaf) sendRaf = requestAnimationFrame(flush);
   });
   var up = function (e) { delete fingers[e.pointerId]; if (now && now.pid === e.pointerId) { flush(); now = null; } };
   c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
   c.addEventListener('touchstart', function (e) { if (S.tool) e.preventDefault(); }, { passive: false }); c.addEventListener('touchmove', function (e) { if (S.tool) e.preventDefault(); }, { passive: false });
 }
-function undo() { var l = (S.strokes[key()] || []).filter(function (s) { return s.by === ME.id; }), s = l[l.length - 1]; if (!s) return toast('되돌릴 글씨가 없어요'); killInk(s.id); cast({ t: 'del', ids: [s.id] }); paintInk(); }
+function undo() { var l = [].concat.apply([], keys().map(function (k) { return S.strokes[k] || []; })).filter(function (s) { return s.by === ME.id; }).sort(function (a, b) { return mine.indexOf(a.id) - mine.indexOf(b.id); }), s = l[l.length - 1]; if (!s) return toast('되돌릴 글씨가 없어요'); killInk(s.id); cast({ t: 'del', ids: [s.id] }); paintInk(); }
 
 /* ───────── 화면 ───────── */
 function viewRoom() {
@@ -791,7 +798,7 @@ function viewRoom() {
   app.innerHTML = '<div class="room"><header class="top"><img src="logo.png" alt="완벽한토익"><span class="t">비대면 수업</span><div class="r"><span id="net" role="status">' + ic('cellular') + '<em style="font-style:normal">기다리는 중</em></span><span>' + ic('time-outline') + '<em id="tm" style="font-style:normal">방금 시작</em></span></div></header>' +
     '<section class="aud" id="aud" aria-label="음원" hidden><button id="auP" class="pl"></button><button id="auB">5초 뒤로</button><button id="auF">5초 앞으로</button><b id="auN"></b><div class="tl"><span id="auT">0:00</span><input type="range" id="auS" min="0" max="1" step="0.1" value="0" aria-label="들을 곳"><span id="auL">0:00</span></div><select id="auR" aria-label="빠르기"><option value="0.8">0.8배</option><option value="1" selected>1배</option><option value="1.2">1.2배</option><option value="1.5">1.5배</option></select><label class="vo">' + ic('volume-high-outline') + '<input type="range" id="auV" min="0" max="1" step="0.05" value="1" aria-label="내 음원 소리 크기"></label><button id="auX" aria-label="음원 닫기">' + ic('close') + '</button></section>' +
     '<section class="sndbar" id="sndbar" aria-label="소리 연결" hidden><i id="sndD"></i><p><b id="sndT" role="status"></b><span id="sndH">옆 탭에서 음원을 틀면 학생에게 들려요. 다른 탭으로 바꾸려면 끊고 다시 연결해 주세요.</span></p><button id="sndX">소리 끊기</button></section>' +
-    '<div class="mid" id="mid"><aside class="list" id="list"></aside><section class="stagebox"><div class="stage" id="stage"></div><div class="pg" id="pg"></div><div class="shotbox" id="shotbox" hidden><div class="shothead"><p id="shotname"></p><button id="turn">' + ic('refresh-outline') + '화면 돌리기</button></div><div class="shotwrap"><video id="shot" autoplay playsinline muted></video></div></div><div class="newdoc" id="newdoc" role="status" hidden></div><div class="newdoc" id="who" role="status" hidden></div><div class="warn" id="warn" hidden></div></section>' +
+    '<div class="mid" id="mid"><aside class="list" id="list"></aside><section class="stagebox"><div class="stage" id="stage"></div><div class="pg" id="pg"></div><div class="shotbox" id="shotbox" hidden><div class="shothead"><p id="shotname"></p><button id="turn">' + ic('refresh-outline') + '화면 돌리기</button><button id="fs2"></button></div><div class="shotwrap"><video id="shot" autoplay playsinline muted></video></div></div><div class="newdoc" id="newdoc" role="status" hidden></div><div class="newdoc" id="who" role="status" hidden></div><div class="warn" id="warn" hidden></div></section>' +
     '<aside class="side"><div class="tiles" id="tiles"></div><section class="chat" id="chat" aria-label="채팅"><div class="msgs" id="msgs"></div><form id="cf"><input id="ci" aria-label="채팅 쓰기" placeholder="메시지" maxlength="500" autocomplete="off"><button aria-label="보내기">' + ic('send') + '</button></form></section></aside></div>' +
     '<nav class="bar"><div class="tools" id="tools" hidden></div>' + b('bMic', 'mic', '마이크') + b('bCam', 'videocam', '카메라') + (share ? b('bScr', 'desktop-outline', '화면 공유') : '') + (snd ? b('bSnd', 'volume-high-outline', '소리 연결') : '') + b('bDoc', 'folder-open-outline', '자료') + b('bUp', 'add', '올리기') + b('bPen', 'pencil', '펜') + b('bChat', 'chatbubble-outline', '채팅') + b('bOut', 'exit-outline', TEACHER ? '수업 끝내기' : '나가기', 'class="out"') + '</nav></div>' +
     '<input type="file" id="file" accept="application/pdf,image/*,audio/*,.mp3,.m4a,.wav" multiple hidden>';
@@ -811,6 +818,7 @@ function viewRoom() {
   $('#file').onchange = function () { upload(Array.from(this.files)); this.value = ''; };
   $('#stage').addEventListener('scroll', onScroll, { passive: true });
   var rT; new ResizeObserver(function () { clearTimeout(rT); rT = setTimeout(function () { if ($('#stage')) openPage(); }, 180); }).observe($('#stage'));
+  $('#fs2').onclick = function () { setFull(!S.full); }; paintFsShot();
   $('#turn').onclick = function () { var v = $('#shot'), a = ((+v.dataset.a || 0) + 90) % 360; v.dataset.a = a; };
   layout(); buildTiles(); paintBar(); openPage(); bindAu();
 }
@@ -829,27 +837,49 @@ function buildList() {
   $('#ad').onclick = function () { $('#file').click(); }; if ($('#lbB')) $('#lbB').onclick = openLib;
   if ($('#bl')) $('#bl').onclick = function () { var n = S.docs.filter(function (d) { return d.kind === 'blank'; }).length + 1, d = { id: rid(), kind: 'blank', name: '칠판 ' + n, pages: 20 }; addDoc(d); cast({ t: 'doc', d: d }); go(d.id, 1); };
 }
+/* 전체 화면은 보는 사람 기기에서만 바뀐다. 아이패드는 손가락으로 내리면 브라우저 전체 화면이 풀려서 화면 안에서만 넓힌다 */
+function setFull(on) {
+  var r = $('.room'); if (!r || S.full === on) return; S.full = on; r.classList.toggle('full', on); var h = document.documentElement, up = document.fullscreenElement;
+  if (on && !isPad() && h.requestFullscreen) h.requestFullscreen().then(function () { if (!S.full) document.exitFullscreen(); }, function () {}); else if (!on && up) document.exitFullscreen().catch(function () {});
+  paintPg(); paintFsShot();
+}
+function paintFsShot() { var b = $('#fs2'); if (b) b.innerHTML = ic(S.full ? 'contract-outline' : 'expand-outline') + (S.full ? '전체 화면 끝내기' : '전체 화면'); }
+document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && S.full) setFull(false); });
 function paintPg() {
   var e = $('#pg'), d = doc(); if (!e) return; e.hidden = !d; if (!d) return;
-  e.innerHTML = '<button id="pv1" aria-label="앞 쪽">' + ic('chevron-back') + '</button><span><input id="pn" inputmode="numeric" aria-label="쪽 번호" value="' + S.page + '"> / ' + d.pages + '</span><button id="nx" aria-label="다음 쪽">' + ic('chevron-forward') + '</button><button id="zo" aria-label="작게">' + ic('remove') + '</button><button id="zi" aria-label="크게">' + ic('add') + '</button>';
+  e.innerHTML = '<button id="pv1" aria-label="앞 쪽">' + ic('chevron-back') + '</button><span><input id="pn" inputmode="numeric" aria-label="쪽 번호" value="' + S.page + '">' + (keys()[1] ? '-' + (S.page + 1) : '') + ' / ' + d.pages + '</span><button id="nx" aria-label="다음 쪽">' + ic('chevron-forward') + '</button><button id="zo" aria-label="작게">' + ic('remove') + '</button><button id="zi" aria-label="크게">' + ic('add') + '</button>' + (d.pages > 1 ? '<button id="tw" aria-pressed="' + S.two + '">' + ic('book-outline') + '<em>두 쪽 보기</em></button>' : '');
+  e.insertAdjacentHTML('beforeend', '<button id="fp" aria-pressed="' + !!S.tool + '">' + ic('pencil') + '<em>펜</em></button><button id="fs">' + ic(S.full ? 'contract-outline' : 'expand-outline') + '<em>' + (S.full ? '전체 화면 끝내기' : '전체 화면') + '</em></button>');
+  $('#fp').onclick = function () { $('#bPen').click(); }; $('#fs').onclick = function () { setFull(!S.full); };
+  if ($('#tw')) $('#tw').onclick = function () { S.two = !S.two; setView({ x: 0, y: 0 }); openPage(); };
   $('#pn').onfocus = function () { this.select(); }; $('#pn').onchange = function () { var n = parseInt(this.value, 10); if (n) go(S.cur, n); else this.value = S.page; };
-  $('#pv1').disabled = S.page <= 1; $('#nx').disabled = S.page >= d.pages; $('#pv1').onclick = function () { go(S.cur, S.page - 1); }; $('#nx').onclick = function () { go(S.cur, S.page + 1); };
+  $('#pv1').disabled = S.page <= 1; $('#nx').disabled = S.page + span() > d.pages; $('#pv1').onclick = function () { go(S.cur, S.page - span()); }; $('#nx').onclick = function () { go(S.cur, S.page + span()); };
   $('#zo').onclick = function () { zoomBy(-.2); }; $('#zi').onclick = function () { zoomBy(.2); };
 }
-var COLORS = { pen: [['#1f5fe0', '파랑'], ['#d63a4a', '빨강'], ['#14213b', '검정'], ['#17834a', '초록'], ['#7a3fc4', '보라']], hl: [['#ffd60a', '노랑'], ['#5fdc6b', '연두'], ['#ff7eb6', '분홍'], ['#4fc3f7', '하늘']] };
-var PENCIL = ["M358.62 129.28L86.49 402.08 70 442l39.92-16.49 272.8-272.13-24.1-24.1zM413.07 74.84l-11.79 11.78 24.1 24.1 11.79-11.79a16.51 16.51 0 000-23.34l-.75-.75a16.51 16.51 0 00-23.35 0z"]; // Ionicons pencil
-function cursorOf(k) { // 마우스 모양: 펜은 지금 고른 색의 연필(끝이 써지는 자리), 지우개는 동그라미
-  var v = k === 'del' ? '<circle cx="12" cy="12" r="10" fill="#fff" fill-opacity=".7" stroke="#14213b" stroke-width="2"/>' : '<g transform="scale(.0546875)" fill="' + S.col[k] + '" stroke="#fff" stroke-width="30" paint-order="stroke" stroke-linejoin="round">' + PENCIL.map(function (d) { return '<path d="' + d + '"/>'; }).join('') + '</g>';
-  var n = k === 'del' ? 24 : 28; return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + n + '" height="' + n + '">' + v + '</svg>').replace(/'/g, '%27') + '") ' + (k === 'del' ? '12 12' : '2 26') + ', crosshair';
+var COLORS = { pen: [['#14213b', '검정'], ['#6b7688', '회색'], ['#d63a4a', '빨강'], ['#f0761a', '주황'], ['#e2559b', '분홍'], ['#8a5a34', '갈색'], ['#17834a', '초록'], ['#16a3c9', '하늘'], ['#1f5fe0', '파랑'], ['#7a3fc4', '보라']],
+  hl: [['#ffd60a', '노랑'], ['#ffa63d', '주황'], ['#ff7a70', '빨강'], ['#ff7eb6', '분홍'], ['#c79bff', '보라'], ['#4fc3f7', '하늘'], ['#3fd9c4', '민트'], ['#5fdc6b', '연두']] };
+/* 도구 그림: Phosphor 연필, 형광펜, 지우개 윤곽을 따라 칸마다 칠한다. 0 = 지금 고른 색, 1 = 그 색을 어둡게 */
+var ART = {
+  pen: ['M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L52,137 24,232 119,204 227.31,96a16,16,0,0,0,0-22.63Z',
+    [['M52,137 24,232 119,204Z', '#f8dfb8'], ['M33,201 24,232 55,223Z', 0], ['M52,137 136,53 158,75 74,159Z', 0], ['M74,159 158,75 181,98 97,182Z', 0], ['M97,182 181,98 203,120 119,204Z', 1], ['M136,53 146,43 213,110 203,120Z', '#c3cad8'], ['M146,43 160,28.68a16,16,0,0,1,22.63,0L227.31,73.37a16,16,0,0,1,0,22.63L213,110Z', '#f4a9b8']]],
+  hl: ['M21,213 64,225 109,196 141,186 243,85 243,73 187,17 175,17 74,119 64,151Z', [['M21,213 64,225 109,196 64,151Z', 0], ['M64,151 109,196 141,186 156,172 88,104 74,119Z', '#14213b'], ['M88,104 156,172 243,85 243,73 187,17 175,17Z', '#fff'], ['M103,89 171,157 192,135 125,68Z', 0]]],
+  del: ['M225,80.4,183.6,39a24,24,0,0,0-33.94,0L31,157.66a24,24,0,0,0,0,33.94L62,222H118L225,114.34A24,24,0,0,0,225,80.4Z', [['M96,93 171,168 118,222H62L31,191.6a24,24,0,0,1,0-33.94Z', '#f4a9b8']]]
+};
+function toolArt(k, n, halo) {
+  var a = ART[k], c = S.col[k] || '#fff', line = ' fill="none" stroke-linejoin="round" stroke=';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -6 262 262" width="' + n + '" height="' + n + '" aria-hidden="true">' + (halo ? '<path d="' + a[0] + '"' + line + '"#fff" stroke-width="34"/>' : '') + '<path d="' + a[0] + '" fill="#fff"/>' + a[1].map(function (x) { return '<path d="' + x[0] + '" fill="' + (x[1] === 0 || x[1] === 1 ? c : x[1]) + '"/>' + (x[1] === 1 ? '<path d="' + x[0] + '" fill="#14213b" fill-opacity=".28"/>' : ''); }).join('') + '<path d="' + a[0] + '"' + line + '"#14213b" stroke-width="11"/></svg>';
+}
+function cursorOf(k) { // 마우스 모양: 끝이 써지는 자리. 지우개는 지워지는 크기를 보이는 동그라미
+  var v = k === 'del' ? '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="10" fill="#fff" fill-opacity=".7" stroke="#14213b" stroke-width="2"/></svg>' : toolArt(k, 32, true);
+  return 'url("data:image/svg+xml,' + encodeURIComponent(v).replace(/'/g, '%27') + '") ' + (k === 'del' ? '12 12' : k === 'hl' ? '3 27' : '3 29') + ', crosshair';
 }
 var TOOLS = [['pen', '펜'], ['hl', '형광펜'], ['del', '지우개']];
 function paintTools() {
-  var t = $('#tools'), on = !!S.tool, k = S.tool; t.hidden = !on; $('#bPen').setAttribute('aria-pressed', on); $('#stage').classList.toggle('pen', on); if (!on) return; S.last = k; $('#stage').style.setProperty('--cur', cursorOf(k));
+  var t = $('#tools'), on = !!S.tool, k = S.tool; t.hidden = !on; $('#bPen').setAttribute('aria-pressed', on); if ($('#fp')) $('#fp').setAttribute('aria-pressed', on); $('#stage').classList.toggle('pen', on); if (!on) return; S.last = k; $('#stage').style.setProperty('--cur', cursorOf(k));
   var bt = function (a, v, now, name, inner) { return '<button data-' + a + '="' + v + '"' + (name ? ' aria-label="' + name + '"' : '') + ' aria-pressed="' + (now === v) + '">' + inner + '</button>'; };
-  t.innerHTML = '<div class="seg">' + TOOLS.map(function (x) { return bt('t', x[0], k, '', x[1]); }).join('') + '</div>' +
-    (k === 'del' ? '<p>지울 글씨를 문지르세요</p>' : '<div>' + COLORS[k].map(function (c) { return bt('c', c[0], S.col[k], c[1], '<b style="background:' + c[0] + '"></b>'); }).join('') + '</div><div>' + [[1, '가늘게'], [2, '보통'], [3, '굵게']].map(function (w) { return bt('w', w[0], S.wd[k], w[1], '<u style="height:' + (k === 'hl' ? w[0] * 5 + 3 : w[0] * 2.5) + 'px;background:' + S.col[k] + '"></u>'); }).join('') + '</div>') +
+  t.innerHTML = '<div class="seg">' + TOOLS.map(function (x) { return bt('t', x[0], k, '', toolArt(x[0], 27) + '<span>' + x[1] + '</span>'); }).join('') + '</div>' +
+    (k === 'del' ? '<p>지울 글씨를 문지르세요</p>' : '<div class="cols">' + COLORS[k].map(function (c) { return bt('c', c[0], S.col[k], c[1], '<b style="background:' + c[0] + '"></b>'); }).join('') + '</div><div>' + [[1, '가늘게'], [2, '보통'], [3, '굵게']].map(function (w) { return bt('w', w[0], S.wd[k], w[1], '<u style="height:' + (k === 'hl' ? w[0] * 5 + 3 : w[0] * 2.5) + 'px;background:' + S.col[k] + '"></u>'); }).join('') + '</div>') +
     '<div><button data-u="1" aria-label="되돌리기">' + ic('arrow-undo-outline') + '</button>' + (TEACHER ? '<button data-x="1" aria-label="이 쪽 모두 지우기">' + ic('trash-outline') + '</button>' : '') + '</div>';
-  var sure = 0; t.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var d = b.dataset; if (d.c) S.col[k] = d.c; else if (d.w) S.wd[k] = +d.w; else if (d.t) S.tool = d.t; else if (d.u) return undo(); else if (d.x) { if (Date.now() - sure > 4000) { sure = Date.now(); return toast('이 쪽 글씨를 모두 지우려면 한 번 더 눌러 주세요'); } var ids = (S.strokes[key()] || []).map(function (s) { return s.id; }); ids.forEach(killInk); cast({ t: 'del', ids: ids }); return paintInk(); } paintTools(); }; });
+  var sure = 0; t.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var d = b.dataset; if (d.c) S.col[k] = d.c; else if (d.w) S.wd[k] = +d.w; else if (d.t) S.tool = d.t; else if (d.u) return undo(); else if (d.x) { if (Date.now() - sure > 4000) { sure = Date.now(); return toast(keys()[1] ? '두 쪽 글씨를 모두 지우려면 한 번 더 눌러 주세요' : '이 쪽 글씨를 모두 지우려면 한 번 더 눌러 주세요'); } var ids = [].concat.apply([], keys().map(function (k) { return S.strokes[k] || []; })).map(function (s) { return s.id; }); ids.forEach(killInk); cast({ t: 'del', ids: ids }); return paintInk(); } paintTools(); }; });
 }
 /* 같은 선생님이 두 기기로 들어왔을 때: 마이크도 카메라도 없는 쪽은 얼굴 칸을 빼고, 그 기기에서는 수업 소리를 내지 않는다(패드 마이크로 되돌아가 울린다) */
 function lit(st) { return !!(st.mic || st.cam); }
@@ -923,6 +953,7 @@ async function stats() {
 
 /* ───────── 끝 ───────── */
 function finish(title) {
+  setFull(false);
   if (!S.joined) return; S.joined = false; S.au.play = false; auEl.pause(); stats().catch(function () {}).then(function () {
     var min = (Date.now() - S.start) / 60000, avg = function (a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : 0; };
     if (S.chan) { S.chan.send({ type: 'broadcast', event: 'sig', payload: { from: ME.id, to: '*', k: 'bye' } }); sb.removeChannel(S.chan); }
