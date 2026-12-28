@@ -7549,7 +7549,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       if(u.role!=='student') return '<td>-</td>';
       if(isOps()){
         var o='<option value="">미배정</option>'+staffOpts.map(function(t){
-          return '<option value="'+esc(t.id)+'"'+(u.teacher_id===t.id?' selected':'')+'>'+esc(t.name)+'</option>'; }).join('');
+          return '<option value="'+esc(t.id)+'"'+(u.teacher_id===t.id?' selected':'')+WT_GONE(t)+'>'+esc(t.name)+'</option>'; }).join('');
         return '<td><select data-tset="'+esc(u.id)+'" style="'+pickStyle('var(--line)','#fff','var(--ink)')+'">'+o+'</select>'+wishLine(u)+'</td>';
       }
       if(u.teacher_id) return '<td>'+esc(tmap[u.teacher_id]||'-')+'</td>';
