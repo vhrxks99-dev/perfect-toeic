@@ -5574,10 +5574,8 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
         <!-- 2:1 짝 관리 (2026-09-11 원장 지시: "너무 어려운데 회원 페이지에 따로 만들면 좋을거같아").
              전에는 회원 → 고치기 → 맨 아래까지 들어가야 보였다. 여기로 꺼냈다. -->
         <button class="btn btn-ghost" id="waPairOpen" style="display:none">👥 2:1 짝 관리</button>
-        <button class="btn btn-ghost" id="waGuestOpen">➕ 가회원 추가</button>
       </div>
       <div id="waPairBox" style="display:none"></div>
-      <div id="waGuestBox" style="display:none"></div>
       <div class="mem-filters">
         <div class="cal-modes" id="waRoleFilter">
           <!-- 원장 지시(2026-08-10): 수강 종료한 학생과 수강 중인 학생을 따로 보고 싶다.
@@ -5679,6 +5677,35 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     </div>
     <div class="dash-pane" data-dpane="sched">
       <div class="dash-form">
+        <!-- 2026-12-28 태완쌤: OT 를 없애고, 가입 안 한 손님도 이름·번호만으로 무료 상담을 잡는다 -->
+        <div class="cal-modes" id="fcKind" style="margin-bottom:12px">
+          <button class="cal-mode on" type="button" data-fck="lesson">수업</button>
+          <button class="cal-mode" type="button" data-fck="consult">무료 상담</button>
+        </div>
+        <div id="fcBox" style="display:none">
+          <div class="dash-row">
+            <label>이름<input type="text" id="fcName" maxlength="20" autocomplete="off"></label>
+            <label>휴대폰 번호<input type="tel" id="fcPhone" maxlength="13" placeholder="010-0000-0000" autocomplete="off"></label>
+          </div>
+          <div class="dash-note" style="margin-top:0">가입하지 않아도 잡을 수 있어요. 나중에 같은 번호로 가입하면 이 기록이 그 학생에게 옮겨져요. 수업 횟수에는 들어가지 않아요.</div>
+          <div class="dash-row">
+            <label>날짜<input type="date" id="fcDate"></label>
+            <label>시작<select id="fcStart" class="timesel"></select></label>
+            <label>종료<select id="fcEnd" class="timesel"></select></label>
+          </div>
+          <div class="dash-row">
+            <label>상담 방법<select id="fcMode"><option value="offline">대면</option><option value="online">비대면</option></select></label>
+            <label id="fcRoomWrap">강의장<select id="fcRoom"></select></label>
+            <label>상담하는 선생님<select id="fcTeacher"><option value="">고르세요</option><option value="459484c5-626b-44a2-8758-6efadcf259e2">김태완</option><option value="7ee082b8-b6e0-4cb8-8ee5-ea59a89eff14">이창희</option></select></label>
+          </div>
+          <div class="dash-row">
+            <label>메모<input type="text" id="fcMemo" placeholder="선택" maxlength="80"></label>
+          </div>
+          <p class="wa-err" id="fcErr"></p>
+          <div class="wa-ok" id="fcOk"></div>
+          <button class="btn btn-primary" id="fcAdd" type="button">무료 상담 잡기</button>
+        </div>
+        <div id="fcLesson">
         <div class="dash-row">
           <label>날짜<input type="date" id="scDate"></label>
           <label>시작<select id="scStart" class="timesel"></select></label>
@@ -5694,17 +5721,13 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
           <label>과목<select id="scSubject"><option>토익</option><option>토익스피킹</option><option>오픽</option><option>영어회화</option></select></label>
           <label style="flex:2">메모<input type="text" id="scMemo" placeholder="선택"></label>
         </div>
-        <!-- 사전 OT (2026-08-12 원장 지시): 첫 수업료를 따로 받는 자리라 수강권을 깎으면 안 된다. -->
-        <div class="dash-row">
-          <label class="sc-otbox"><input type="checkbox" id="scIsOt"> <b>무료 상담</b>
-            <span>수강권 횟수를 차감하지 않습니다. 수업이 끝나면 상담 기록을 남기라고 알려드려요.</span></label>
-        </div>
         <div id="scFree" class="dash-note" style="margin-top:0;display:none"></div>
         <!-- 날짜·선생님을 고르면 그날 일정 띠와 '앞뒤로 붙는 자리' 버튼이 여기 뜬다. -->
         <div id="scDay" class="scday" style="display:none"></div>
         <p class="wa-err" id="scErr"></p>
         <div class="wa-ok" id="scOk"></div>
         <button class="btn btn-primary" id="scAdd" type="button">＋ 스케줄 추가</button>
+        </div>
       </div>
       <!-- 학생이 넣은 예약 요청. 대시보드 위쪽 알림 배너에도 뜨지만, 원장 지시(2026-08-10)로
            스케줄 탭 안에서도 따로 보이게 한다("수업 스케줄 알림에 따로 뜨게"). -->
@@ -5789,7 +5812,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
                (2026-08-17 최소 횟수 제한 자체를 없앴다 — 4회만 끊는 학생도 있다.) -->
           <!-- 2026-08-25 「환불」을 뺐다(원장 지시). 아래 「🧾 환불 계산기」가 회차·강사 몫까지
                한 번에 처리하는데, 여기서 금액만 손으로 넣으면 그 계산을 건너뛰게 된다. -->
-          <label style="flex:.8">구분<select id="pyKind"><option value="payment">수납</option><option value="ot">사전 OT</option><option value="study">스터디</option><option value="rental">태블릿 대여</option><option value="book">책 판매</option><option value="mock">모의고사</option></select><select id="pyBook" style="display:none"></select><input type="number" id="pyBookQty" min="1" value="1" style="display:none;width:70px" title="권수"><select id="pyRentalItem" style="display:none"><option value="보증금">보증금</option><option value="월 대여료">월 대여료</option></select><span class="wa-hint">환불은 아래 🧾 환불 계산기로</span></label>
+          <label style="flex:.8">구분<select id="pyKind"><option value="payment">수납</option><option value="study">스터디</option><option value="rental">태블릿 대여</option><option value="book">책 판매</option><option value="mock">모의고사</option></select><select id="pyBook" style="display:none"></select><input type="number" id="pyBookQty" min="1" value="1" style="display:none;width:70px" title="권수"><select id="pyRentalItem" style="display:none"><option value="보증금">보증금</option><option value="월 대여료">월 대여료</option></select><span class="wa-hint">환불은 아래 🧾 환불 계산기로</span></label>
           <label>학생<input type="text" id="pyStudentSearch" placeholder="이름 검색" autocomplete="off" style="margin-bottom:4px"><select id="pyStudent"></select></label>
           <label>금액(원)<input type="number" id="pyAmount" min="0" step="1000" placeholder="예: 200000"></label>
           <label>수업 횟수권(회)<input type="number" id="pySessions" min="0" placeholder="예: 8"></label>
@@ -8260,73 +8283,6 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
   }
 
   if($('waPairOpen')) $('waPairOpen').onclick=pairToggle;
-  // ── 가회원 등록 (2026-12-15) — 가입 전 OT 학생을 직원이 직접 넣는다. DB 함수 guest_register 가 세 표를 한 번에 넣는다.
-  var _guestOpen=false;
-  function guestToday(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-  async function guestDraw(){
-    var box=$('waGuestBox'); if(!box) return;
-    box.innerHTML='<div class="pair-panel"><div class="pair-empty">불러오는 중…</div></div>';
-    var rooms=[], staff=[];
-    try{
-      var r1=await window.sb.from('rooms').select('id,name').order('id');
-      if(r1.data) rooms=r1.data;
-      var r2=await window.sb.from('profiles').select('id,name,role').neq('role','student').neq('role','parent').order('name');
-      if(r2.data) staff=r2.data;
-    }catch(e){}
-    var roomOpts='<option value="">강의장 없음(수납만)</option>'+rooms.map(function(x){ return '<option value="'+x.id+'">'+esc(x.name)+'</option>'; }).join('');
-    var staffOpts='<option value="">담당 미정 (학원 몫)</option>'+staff.map(function(x){ return '<option value="'+esc(x.id)+'">'+esc(x.name||'-')+'</option>'; }).join('');
-    var inp='style="padding:7px 9px;border:1.5px solid var(--line-strong);border-radius:8px;font-size:13px;width:100%;box-sizing:border-box"';
-    box.innerHTML='<div class="pair-panel" style="padding:14px">'
-      +'<div style="font-weight:800;margin-bottom:8px">➕ 가회원 등록 <span style="color:var(--muted);font-weight:600;font-size:12px">· 가입 전 상담 학생. 같은 연락처로 가입하면 자동으로 옮겨진다</span></div>'
-      +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px">'
-      +'<label>이름<input id="gName" '+inp+'></label>'
-      +'<label>연락처<input id="gPhone" placeholder="010-0000-0000" '+inp+'></label>'
-      +'<label>구분<select id="gKind" '+inp+'><option value="ot">무료 상담</option><option value="payment">수강료</option></select></label>'
-      +'<label>금액(원)<input id="gAmount" type="number" min="0" step="1000" value="0" '+inp+'></label>'
-      +'<label>결제 수단<select id="gMethod" '+inp+'><option>네이버페이</option><option>계좌이체</option><option>카드</option><option>현금</option></select></label>'
-      +'<label>결제일<input id="gPaid" type="date" value="'+guestToday()+'" '+inp+'></label>'
-      +'<label>강의장<select id="gRoom" '+inp+'>'+roomOpts+'</select></label>'
-      +'<label>수업 날짜<input id="gDate" type="date" value="'+guestToday()+'" '+inp+'></label>'
-      +'<label>시작<input id="gStart" type="time" value="13:00" '+inp+'></label>'
-      +'<label>끝<input id="gEnd" type="time" value="14:30" '+inp+'></label>'
-      +'<label>담당 강사<select id="gTeacher" '+inp+'>'+staffOpts+'</select></label>'
-      +'<label>메모<input id="gMemo" '+inp+'></label>'
-      +'</div>'
-      +'<div style="margin-top:10px;display:flex;gap:8px;align-items:center">'
-      +'<button class="btn btn-primary" id="gSubmit">등록</button>'
-      +'<span id="gMsg" style="font-size:13px;color:var(--muted)"></span></div></div>';
-    $('gSubmit').onclick=guestSubmit;
-  }
-  async function guestSubmit(){
-    var msg=$('gMsg'); function say(t,bad){ msg.textContent=t; msg.style.color=bad?'#c0342b':'#1b7f3b'; }
-    var name=($('gName').value||'').trim(), phone=($('gPhone').value||'').replace(/\D/g,'');
-    if(!name) return say('이름을 적어 주세요.',true);
-    if(phone.length<10) return say('연락처를 정확히 적어 주세요.',true);
-    var room=$('gRoom').value, date=$('gDate').value, st=$('gStart').value, en=$('gEnd').value;
-    var hasSched=!!(room && date && st && en);
-    if(hasSched && en<=st) return say('끝 시간이 시작 시간보다 빨라요.',true);
-    var amount=parseInt($('gAmount').value||'0',10)||0;
-    $('gSubmit').disabled=true; say('저장 중…',false);
-    var res=await window.sb.rpc('guest_register',{
-      p_name:name, p_phone:phone, p_kind:$('gKind').value, p_amount:amount,
-      p_method:$('gMethod').value, p_paid_on:$('gPaid').value||null,
-      p_room_id:hasSched?Number(room):null,
-      p_starts_at:hasSched?(date+'T'+st+':00+09:00'):null,
-      p_ends_at:hasSched?(date+'T'+en+':00+09:00'):null,
-      p_teacher_id:$('gTeacher').value||null, p_memo:($('gMemo').value||'').trim()||null
-    });
-    $('gSubmit').disabled=false;
-    if(res.error){ return say('등록하지 못했어요: '+(res.error.message||'알 수 없는 오류'),true); }
-    say('✓ '+name+' 가회원 등록했어요.',false);
-    ['gName','gPhone','gMemo'].forEach(function(id){ $(id).value=''; });
-  }
-  if($('waGuestOpen')) $('waGuestOpen').onclick=function(){
-    _guestOpen=!_guestOpen;
-    this.textContent=_guestOpen?'➕ 가회원 등록 닫기':'➕ 가회원 추가';
-    var box=$('waGuestBox'); if(!box) return;
-    if(_guestOpen){ box.style.display=''; guestDraw(); } else { box.style.display='none'; box.innerHTML=''; }
-  };
-
   // 🚨 단추는 **원장님에게만** 보인다. 회원 목록을 다시 그릴 때마다 확인한다.
   window.wtPairBtnSync=function(){
     var btn=$('waPairOpen'); if(!btn) return;
@@ -11528,6 +11484,61 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     if($('scMode')) $('scMode').value = (st && (st.lesson_mode==='online'||st.lesson_mode==='offline')) ? st.lesson_mode : '';
   }
   if($('scStudent')) $('scStudent').addEventListener('change', scSyncMode);
+  // ── 가입 전 손님 무료 상담 (2026-12-28). 겹침 확인과 저장은 서버 free_consult_book 이 한 번에 한다.
+  function fcPretty(p){ var d=String(p||'').replace(/\D/g,''); return d.length===11 ? d.slice(0,3)+'-'+d.slice(3,7)+'-'+d.slice(7) : String(p||''); }
+  var _fcPhones={};
+  // 달력에 보일 손님 휴대폰 번호 (guest_students 는 직원만 읽힌다)
+  async function fcLoadPhones(rows){
+    var ids=(rows||[]).map(function(x){ return x.guest_id; }).filter(function(x,i,a){ return x && !_fcPhones[x] && a.indexOf(x)===i; });
+    if(!ids.length||!sb) return;
+    try{ var q=await sb.from('guest_students').select('id,phone').in('id',ids); (q.data||[]).forEach(function(g){ _fcPhones[g.id]=fcPretty(g.phone); }); }catch(e){}
+  }
+  function fcPhoneOf(x){ return (x && x.guest_id && !x.student_id && _fcPhones[x.guest_id]) || ''; }
+  function fcShow(on){
+    document.querySelectorAll('#fcKind [data-fck]').forEach(function(b){ b.classList.toggle('on', (b.getAttribute('data-fck')==='consult')===on); });
+    $('fcBox').style.display=on?'':'none'; $('fcLesson').style.display=on?'none':'';
+    if(!on) return;
+    var keep=$('fcRoom').value;
+    $('fcRoom').innerHTML='<option value="">고르세요</option>'+_rooms.filter(function(x){ return x.active!==false; }).map(function(x){ return '<option value="'+x.id+'">'+esc(roomLabel(x))+'</option>'; }).join('');
+    $('fcRoom').value=keep||$('scRoom').value||'';
+    if(!$('fcStart').options.length) fillTimeSelects();
+    if(!$('fcDate').value) $('fcDate').value=$('scDate').value||kymd();
+    $('fcDate').min=kymd();
+  }
+  // 시작을 고르면 1시간 30분 뒤를 끝으로 채운다
+  function fcSetStart(v){
+    $('fcStart').value=v; if(!v) return;
+    var m=Number(v.slice(0,2))*60+Number(v.slice(3))+90; if(m>1440) m=1440;
+    $('fcEnd').value=pad(Math.floor(m/60))+':'+pad(m%60);
+  }
+  if($('fcKind')){
+    $('fcKind').addEventListener('click', function(e){ var b=e.target.closest('[data-fck]'); if(b) fcShow(b.getAttribute('data-fck')==='consult'); });
+    $('fcStart').addEventListener('change', function(){ fcSetStart(this.value); });
+    $('fcPhone').addEventListener('input', function(){ this.value=fcPretty(this.value); });
+    $('fcMode').addEventListener('change', function(){ $('fcRoomWrap').style.display=this.value==='online'?'none':''; });
+    $('fcAdd').onclick=async function(){
+      var btn=this, err=$('fcErr'), ok=$('fcOk'); err.textContent=''; ok.classList.remove('on');
+      var name=$('fcName').value.trim(), phone=$('fcPhone').value.replace(/\D/g,''), d=$('fcDate').value, st=$('fcStart').value, en=$('fcEnd').value, mode=$('fcMode').value;
+      var no = !name ? '이름을 적어 주세요.' : phone.length<10 ? '휴대폰 번호를 정확히 적어 주세요.' : (!d||!st||!en) ? '날짜와 시간을 골라 주세요.'
+        : en<=st ? '끝나는 시간이 시작보다 빨라요.' : (mode==='offline'&&!$('fcRoom').value) ? '강의장을 골라 주세요.' : !$('fcTeacher').value ? '상담하는 선생님을 골라 주세요.' : '';
+      if(no){ err.textContent=no; return; }
+      var arg={ p_name:name, p_phone:phone, p_mode:mode, p_room_id:mode==='offline'?Number($('fcRoom').value):null,
+        p_starts_at:slotISO(d,st), p_ends_at:slotISO(d,en), p_teacher_id:$('fcTeacher').value, p_memo:$('fcMemo').value.trim()||null, p_force:false };
+      btn.disabled=true; btn.textContent='잡는 중...';
+      try{
+        var q=await sb.rpc('free_consult_book',arg);
+        if(!q.error && q.data && q.data.ask){
+          if(!confirm('그 시간에 다른 일정이 있어요.\n'+q.data.msg+'\n\n그래도 잡을까요?')){ err.textContent='겹쳐서 잡지 않았어요.'; return; }
+          arg.p_force=true; q=await sb.rpc('free_consult_book',arg);
+        }
+        if(q.error || !q.data || !q.data.ok){ err.textContent=q.error ? '잡지 못했어요: '+q.error.message : ((q.data&&q.data.msg)||'잡지 못했어요.'); return; }
+        ok.innerHTML='✅ <b>무료 상담을 잡았어요.</b><br>'+esc(name)+'<br>'+esc(d)+' '+esc(st)+'~'+esc(en)+'<br>'+esc(mode==='online'?'비대면':roomName(arg.p_room_id))+', '+esc($('fcTeacher').selectedOptions[0].textContent)+' 선생님';
+        ok.classList.add('on');
+        ['fcName','fcPhone','fcMemo'].forEach(function(id){ $(id).value=''; });
+        await loadSchedules(); await renderCalendar();
+      } finally { btn.disabled=false; btn.textContent='무료 상담 잡기'; }
+    };
+  }
   if($('scAdd')) $('scAdd').onclick=async function(){
     var btn=this;
     var err=$('scErr'); err.textContent='';
@@ -11674,6 +11685,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     var st=kwall(s.starts_at), en=kwall(s.ends_at);
     fillTimeSelects();
     $('waSeWho').textContent=(s.student_name||'학생 미지정')+' · '+(s.teacher_name||'선생님 미지정')
+      + (fcPhoneOf(s)?' · '+fcPhoneOf(s)+' (가입 전)':'')
       + (s.status==='pending'?' · 승인대기':'');
     fillSchedResult(s);
     $('waSeDate').value=ymd(st);
@@ -12291,7 +12303,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       // 이름이 달라 잘못 뜬 알림은 선생님이 직접 지울 수 있다
       var ack='<button class="wa-al-ack" data-ack="'+esc(a.type+'|'+a.skey+'|'+a.day)+'" data-ackname="'+esc(a.student)+'" title="이 알림을 지웁니다">✓ 확인함</button>';
       // OT 상담은 '확인함'으로 지울 수 없다 — 기록을 남겨야 사라진다(원장 지시 2026-08-12).
-      if(a.type==='ot') return '<li><span class="wa-al-tag t-ot">OT상담</span><b>'+esc(a.student)+'</b> — '+mdLabel(a.day)+' 무료 상담 기록을 아직 안 남기셨어요 <span class="wa-al-go" data-goto="cs" data-csname="'+esc(a.student)+'" data-csscid="'+esc(String(a.scid))+'" data-csday="'+esc(a.day)+'">상담 입력 →</span></li>';
+      if(a.type==='ot') return '<li><span class="wa-al-tag t-ot">무료 상담</span><b>'+esc(a.student)+'</b> — '+mdLabel(a.day)+' 무료 상담 기록을 아직 안 남기셨어요 <span class="wa-al-go" data-goto="cs" data-csname="'+esc(a.student)+'" data-csscid="'+esc(String(a.scid))+'" data-csday="'+esc(a.day)+'">상담 입력 →</span></li>';
       if(a.type==='pay'){
         var ptn = a.tname ? ' <span style="color:var(--muted);font-weight:700">('+esc(a.tname)+' 담당)</span>' : '';
         // '확인함' 버튼을 달지 않는다 — 수납을 넣으면 산 횟수가 늘어 저절로 사라진다.
@@ -12856,6 +12868,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     }
     var rows=calFilterRows(await fetchRange(start,end));
     window.__wtCalRows=rows;   // 달력 블록을 눌러 수정할 때 여기서 찾는다
+    await fcLoadPhones(rows);
     var byDay={}; rows.forEach(function(s){ var key=kymd(s.starts_at); (byDay[key]=byDay[key]||[]).push(s); });
     // 주말 스터디는 schedules 가 아니라 별도 표에 있다(수업 횟수가 깎이면 안 되므로).
     // 그래서 달력에서도 따로 읽어 얹는다. 표가 없으면(study.sql 미실행) 조용히 건너뛴다.
@@ -12953,10 +12966,11 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
                    : st==='canceled' ? '<b style="color:var(--muted)">휴강</b> ' : '';
           var dim  = (st==='canceled') ? 'opacity:.55;' : '';
           // 사전 OT 는 수강권을 안 깎는 자리라 달력에서도 바로 구분돼야 한다.
-          var otTag = isOtLesson(s) ? '<span class="cal-ot">OT</span>' : '';
+          var otTag = isOtLesson(s) ? '<span class="cal-ot">무료 상담</span>' : '';
+          if(fcPhoneOf(s)) otTag += '<br>'+esc(fcPhoneOf(s));
           if(isOnlineCal(s)) otTag += '<span class="cal-onl">비대면</span>';
           var tip=hm(s.starts_at)+'~'+hm(s.ends_at)+' '+(s.subject||'')+' '+[s.teacher_name,s.student_name].filter(Boolean).join(' · ')
-                + (isOtLesson(s)?' · 상담·OT(차감 안 함)':'')
+                + (isOtLesson(s)?' · 무료 상담(차감 안 함)':'')
                 + (mark?' · '+lessonResultLabel(st):'')+' — 클릭하면 수정';
           return '<div class="cal-ev" data-scid="'+esc(String(s.id))+'" data-stu="'+esc(s.student_name||'')+'" title="'+esc(tip)+'" style="'+dim+'top:'+top+'px;height:'+hgt+'px;left:calc('+left+'% + 1px);width:calc('+w+'% - 3px);background:'+col+'22;border-color:'+col+';border-left:3px solid '+col+'">'+(s.__ov?'<span style="float:right;font-size:10px;font-weight:800;color:'+col+';margin-left:4px">⇵ '+s.__ov+'분 겹침</span>':'')+mark+subj+(who?who:'')+otTag+'</div>';
         }).join('');
@@ -13034,7 +13048,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       var evs=(byDay[key]||[]);
       // 월 뷰도 같은 규칙 — 선생님은 색, 글씨는 학생 이름만. (예전엔 과목+선생님이라
       // 구글에서 온 일정은 과목이 비어 있어 선생님 이름만 덩그러니 남았다.)
-      var chips=evs.slice(0,3).map(function(s){ var col=teacherColor(s.teacher_id); return '<div class="cal-chip" title="'+esc([s.teacher_name,s.student_name].filter(Boolean).join(' · '))+'" style="border-left-color:'+col+';background:'+col+'1f">'+(isOtLesson(s)?'<span class="cal-chip-ot">OT </span>':'')+(isOnlineCal(s)?'<span class="cal-chip-onl">비 </span>':'')+hm(s.starts_at)+' '+esc(s.student_name||s.subject||'')+'</div>'; }).join('');
+      var chips=evs.slice(0,3).map(function(s){ var col=teacherColor(s.teacher_id); return '<div class="cal-chip" title="'+esc([s.teacher_name,s.student_name].filter(Boolean).join(' · '))+'" style="border-left-color:'+col+';background:'+col+'1f">'+(isOtLesson(s)?'<span class="cal-chip-ot">상담 </span>':'')+(isOnlineCal(s)?'<span class="cal-chip-onl">비 </span>':'')+hm(s.starts_at)+' '+esc(s.student_name||s.subject||'')+'</div>'; }).join('');
       var more=evs.length>3?('<div class="cal-more">+'+(evs.length-3)+' 더</div>'):'';
       html+='<div class="cal-mcell'+oth+td+'" data-date="'+key+'"><div class="cal-mdate">'+day.getDate()+'</div>'+chips+more+'</div>';
     }
@@ -13112,7 +13126,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       var d=kwall(s.starts_at), past=d<kwallNow(), st=s.status||'confirmed';
       var tag = st==='noshow' ? '<span class="sf-x">결석</span>'
               : st==='canceled' ? '<span class="sf-m">휴강</span>'
-              : (isOtLesson(s) ? '<span class="sf-m">OT</span>' : '');
+              : (isOtLesson(s) ? '<span class="sf-m">무료 상담</span>' : '');
       h+='<button type="button" class="sf-item'+(past?' past':'')+'" data-scgo="'+esc(s.starts_at)+'">'
        + '<span class="sf-d">'+(d.getMonth()+1)+'/'+d.getDate()+'('+DOW[d.getDay()]+') '+hm(s.starts_at)+'</span>'
        + '<span class="sf-m">'+esc(s.teacher_name||'-')+' · '+esc(roomLabelById(s.room_id))+'</span>'+tag+'</button>';
@@ -14111,6 +14125,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     if($('scDate')) $('scDate').value=body.getAttribute('data-date');
     if($('scStart')) $('scStart').value=pad(hh)+':'+pad(mm);
     if($('scEnd')) $('scEnd').value=pad(endh)+':'+pad(mm);
+    if($('fcDate')){ $('fcDate').value=body.getAttribute('data-date'); fcSetStart(pad(hh)+':'+pad(mm)); if(body.getAttribute('data-room')) $('fcRoom').value=body.getAttribute('data-room'); }
     // 어느 강의장 칸을 눌렀는지도 폼에 넣어준다(빈 칸을 눌러 바로 그 방으로 잡을 수 있게).
     if($('scRoom')){
       var rid=body.getAttribute('data-room')||'';
@@ -14118,12 +14133,14 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       if(ok) $('scRoom').value=rid;
     }
     updateScFree();
-    if($('scDate') && $('scDate').scrollIntoView) $('scDate').scrollIntoView({behavior:'smooth',block:'center'});
+    var fcTo=($('fcBox') && $('fcBox').style.display!=='none') ? $('fcDate') : $('scDate');
+    if(fcTo && fcTo.scrollIntoView) fcTo.scrollIntoView({behavior:'smooth',block:'center'});
   });
   if($('calMonthGrid')) $('calMonthGrid').addEventListener('click', function(e){
     var cell=(e.target.closest)?e.target.closest('.cal-mcell'):null; if(!cell||!cell.getAttribute('data-date')) return;
     var key=cell.getAttribute('data-date'), p=key.split('-');
     if($('scDate')) $('scDate').value=key;
+    if($('fcDate')) $('fcDate').value=key;
     calCur=new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10)); calCur.setHours(0,0,0,0);
     calMode='day'; renderCalendar(); updateScFree();
   });
