@@ -14168,6 +14168,20 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     return !!p && (p.kind==='refund' || /^환불 처리/.test(p.memo||''));
   }
   function payAmt(p){ return (isRefund(p)?-1:1) * (p.amount||0); }
+  // 2026-12-28 원장님 「고쳐」 — 환불 계산기가 뗀 「환불 처리 - 미수강」 줄의 부가세는 돌려주고 남은 돈만큼만(월말 정산 settleCore 와 같은 셈).
+  // 받은 돈(amount+vat)은 그대로 두고 부가세와 매출만 다시 나눈다. 지난달 정산은 안 바꾼다. 앱 lib/payroll.ts 와 같게.
+  var REFUND_KEPT_FROM='2026-12';
+  function isRefundCut(p){ return !p.teacher_id && isRefundSide(p) && String(p.month||'')>=REFUND_KEPT_FROM; }
+  function refundKept(rows){
+    var who=function(p){ return p.student_id||('n:'+(p.student_name||'')); };
+    return rows.map(function(p){
+      if(p.kind!=='payment' || !isRefundCut(p) || !(Number(p.vat)>0)) return p;
+      var paid=(Number(p.amount)||0)+Number(p.vat);
+      var back=rows.reduce(function(t,r){ return t+(isRefund(r) && who(r)===who(p) ? (Number(r.amount)||0) : 0); },0);
+      var v=Math.round(Number(p.vat)*Math.max(0,paid-back)/paid);
+      return Object.assign({}, p, {amount:paid-v, vat:v});
+    });
+  }
   // 집계 기준 날짜: 결제일이 우선, 없으면 정산 월의 1일로 본다.
   function payDate(p){ return (p&&p.paid_at) ? p.paid_at : ((p&&p.month) ? (p.month+'-01') : ''); }
   // 카드 수수료 — 강사가 전부 부담(원장 확정 2026-08-13).
@@ -15073,10 +15087,11 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     }
     var tmap={}; (_members||[]).forEach(function(m){ tmap[m.id]=m.name; });
     var groups={}, order=[], guessed=false, unassigned=0, unassignedCnt=0;
+    var rawRows=rows; rows=refundKept(rows);
     rows.forEach(function(p){
       // 스터디비용은 학원 몫이다. 강사 정산에 섞이면 안 되고,
       // 담당이 비어 있다고 '담당 빠뜨림' 경고에 잡혀서도 안 된다(원장 지적 2026-09-03).
-      var key=(p.kind==='study') ? '__study__' : (p.kind==='rental') ? '__rental__' : (p.kind==='book') ? '__book__' : (p.kind==='mock') ? '__mock__' : (!p.teacher_id && (p.kind==='ot' || /학원\s*몫/.test(p.memo||''))) ? '__ot__' : (p.teacher_id||''); /* 12/22 원장님: 담당 없는 OT·학원몫 표시 줄은 학원 몫 */
+      var key=(p.kind==='study') ? '__study__' : (p.kind==='rental') ? '__rental__' : (p.kind==='book') ? '__book__' : (p.kind==='mock') ? '__mock__' : (!p.teacher_id && !isRefundCut(p) && (p.kind==='ot' || /학원\s*몫/.test(p.memo||''))) ? '__ot__' : (p.teacher_id||''); /* 12/22 원장님: 담당 없는 OT·학원몫 표시 줄은 학원 몫 */
       if(!groups[key]){ groups[key]={ name:(key==='__study__'?'스터디 (학원 몫)':key==='__rental__'?'태블릿 대여 (학원 몫)':key==='__book__'?'교재 판매 (학원 몫)':key==='__mock__'?'모의고사 응시료 (학원 몫)':key==='__ot__'?'OT·상담 (학원 몫)':(key?(p.teacher_name||tmap[key]||'(이름 없음)'):'담당 강사 미지정')), amount:0, vat:0, gross:0, fee:0, tax:0, net:0, rates:{}, items:[], allRefund:true }; order.push(key); }
       if(!isRefundSide(p)) groups[key].allRefund=false;
       var s=payShare(p);
@@ -15278,7 +15293,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     prAdvBind(month);
     _prGroups = groups; _prMonth = month;     // 내역서에서 다시 쓴다
     if($('prTotal')) $('prTotal').textContent='실지급 합계 '+won(totNet);
-    if(ops) prRefundSum(rows);
+    if(ops) prRefundSum(rawRows);
   }
   // ── 이번 달 환불 — 학원이 쥐는 환불 몫 (2026-10-23 원장님 「정산에 학원 환불수수료 학원몫이 따로 안 나와」) ──
   //    환불 계산기는 안 들은 회차 몫을 「환불 처리 - 미수강 N회분」 줄(담당 없음)로 떼어 두고, 그중 일부를 환불 줄로 돌려준다.
