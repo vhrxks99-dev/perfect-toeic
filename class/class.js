@@ -21,10 +21,10 @@ var TEACHER = hash.get('t') === '1';
 var uid; try { uid = sessionStorage.getItem('cls_uid') || rid(); sessionStorage.setItem('cls_uid', uid); } catch (e) { uid = rid(); }
 var ME = { id: rid(8), uid: uid, name: '', role: TEACHER ? 't' : 's' };
 
-var S = { mic: true, cam: true, screen: false, stream: null, shot: null, peers: {}, docs: [], files: {}, part: {}, strokes: {}, dead: {}, cur: null, page: 1, zoom: 1,
+var S = { mic: true, cam: true, screen: false, stream: null, shot: null, peers: {}, docs: [], files: {}, part: {}, strokes: {}, dead: {}, nb: { n: 0, id: null }, at: {}, cur: null, page: 1, zoom: 1,
   tool: null, last: 'pen', col: { pen: '#1f5fe0', hl: '#ffd60a' }, wd: { pen: 2, hl: 2 }, v: { n: 0 }, au: { id: null, play: false, t: 0, r: 1, n: 0, by: '', at: 0 }, chan: null, joined: false, start: 0, chatOpen: true, docsOpen: TEACHER };
 var LOG = { drops: 0, down: 0, recv: 0, sent: 0, relay: false, direct: false, loss: [], rtt: [] };
-window.__cls = { S: S, LOG: LOG, ME: ME, get au() { return auEl; } }; // 시험용
+window.__cls = { S: S, LOG: LOG, ME: ME, get au() { return auEl; }, get note() { return NOTE; } }; // 시험용
 
 var toastT;
 function toast(t, ms) { var e = $('#toast'); ($('dialog[open]') || document.body).append(e); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { e.hidden = true; }, ms || 3200); }
@@ -66,7 +66,7 @@ async function start() {
   if (k) { hash.delete('k'); history.replaceState(null, '', location.pathname); try { await account().auth.verifyOtp({ token_hash: k, type: 'magiclink' }); } catch (e) {} }
   try {
     if (!(await account().auth.getSession()).data.session) return viewLogin();
-    LOBBY = await getLobby(); if (!LOBBY) return viewLogin('회원 정보를 찾지 못했어요. 다시 로그인해 주세요.');
+    LOBBY = await getLobby(); if (!LOBBY) return viewLogin('회원 정보를 찾지 못했어요. 다시 로그인해 주세요.'); if (LOBBY.role === 'student') ME.sid = (await account().auth.getSession()).data.session.user.id;
   } catch (e) {
     app.innerHTML = '<div class="gate"><div>' + LOGO + '<h1>수업방을 불러오지 못했어요</h1><p>인터넷을 확인하고 다시 눌러 주세요.</p><button class="go" id="rt">다시 불러오기</button></div></div>'; $('#rt').onclick = start; return;
   }
@@ -100,7 +100,7 @@ function viewLobby(want) {
 function manual(st) {
   var li = function (i, t, d) { return '<li>' + ic(i) + '<div><b>' + t + '</b><p>' + d + '</p></div></li>'; }, q = function (t, d) { return '<dt>' + t + '</dt><dd>' + d + '</dd>'; };
   return '<div class="man"><h2>비대면 수업 하는 방법</h2><h3>수업 전에</h3><ol><li>아이패드와 맥은 사파리, 갤럭시탭은 크롬, 윈도우는 크롬이나 엣지로 열어요. 카톡 안에서 열지 말고 앱이나 홈페이지의 「비대면 수업」으로 들어와 주세요.</li><li>카메라와 마이크를 쓴다는 창이 뜨면 「허용」을 눌러요.</li><li>말할 때 마이크 옆 파란 칸이 움직이면 준비가 끝났어요. 이어폰을 쓰면 소리가 울리지 않아요. LC 수업은 꼭 이어폰으로 들어요.</li><li>「수업방 들어가기」를 눌러요.</li></ol><h3>수업 중에 쓰는 단추</h3><ul>' +
-    (st ? li('folder-open-outline', '자료실', '우리 교재와 음원이 들어 있어요. 「자료실에서 꺼내기」로 고르면 학생 화면에도 바로 보여요. 책과 음원은 칸이 따로 있고, 「폴더 만들기」로 출판사별로 나눌 수 있어요. 자주 쓰는 내 자료는 「내 자료」에 한 번만 넣어 두면 다음 수업에도 꺼내 쓸 수 있고, 다른 선생님과 학생은 볼 수 없어요.') + li('add', '올리기', '교재 PDF나 사진을 올리면 학생 화면에도 바로 보여요. 쪽을 넘기거나 화면을 옮기면 학생 화면도 똑같이 움직여요. 학생이 옮겨도 같이 움직여요.') + li('musical-notes-outline', 'LC 음원', '「올리기」로 mp3를 올리면 위에 재생 막대가 생겨요. 틀거나 멈추면 학생 기기도 같이 움직여요. 학생도 틀고 멈출 수 있어요.') + li('pencil', '펜', '펜, 형광펜, 지우개를 고르고 교재 위에 바로 써요. 학생이 쓴 것도 보여요.') + li('easel-outline', '빈 칠판', '왼쪽 「자료」 목록 맨 아래에 있어요. 따로 써서 설명할 때 좋아요.') + li('desktop-outline', '화면 공유', '내 화면을 그대로 보여 줘요. 지금은 컴퓨터에서만 돼요.') + li('chatbubble-outline', '채팅', '단어나 문장을 글로 보낼 때 써요.') + li('exit-outline', '수업 끝내기', '두 번 누르면 학생 화면도 같이 끝나요.')
+    (st ? li('folder-open-outline', '자료실', '우리 교재와 음원이 들어 있어요. 「자료실에서 꺼내기」로 고르면 학생 화면에도 바로 보여요. 책과 음원은 칸이 따로 있고, 「폴더 만들기」로 출판사별로 나눌 수 있어요. 자주 쓰는 내 자료는 「내 자료」에 한 번만 넣어 두면 다음 수업에도 꺼내 쓸 수 있고, 다른 선생님과 학생은 볼 수 없어요.') + li('document-text-outline', '이어서 하기', '자료실에서 꺼낸 책과 보던 쪽, 필기는 학생마다 따로 저절로 저장돼요. 다음 수업에 그 학생이 들어오면 보던 곳이 그대로 열려요. 지울 때는 「자료」 목록에서 책 옆 휴지통을 두 번 눌러요.') + li('add', '올리기', '교재 PDF나 사진을 올리면 학생 화면에도 바로 보여요. 쪽을 넘기거나 화면을 옮기면 학생 화면도 똑같이 움직여요. 학생이 옮겨도 같이 움직여요.') + li('musical-notes-outline', 'LC 음원', '「올리기」로 mp3를 올리면 위에 재생 막대가 생겨요. 틀거나 멈추면 학생 기기도 같이 움직여요. 학생도 틀고 멈출 수 있어요.') + li('pencil', '펜', '펜, 형광펜, 지우개를 고르고 교재 위에 바로 써요. 학생이 쓴 것도 보여요.') + li('easel-outline', '빈 칠판', '왼쪽 「자료」 목록 맨 아래에 있어요. 따로 써서 설명할 때 좋아요.') + li('desktop-outline', '화면 공유', '내 화면을 그대로 보여 줘요. 지금은 컴퓨터에서만 돼요.') + li('chatbubble-outline', '채팅', '단어나 문장을 글로 보낼 때 써요.') + li('exit-outline', '수업 끝내기', '두 번 누르면 학생 화면도 같이 끝나요.')
       : li('add', '올리기', '숙제 사진이나 PDF를 올리면 선생님이 바로 볼 수 있어요.') + li('musical-notes-outline', 'LC 음원', 'mp3도 「올리기」로 올려요. 위에 생긴 막대로 틀고 멈추면 선생님과 같이 들려요.') + li('pencil', '펜', '펜, 형광펜, 지우개로 교재 위에 써요. 선생님도 같이 봐요.') + li('folder-open-outline', '자료', '교재를 고르거나 쪽을 넘기면 선생님 화면도 똑같이 움직여요.') + li('mic', '마이크', '눌러서 내 소리를 끄고 켜요.') + li('chatbubble-outline', '채팅', '궁금한 것을 글로 보낼 때 써요.') + li('exit-outline', '나가기', '수업이 끝나면 두 번 눌러 나가요.')) +
     '</ul><h3>잘 안 될 때</h3><dl>' + q('소리가 안 들려요', '기기 소리를 키우고 화면을 한 번 눌러 보세요. 블루투스 이어폰이 다른 기기에 연결돼 있는지도 봐 주세요.') + q('내 소리나 얼굴이 안 나가요', '아래 「마이크」와 「카메라」가 꺼져 있는지 보고, 전화나 다른 화상 앱은 꺼 주세요.') + q('화면이 멈췄어요', '새로고침하고 「수업방 들어가기」를 다시 누르면 하던 수업으로 돌아가요.') + '</dl>' +
     '<div class="ask"><p><b>그래도 안 되면 바로 물어봐 주세요</b><br>카카오톡 채널 「완벽한토익」에서 도와드려요.</p><a class="sub" href="https://pf.kakao.com/_JCLYG/chat" target="_blank" rel="noopener">카카오톡으로 문의하기</a></div></div>';
@@ -201,7 +201,7 @@ async function enter() {
   sb = window.supabase.createClient(SB, KEY, { auth: { persistSession: false, storageKey: 'cls-anon' } });
   openChannel(); setInterval(tick, 1000); setInterval(stats, 4000);
   addEventListener('online', function () { reviveAll(); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { wake(); reviveMedia(); reviveAll(); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { wake(); reviveMedia(); reviveAll(); } else noteFlush(); });
   addEventListener('pagehide', function () { if (S.chan && S.joined) S.chan.send({ type: 'broadcast', event: 'sig', payload: { from: ME.id, to: '*', k: 'bye' } }); });
 }
 function openChannel() {
@@ -211,7 +211,7 @@ function openChannel() {
     var st = ch.presenceState(), all = Object.keys(st).map(function (k) { return Object.assign({ id: k }, st[k][0]); });
     var others = all.filter(function (p) { return p.id !== ME.id && p.uid !== ME.uid; });
     if (first) { first = false; if (others.length >= MAX_PEOPLE) { S.joined = false; S.stream.getTracks().forEach(function (t) { t.stop(); }); sb.removeChannel(ch); app.innerHTML = '<div class="gate"><div><h1>방이 꽉 찼어요</h1><p>한 방에 다섯 명까지 들어올 수 있어요.</p></div></div>'; return; }
-      ch.track({ uid: ME.uid, name: ME.name, role: ME.role }); }
+      ch.track({ uid: ME.uid, name: ME.name, role: ME.role, sid: ME.sid }); }
     others.forEach(function (p) {
       Object.values(S.peers).forEach(function (q) { if (q.uid === p.uid && q.id !== p.id && !st[q.id]) dropPeer(q.id); });
       var q = S.peers[p.id]; if (!q) addPeer(p); else q.here = Date.now();
@@ -221,7 +221,7 @@ function openChannel() {
   });
   ch.subscribe(function (s) {
     S.sig = s === 'SUBSCRIBED';
-    if (S.sig && !first) ch.track({ uid: ME.uid, name: ME.name, role: ME.role });
+    if (S.sig && !first) ch.track({ uid: ME.uid, name: ME.name, role: ME.role, sid: ME.sid });
   });
 }
 
@@ -229,7 +229,7 @@ function openChannel() {
    id 가 큰 쪽이 늘 먼저 건다. 통로는 처음부터 네 개(목소리·얼굴·공유 화면·공유 소리)를 만들어 두고
    켜고 끌 때는 내용만 갈아 끼운다 → 수업 중에 다시 협상할 일이 없어 덜 끊긴다. */
 function addPeer(p) {
-  var q = S.peers[p.id] = { id: p.id, uid: p.uid, name: String(p.name || '').slice(0, 12), role: p.role, lead: ME.id > p.id, gen: 0, st: { mic: true, cam: true, screen: false }, inRoom: true, here: Date.now(), q: [], out: [], was: false };
+  var q = S.peers[p.id] = { id: p.id, uid: p.uid, name: String(p.name || '').slice(0, 12), role: p.role, sid: p.role === 's' && /^[0-9a-f-]{36}$/.test(p.sid) ? p.sid : '', lead: ME.id > p.id, gen: 0, st: { mic: true, cam: true, screen: false }, inRoom: true, here: Date.now(), q: [], out: [], was: false };
   buildTiles(); if (q.lead) connect(q); else { signal(q.id, { k: 'hi' }); }
   return q;
 }
@@ -314,6 +314,7 @@ function tick() {
     if (!q.inRoom && since > 40000) return dropPeer(q.id);
     if (last > (q.downAt ? 3500 : 8000)) revive(q, !q.was || since > 15000);
   });
+  noteSync(); if (NOTE && S.start && Math.floor(now / 1000) % 6 === 0) noteFlush(); ensure(doc()); ensure(S.docs.find(function (d) { return d.id === S.au.id; }));
   askAll(); if (S.au.play && auReady() && auEl.paused && !auEl.ended && !auTap) auApply(true); // 전화 등으로 멈췄으면 다시 맞춘다
   paintWarn();
 }
@@ -336,13 +337,14 @@ function bindDc(q, dc) {
   if (dc.label === 'd') {
     q.d = dc;
     dc.onopen = function () { if (q.d !== dc) return; q.want = {};
-      say(q, { t: 'hello', name: ME.name, role: ME.role, docs: S.docs.map(meta), view: S.v.n ? S.v : null, have: Object.keys(S.files), au: S.au.n ? auMsg() : null });
-      say(q, { t: 'st', mic: S.mic && !!cur('a'), cam: S.cam && !!cur('v'), screen: !!S.shot }); sendInk(q); };
+      q.held = held(q); hello(q); say(q, { t: 'st', mic: S.mic && !!cur('a'), cam: S.cam && !!cur('v'), screen: !!S.shot }); noteSync(); };
     dc.onmessage = function (e) { if (typeof e.data !== 'string') return; try { onMsg(q, JSON.parse(e.data)); } catch (x) { console.warn('msg', x); } };
   } else { q.f = dc; dc.binaryType = 'arraybuffer'; dc.bufferedAmountLowThreshold = 256 * 1024; dc.onmessage = function (e) { onFile(q, e.data); }; dc.onopen = function () { pump(q); }; }
 }
+function hello(q) { var h = q.held; say(q, { t: 'hello', name: ME.name, role: ME.role, nb: h ? null : nbMsg(), docs: h ? [] : S.docs.map(meta), view: !h && S.v.n ? S.v : null, have: h ? [] : Object.keys(S.files), au: !h && S.au.n ? auMsg() : null }); if (!h) sendInk(q); }
+var LESSON = /^(ink|pt|del|doc|view|au|have|nb|rm)$/; // 노트가 정해지기 전 학생에게는 안 보내고, 옛 노트를 보는 기기 것은 안 받는다
 function say(q, m) { if (q.d && q.d.readyState === 'open') try { q.d.send(JSON.stringify(m)); } catch (e) {} }
-function cast(m) { Object.values(S.peers).forEach(function (q) { say(q, m); }); }
+function cast(m) { Object.values(S.peers).forEach(function (q) { if (!(q.held && LESSON.test(m.t))) say(q, m); }); }
 var meta = function (d) { return { id: d.id, kind: d.kind, name: d.name, pages: d.pages, size: d.size, by: d.by, mime: d.mime }; };
 var allInk = function () { return [].concat.apply([], Object.values(S.strokes)); };
 function sendInk(q) {
@@ -358,17 +360,19 @@ function askFile(q, d) {
 }
 function askAll() { S.docs.forEach(function (d) { if (!S.files[d.id]) Object.values(S.peers).forEach(function (q) { askFile(q, d); }); }); }
 function onMsg(q, m) {
+  if (m.t === 'nb') return onNb(q, m); if (m.t === 'hello' && m.nb) onNb(q, m.nb); if (m.t !== 'st' && m.t !== 'end' && (q.stale && (LESSON.test(m.t) || m.t === 'hello') || LESSON.test(m.t) && held(q))) return; if (m.t === 'hello' && held(q)) { m.docs = m.have = []; m.view = m.au = null; }
   if (m.t === 'hello') { q.name = String(m.name || q.name).slice(0, 12); q.have = {}; (m.have || []).forEach(function (x) { q.have[x] = 1; }); (m.docs || []).forEach(function (d) { addDoc(d); askFile(q, d); }); if (m.view) onView(m.view); if (m.au) onAu(m.au); buildTiles(); }
   else if (m.t === 'au') onAu(m);
   else if (m.t === 'have') { (q.have = q.have || {})[m.id] = 1; askAll(); paintAu(); }
   else if (m.t === 'st') { q.st = { mic: !!m.mic, cam: !!m.cam, screen: !!m.screen }; buildTiles(); paintShot(); }
-  else if (m.t === 'doc') { var isNew = !S.docs.some(function (x) { return x.id === m.d.id; }); addDoc(m.d); (q.have = q.have || {})[m.d.id] = 1; askFile(q, m.d); if (isNew && m.d.by && TEACHER) arrived(m.d); }
+  else if (m.t === 'doc') { var isNew = !S.docs.some(function (x) { return x.id === m.d.id; }); addDoc(m.d); if (!m.nf) (q.have = q.have || {})[m.d.id] = 1; askFile(q, m.d); if (isNew && m.d.by && TEACHER) arrived(m.d); }
+  else if (m.t === 'rm' && q.role === 't') dropDoc(String(m.id));
   else if (m.t === 'want') { if (S.files[m.id]) { q.out.push({ id: m.id, from: Math.max(0, +m.from || 0) }); pump(q); } }
   else if (m.t === 'ak') onAck(q, m);
   else if (m.t === 'got') { q.prog = q.prog || {}; q.prog[m.id] = +m.p || 0; buildList(); }
   else if (m.t === 'view') onView(m);
   else if (m.t === 'ink') m.s.forEach(putInk), paintInk();
-  else if (m.t === 'pt') { var s = findInk(m.k, m.id); if (s) { s.p = s.p.concat(m.p); paintInk(); } }
+  else if (m.t === 'pt') { var s = findInk(m.k, m.id); if (s) { s.p = s.p.concat(m.p); touch(m.k); paintInk(); } }
   else if (m.t === 'del') { m.ids.forEach(killInk); paintInk(); }
   else if (m.t === 'chat') { addChat(q.name, m.x, false); }
   else if (m.t === 'end' && q.role === 't') finish('선생님이 수업을 끝냈어요');
@@ -410,6 +414,100 @@ function onFile(q, data) {
   r.tail.push(data); r.n += data.byteLength; r.got += data.byteLength; if (r.n >= 4194304) { r.blobs.push(new Blob(r.tail)); r.tail = []; r.n = 0; }
   var pct = Math.floor(r.got / r.size * 100); if (pct !== r.pct) { r.pct = pct; if (S.cur === id) { var e = $('#ld'); if (e) e.textContent = '자료 받는 중 ' + pct + '%'; } if (S.au.id === id) paintAu(); if (pct % 5 === 0) say(q, { t: 'got', id: id, p: pct }); }
   if (r.got === r.size) { S.files[id] = new Blob(r.blobs.concat(r.tail)); delete S.part[id]; if (q.want) delete q.want[id]; q.rx = null; cast({ t: 'have', id: id }); if (S.cur === id) openPage(); if (S.au.id === id) auApply(); }
+}
+
+/* ───────── 수업 노트(12/28 원장님) ─────────
+   학생마다 책, 보던 쪽, 필기를 저절로 저장하고 다음 수업에 그대로 연다. 선생님 기기만 서버와 주고받고 학생은 선생님께 받는다.
+   남는 것: 자료실에서 꺼낸 것(아이디 L…)과 칠판. S.nb = 지금 방이 어느 노트를 보는지(n 이 큰 쪽을 따른다).
+   아직 노트가 안 정해진 학생(held)에게는 앞 학생의 책과 필기를 보내지 않는다. */
+var NOTE = null, noteP = Promise.resolve(), noteBusy = false, noteAt = 0, noteMsg = '', bad = {}, getting = {}, GUEST = null, fails = 0; // GUEST: 서버가 안 될 때 저장 없이 수업하는 학생들
+var noteOn = function () { return !!(TEACHER && LOBBY); }, stay = function (d) { return d.kind === 'blank' || /^L[0-9a-f]{32}$/.test(d.id); };
+var held = function (q) { if (!LOBBY || !q.sid) return false; var ok = TEACHER ? (NOTE ? NOTE.students : GUEST) || [] : S.nb.id ? S.nb.ok : null; return !!ok && ok.indexOf(q.sid) < 0; }; // 학생끼리도 노트에 없는 학생에게는 안 보낸다
+function touch(k) { if (NOTE) NOTE.dirty[k] = 1; }
+function noteSay(t) { noteMsg = t; var e = $('#nbS'); if (e) e.textContent = t; }
+var nbMsg = function () { return { t: 'nb', n: S.nb.n, id: S.nb.id, ok: S.nb.ok || [] }; };
+function clearRoom() { // 다른 학생 노트로 바뀔 때 모두의 화면에서 치운다
+  S.docs = []; S.strokes = {}; S.dead = {}; S.at = {}; S.cur = null; S.page = 1; S.zoom = 1; S.v = { n: S.v.n }; S.part = {}; if (S.au.id) { auEl.pause(); S.au = { id: null, play: false, t: 0, r: 1, n: S.au.n, by: '', at: 0 }; paintAu(); }
+  Object.keys(S.files).forEach(function (id) { if (id[0] !== 'L') { delete S.files[id]; delete pdfs[id]; } }); if (S.tool) { S.tool = null; paintTools(); } openPage();
+}
+function onNb(q, m) {
+  var n = +m.n || 0, id = m.id ? String(m.id) : null; if (!id) { q.stale = false; return; }
+  if (id === S.nb.id) { q.stale = false; S.nb.n = Math.max(S.nb.n, n); return; }
+  if (n > S.nb.n) { if (S.nb.id) clearRoom(); S.nb = { n: n, id: id, ok: (Array.isArray(m.ok) ? m.ok : []).slice(0, 4).map(String) }; q.stale = false;
+    Object.values(S.peers).forEach(function (p) { if (held(p)) p.held = true; else if (p !== q && p.held) share(p); else { p.held = false; hello(p); } }); } else q.stale = true;
+}
+/* 앞 학생이 아직 있는데 다음 학생이 일찍 들어오는 일이 있다 → 섞지 않고 선생님께 묻는다. 앞 학생이 나가면 저절로 바뀐다 */
+var askKey = '', askAt = 0;
+function noteSync() { // 들어와 있는 학생에 맞는 노트를 연다. 한 번에 하나씩만
+  if (!noteOn() || noteBusy || !S.joined) return; var all = Object.values(S.peers).filter(function (q) { return q.sid; }), wait = all.filter(function (q) { return held(q) && q.inRoom && q.live; }); all.forEach(share);
+  if (!wait.length) return askNote(null); if (Date.now() < noteAt) return;
+  var now = all.filter(function (q) { return !held(q) && (q.inRoom || q.was); }), ids = wait.map(function (q) { return q.sid; }).filter(function (x, i, a) { return a.indexOf(x) === i; });
+  if (now.length || ids.length > 1) return askNote(wait.filter(function (q, i) { return ids.indexOf(q.sid) >= 0 && wait.findIndex(function (y) { return y.sid === q.sid; }) === i; }), now.map(function (q) { return q.sid; }).concat(ids));
+  askNote(null); pickNote(ids);
+}
+function askNote(l, both) {
+  var e = $('#who'); if (!e) return; if (!l) { e.hidden = true; askKey = ''; return; } var k = both.join(); if (k === askKey && (!e.hidden || Date.now() < askAt)) return; askKey = k;
+  e.innerHTML = '<span></span>' + l.map(function () { return '<button></button>'; }).join('') + '<button>같이 수업하기</button><button aria-label="나중에">' + ic('close') + '</button>'; $('span', e).textContent = l.map(function (q) { return q.name; }).join(', ') + ' 학생이 들어왔어요. 누구 책을 볼까요?'; e.hidden = false;
+  var b = e.querySelectorAll('button'); l.forEach(function (q, i) { b[i].textContent = q.name + ' 학생'; b[i].onclick = function () { e.hidden = true; askAt = Date.now() + 180000; pickNote([q.sid]); }; });
+  b[l.length].onclick = function () { e.hidden = true; pickNote(both.filter(function (x, i) { return both.indexOf(x) === i; }).slice(0, 4)); }; b[l.length + 1].onclick = function () { e.hidden = true; askAt = Date.now() + 180000; };
+}
+function pickNote(ids) {
+  if (noteBusy) return; noteBusy = true;
+  openNote(ids).then(function () { noteBusy = false; Object.values(S.peers).forEach(function (q) { if (q.sid && held(q)) q.held = true; share(q); }); }, function (e) { console.warn('note', e); noteBusy = false; noteAt = Math.max(noteAt, Date.now() + 4000); if (++fails > 1 && !GUEST) guest(ids); });
+}
+function guest(ids) { // 서버가 안 돼도 수업은 되게. 저장만 안 되고, 1분마다 다시 해 본다
+  if (NOTE || S.nb.id && !ids.every(function (x) { return S.nb.ok.indexOf(x) >= 0; })) clearRoom(); NOTE = null; GUEST = ids; S.nb = { n: Math.max(Date.now(), S.nb.n + 1), id: 'x' + rid(), ok: ids }; cast(nbMsg());
+  Object.values(S.peers).forEach(function (q) { if (q.sid && held(q)) q.held = true; share(q); }); toast('지난 책과 필기를 불러오지 못했어요. 수업은 그대로 할 수 있어요', 7000);
+  var t = setInterval(function () { if (GUEST !== ids || !S.joined) return clearInterval(t); if (!noteBusy) pickNote(ids); }, 20000); buildList();
+}
+function share(q) { if (!q.held || held(q)) return; q.held = false; hello(q); }
+async function openNote(ids) {
+  if (NOTE && !await noteFlush()) throw new Error('save');
+  var r = await account().rpc('class_note_open', { p_students: ids }); if (r.error) throw r.error; var x = r.data, old = NOTE;
+  if (!x) { noteAt = Date.now() + 60000; throw new Error('no'); }
+  var st = x.state || {}, same = S.nb.id === x.id, keep = !old ? !S.nb.id || same || !!GUEST && GUEST.every(function (s) { return x.students.indexOf(s) >= 0; }) : old.fresh && old.students.every(function (s) { return x.students.indexOf(s) >= 0; });
+  if (!same) { if (!keep) clearRoom(); S.nb = { n: Math.max(Date.now(), S.nb.n + 1), id: x.id, ok: x.students }; }
+  S.nb.ok = x.students; GUEST = null; fails = 0; S.at = Object.assign({}, st.at, S.at); NOTE = { id: x.id, students: x.students, names: x.names, fresh: !(st.docs || []).length && !x.pages.length, saved: {}, loaded: {}, dirty: {}, state: JSON.stringify(st) };
+  x.pages.forEach(function (k) { NOTE.saved[k] = 1; }); Object.keys(S.strokes).forEach(function (k) { if (S.strokes[k].length) touch(k); });
+  if (!same) cast(nbMsg()); Object.values(S.peers).forEach(function (q) { if (q.sid && held(q)) q.held = true; }); (st.docs || []).forEach(function (d) { if (S.docs.some(function (y) { return y.id === d.id; })) return; addDoc(d); cast({ t: 'doc', d: d, nf: S.files[d.id] ? 0 : 1 }); });
+  noteSay('저장됨'); if (!S.cur && st.cur && S.docs.some(function (d) { return d.id === st.cur; })) { S.zoom = Math.max(.6, Math.min(2.6, +st.zoom || 1)); go(st.cur, +st.page || 1); toast(x.names + ' 학생이 지난번에 보던 곳을 열었어요', 5000); } else { buildList(); openPage(); }
+}
+/* 필기는 [아이디, 색, 형광펜, 굵기, 자리]. 자리는 앞 점과의 차이만 적고 촘촘한 점은 솎아 줄인다 */
+function packInk(l) { return JSON.stringify(l.map(function (s) { var p = s.p, o = [p[0], p[1]], x = p[0], y = p[1]; for (var i = 2; i < p.length; i += 2) if (i + 2 >= p.length || Math.abs(p[i] - x) + Math.abs(p[i + 1] - y) >= 20) { o.push(p[i] - x, p[i + 1] - y); x = p[i]; y = p[i + 1]; } return [s.id, s.c, s.h, s.w, o.join(' ')]; })); }
+function openInk(k, t) { return JSON.parse(t).map(function (a) { var p = a[4].split(' ').map(Number); for (var i = 2; i < p.length; i++) p[i] += p[i - 2]; return { id: a[0], k: k, by: '', c: a[1], h: a[2], w: a[3], p: p }; }); }
+async function needInk(k) { // 그 쪽을 열 때만 지난 필기를 가져온다
+  var N = NOTE; if (!N || !N.saved[k] || N.loaded[k] === 1) return; if (N.loaded[k]) return N.loaded[k];
+  return N.loaded[k] = (async function () {
+    var i = k.lastIndexOf(':'), r = await account().rpc('class_note_page', { p_note: N.id, p_doc: k.slice(0, i), p_page: +k.slice(i + 1) }); if (r.error) { N.loaded[k] = 0; throw r.error; } if (N !== NOTE || !N.saved[k]) return;
+    var was = N.dirty[k], l = r.data ? openInk(k, r.data).filter(function (s) { return !S.dead[s.id] && !findInk(k, s.id); }) : []; l.forEach(putInk); N.loaded[k] = 1; if (!was) delete N.dirty[k];
+    for (var a = 0; a < l.length; a += 60) cast({ t: 'ink', s: l.slice(a, a + 60) }); paintInk();
+  })();
+}
+function noteFlush() { return noteP = noteP.then(async function () { // 바뀐 쪽만 저장. 잘되면 true
+  var N = NOTE; if (!N) return true; var ks = Object.keys(N.dirty).filter(function (k) { var id = k.slice(0, k.lastIndexOf(':')); return S.docs.some(function (d) { return d.id === id && stay(d); }); });
+  var c = S.docs.find(function (d) { return d.id === S.cur; }), st = JSON.stringify({ docs: S.docs.filter(stay).map(meta), cur: c && stay(c) ? c.id : JSON.parse(N.state).cur || null, page: c && stay(c) ? S.page : JSON.parse(N.state).page || 1, zoom: S.zoom, at: S.at });
+  if (!ks.length && st === N.state) { N.dirty = {}; return true; }
+  try {
+    for (var k of ks) await needInk(k); if (N !== NOTE) return true; N.dirty = {};
+    var pages = ks.map(function (k) { var i = k.lastIndexOf(':'), l = S.strokes[k] || []; return { doc: k.slice(0, i), page: +k.slice(i + 1), ink: l.length ? packInk(l) : '' }; });
+    var r = await account().rpc('class_note_save', { p_note: N.id, p_state: JSON.parse(st), p_pages: pages }); if (r.error || r.data !== true) throw r.error || new Error('save');
+    N.state = st; ks.forEach(function (k) { N.saved[k] = N.loaded[k] = 1; }); noteSay('저장됨'); return true;
+  } catch (e) { console.warn('note save', e); ks.forEach(function (k) { N.dirty[k] = 1; }); noteSay('저장하지 못했어요. 다시 해 보는 중이에요'); return false; }
+}); }
+function dropDoc(id) { // 책을 목록에서 빼고 그 책 필기도 지운다
+  S.docs = S.docs.filter(function (d) { return d.id !== id; }); Object.keys(S.strokes).forEach(function (k) { if (k.slice(0, k.lastIndexOf(':')) === id) { S.strokes[k].forEach(function (s) { S.dead[s.id] = 1; }); delete S.strokes[k]; } });
+  if (S.au.id === id) { auEl.pause(); S.au = Object.assign({}, S.au, { id: null, play: false }); paintAu(); } if (S.cur === id) { S.cur = null; if (S.tool) { S.tool = null; paintTools(); } openPage(); } else buildList();
+}
+async function removeDoc(d) {
+  var N = NOTE; if (N && stay(d)) { var ok = await (noteP = noteP.then(async function () { var r = await account().rpc('class_note_drop', { p_note: N.id, p_doc: d.id }); return !r.error && r.data === true; }).catch(function () { return false; })); if (!ok) return toast('지우지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');
+    [N.saved, N.loaded, N.dirty].forEach(function (o) { Object.keys(o).forEach(function (k) { if (k.slice(0, k.lastIndexOf(':')) === d.id) delete o[k]; }); }); }
+  dropDoc(d.id); cast({ t: 'rm', id: d.id }); delete L0.got[d.id]; toast('지웠어요'); noteFlush();
+}
+async function ensure(d) { // 지난 책은 자료실에서 저절로 다시 꺼낸다
+  if (!noteOn() || !d || d.id[0] !== 'L' || S.files[d.id] || getting[d.id] || bad[d.id] > Date.now()) return; getting[d.id] = 1; var u = d.id.slice(1).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5'), tell = function (t) { var e = $('#ld'); if (e && S.cur === d.id) e.textContent = t; };
+  try { var f = await libBlob(u, d.size, function (p) { tell('자료실에서 꺼내는 중 ' + p + '%'); }); if (S.files[d.id]) return; S.files[d.id] = new Blob(f, { type: d.mime || '' }); delete S.part[d.id]; cast({ t: 'have', id: d.id }); if (S.cur === d.id) openPage(); if (S.au.id === d.id) auApply(); }
+  catch (e) { bad[d.id] = Date.now() + 15000; tell(/열 수 없는|찾지 못/.test(e.message) ? '이 책이 자료실에 없어요. 자료실에 다시 넣고 꺼내 주세요' : e.message); }
+  finally { delete getting[d.id]; }
 }
 
 /* ───────── 교재 ───────── */
@@ -488,12 +586,14 @@ function paintLib() {
   }
 }
 function markLib(id, t) { L0.got[id] = t; var b = $('#libL [data-get="' + id + '"]'); if (b) b.textContent = t || '꺼내기'; }
+async function libBlob(id, size, pct) { var r = await libCall('/file?id=' + id), rd = r.body.getReader(), a = [], n = 0, p = -1; for (;;) { var c = await rd.read(); if (c.done) break; a.push(c.value); n += c.value.length; var k = Math.floor(n / size * 100); if (k !== p) pct(p = k); } if (n !== size) throw new Error('파일이 덜 받아졌어요. 다시 눌러 주세요'); return a; }
 async function takeLib(id) {
   var i = L0.d.items.find(function (x) { return x.id === id; }); if (!i || /%|받는/.test(L0.got[id] || '')) return; markLib(id, '받는 중');
   try {
-    var r = await libCall('/file?id=' + id), rd = r.body.getReader(), a = [], n = 0, p = -1; for (;;) { var c = await rd.read(); if (c.done) break; a.push(c.value); n += c.value.length; var k = Math.floor(n / i.size * 100); if (k !== p) markLib(id, (p = k) + '%'); }
-    if (n !== i.size) throw new Error('파일이 덜 받아졌어요. 다시 눌러 주세요'); if (!S.joined) return;
-    var had = S.docs.length; await upload([new File(a, i.title + ({ 'application/pdf': '.pdf', 'audio/mpeg': '.mp3' }[i.mime] || ''), { type: i.mime })]); if (S.docs.length === had) return markLib(id, '');
+    var did = 'L' + id.replace(/-/g, ''), has = S.docs.find(function (x) { return x.id === did; });
+    if (has) { markLib(id, '꺼냈어요'); $('#lib').close(); return has.kind === 'aud' ? go(did, 1) : S.cur !== did && go(did, S.at[did] || 1); }
+    var a = await libBlob(id, i.size, function (p) { markLib(id, p + '%'); }); if (!S.joined) return;
+    var had = S.docs.length; await upload([new File(a, i.title + ({ 'application/pdf': '.pdf', 'audio/mpeg': '.mp3' }[i.mime] || ''), { type: i.mime })], did); if (S.docs.length === had) return markLib(id, '');
     markLib(id, '꺼냈어요'); if (/^audio/.test(i.mime) || $('#lib').open) $('#lib').close();
   } catch (e) { markLib(id, ''); toast(e.message); }
 }
@@ -511,19 +611,20 @@ async function putLib(files, folder, shared) {
   say1(''); if (ok) toast(ok > 1 ? '자료 ' + ok + '개를 넣었어요' : '넣었어요'); if ($('#lib') && $('#lib').open) await loadLib();
 }
 
-async function upload(files) {
+async function upload(files, libId) {
   var mine = 0;
   for (var f of files) {
     if (f.size > MAX_FILE) { toast('500MB보다 큰 파일은 올릴 수 없어요'); continue; }
     var isPdf = /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name), isImg = /^image\//.test(f.type), isAud = /^audio\//.test(f.type) || /\.(mp3|m4a|wav|aac)$/i.test(f.name); if (!isPdf && !isImg && !isAud) { toast('PDF, 사진, 음원(mp3)만 올릴 수 있어요'); continue; }
-    var id = rid(), buf = f, pages = 1;
+    var id = libId || rid(), buf = f, pages = 1;
     if (isAud && !await canPlay(f)) { toast('이 음원은 열 수 없어요. mp3 파일로 올려 주세요'); continue; }
-    if (isImg) { try { buf = await shrink(f); } catch (e) { toast('이 사진은 열 수 없어요'); continue; } }
+    if (isImg && !libId) { try { buf = await shrink(f); } catch (e) { toast('이 사진은 열 수 없어요'); continue; } }
     S.files[id] = buf;
     if (isPdf) try { pages = (await pdfOf(id)).numPages; } catch (e) { delete S.files[id]; toast('이 PDF는 열 수 없어요'); continue; }
     var d = { id: id, kind: isPdf ? 'pdf' : isAud ? 'aud' : 'img', mime: isAud ? audType(f) : '', name: !TEACHER && isImg ? '사진 ' + (S.docs.filter(function (x) { return x.by === ME.name && x.kind === 'img'; }).length + 1) : f.name.replace(/\.[^.]+$/, ''), pages: pages, size: buf.size, by: TEACHER ? '' : ME.name };
     addDoc(d); cast({ t: 'doc', d: d }); if (isAud) { if (!S.au.id || !S.au.play) openAu(id); if (!TEACHER) mine++; } else if (TEACHER) go(id, 1); else { mine++; if (!S.cur) go(id, 1); }
   }
+  if (noteOn() && !libId && files.length) toast('올린 자료는 오늘만 보여요. 다음 수업에도 쓸 책은 자료실에서 꺼내 주세요', 6000);
   if (mine) toast(mine > 1 ? '자료 ' + mine + '개를 올렸어요. 선생님께 알려 드렸어요' : '올렸어요. 선생님께 알려 드렸어요');
 }
 async function shrink(f) { // 사진은 긴 쪽 2,000 으로 줄여 보낸다
@@ -611,9 +712,10 @@ function paintAu() {
   $('#auR').value = String(S.au.r); if (auDrag) return; var t = Math.min(auPos(), len || 1e9), r = $('#auS'); r.max = Math.max(1, len); r.value = t; r.style.setProperty('--p', (len ? t / len * 100 : 0) + '%'); $('#auT').textContent = mmss(t); $('#auL').textContent = mmss(len);
 }
 async function openPage() {
-  var n = ++drawNo, st = $('#stage'), d = doc(); if (!st) return; buildList(); paintPg();
+  var n = ++drawNo, st = $('#stage'), d = doc(); if (!st) return; if (d) S.at[S.cur] = S.page; buildList(); paintPg();
   if (!d) { st.innerHTML = '<div class="empty">' + ic('document-text-outline') + (TEACHER ? '<p>아래 「올리기」로 교재 PDF나 사진, LC 음원을 올리면<br>학생 화면에도 바로 보여요</p>' : '<p>선생님이 교재를 올리면 여기에 보여요<br>숙제는 아래 「올리기」로 보내 주세요</p>') + '</div>'; return; }
-  if (d.kind !== 'blank' && !S.files[d.id]) { st.innerHTML = '<div class="empty">' + ic('document-text-outline') + '<p id="ld">자료 받는 중</p></div>'; Object.values(S.peers).forEach(function (q) { askFile(q, d); }); return; }
+  if (d.kind !== 'blank' && !S.files[d.id]) { st.innerHTML = '<div class="empty">' + ic('document-text-outline') + '<p id="ld">자료 받는 중</p></div>'; Object.values(S.peers).forEach(function (q) { askFile(q, d); }); ensure(d); return; }
+  needInk(key()).catch(function () { setTimeout(function () { if (doc() === d) needInk(key()).catch(function () {}); }, 4000); });
   try {
     var src, r;
     if (d.kind === 'pdf') { var pg = await (await pdfOf(d.id)).getPage(S.page), vp = pg.getViewport({ scale: 1 }); r = vp.height / vp.width; src = pg; }
@@ -632,8 +734,8 @@ async function openPage() {
 /* ───────── 펜 ───────── 좌표는 종이 너비를 10000 으로 본 숫자 */
 var key = function () { return S.cur + ':' + S.page; };
 var findInk = function (k, id) { return (S.strokes[k] || []).find(function (s) { return s.id === id; }); };
-function putInk(s) { if (!s || S.dead[s.id] || !Array.isArray(s.p)) return; var l = S.strokes[s.k] = S.strokes[s.k] || [], o = l.find(function (x) { return x.id === s.id; }); if (o) { if (s.p.length > o.p.length) o.p = s.p; } else l.push({ id: s.id, k: s.k, by: s.by, c: /^#[0-9a-f]{6}$/i.test(s.c) ? s.c : '#1f5fe0', h: s.h ? 1 : 0, w: [1, 2, 3].indexOf(s.w) < 0 ? 2 : s.w, p: s.p }); }
-function killInk(id) { S.dead[id] = 1; Object.keys(S.strokes).forEach(function (k) { S.strokes[k] = S.strokes[k].filter(function (s) { return s.id !== id; }); }); }
+function putInk(s) { if (!s || S.dead[s.id] || !Array.isArray(s.p)) return; var l = S.strokes[s.k] = S.strokes[s.k] || [], o = l.find(function (x) { return x.id === s.id; }); if (o) { if (s.p.length <= o.p.length) return; o.p = s.p; touch(s.k); } else touch(s.k), l.push({ id: s.id, k: s.k, by: s.by, c: /^#[0-9a-f]{6}$/i.test(s.c) ? s.c : '#1f5fe0', h: s.h ? 1 : 0, w: [1, 2, 3].indexOf(s.w) < 0 ? 2 : s.w, p: s.p }); }
+function killInk(id) { S.dead[id] = 1; Object.keys(S.strokes).forEach(function (k) { var l = S.strokes[k].filter(function (s) { return s.id !== id; }); if (l.length < S.strokes[k].length) { S.strokes[k] = l; touch(k); } }); }
 var thick = function (s) { return (s.h ? [0, 130, 210, 320] : [0, 15, 28, 56])[s.w || 2]; };
 var inkRaf;
 function paintInk() { if (inkRaf) return; inkRaf = requestAnimationFrame(function () {
@@ -664,7 +766,7 @@ function bindInk() {
     if (f && (S.pen || Object.keys(fingers).length > 1)) { if (Date.now() - penAt > 400) { var n = Object.keys(fingers).length, st = $('#stage'); st.scrollTop -= (e.clientY - f[1]) / n; st.scrollLeft -= (e.clientX - f[0]) / n; } fingers[e.pointerId] = [e.clientX, e.clientY]; return; }
     if (!now || now.pid !== e.pointerId) return; inkAt = Date.now(); rect = c.getBoundingClientRect(); if (now.del) return wipe(e);
     var s = findInk(now.k, now.id); if (!s) return; var ev = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (!ev.length) ev = [e];
-    ev.forEach(function (x) { var p = pt(x), l = s.p.length; if (Math.abs(p[0] - s.p[l - 2]) + Math.abs(p[1] - s.p[l - 1]) < 8) return; s.p.push(p[0], p[1]); pend.push(p[0], p[1]); });
+    ev.forEach(function (x) { var p = pt(x), l = s.p.length; if (Math.abs(p[0] - s.p[l - 2]) + Math.abs(p[1] - s.p[l - 1]) < 8) return; s.p.push(p[0], p[1]); pend.push(p[0], p[1]); }); touch(now.k);
     paintInk(); if (!sendRaf) sendRaf = requestAnimationFrame(flush);
   });
   var up = function (e) { delete fingers[e.pointerId]; if (now && now.pid === e.pointerId) { flush(); now = null; } };
@@ -679,7 +781,7 @@ function viewRoom() {
   var share = navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia;
   app.innerHTML = '<div class="room"><header class="top"><img src="logo.png" alt="완벽한토익"><span class="t">비대면 수업</span><div class="r"><span id="net" role="status">' + ic('cellular') + '<em style="font-style:normal">기다리는 중</em></span><span>' + ic('time-outline') + '<em id="tm" style="font-style:normal">방금 시작</em></span></div></header>' +
     '<section class="aud" id="aud" aria-label="음원" hidden><button id="auP" class="pl"></button><button id="auB">5초 뒤로</button><button id="auF">5초 앞으로</button><b id="auN"></b><div class="tl"><span id="auT">0:00</span><input type="range" id="auS" min="0" max="1" step="0.1" value="0" aria-label="들을 곳"><span id="auL">0:00</span></div><select id="auR" aria-label="빠르기"><option value="0.8">0.8배</option><option value="1" selected>1배</option><option value="1.2">1.2배</option><option value="1.5">1.5배</option></select><label class="vo">' + ic('volume-high-outline') + '<input type="range" id="auV" min="0" max="1" step="0.05" value="1" aria-label="내 음원 소리 크기"></label><button id="auX" aria-label="음원 닫기">' + ic('close') + '</button></section>' +
-    '<div class="mid" id="mid"><aside class="list" id="list"></aside><section class="stagebox"><div class="stage" id="stage"></div><div class="pg" id="pg"></div><div class="shotbox" id="shotbox" hidden><div class="shothead"><p id="shotname"></p><button id="turn">' + ic('refresh-outline') + '화면 돌리기</button></div><div class="shotwrap"><video id="shot" autoplay playsinline muted></video></div></div><div class="newdoc" id="newdoc" role="status" hidden></div><div class="warn" id="warn" hidden></div></section>' +
+    '<div class="mid" id="mid"><aside class="list" id="list"></aside><section class="stagebox"><div class="stage" id="stage"></div><div class="pg" id="pg"></div><div class="shotbox" id="shotbox" hidden><div class="shothead"><p id="shotname"></p><button id="turn">' + ic('refresh-outline') + '화면 돌리기</button></div><div class="shotwrap"><video id="shot" autoplay playsinline muted></video></div></div><div class="newdoc" id="newdoc" role="status" hidden></div><div class="newdoc" id="who" role="status" hidden></div><div class="warn" id="warn" hidden></div></section>' +
     '<aside class="side"><div class="tiles" id="tiles"></div><section class="chat" id="chat" aria-label="채팅"><div class="msgs" id="msgs"></div><form id="cf"><input id="ci" aria-label="채팅 쓰기" placeholder="메시지" maxlength="500" autocomplete="off"><button aria-label="보내기">' + ic('send') + '</button></form></section></aside></div>' +
     '<nav class="bar"><div class="tools" id="tools" hidden></div>' + b('bMic', 'mic', '마이크') + b('bCam', 'videocam', '카메라') + (share ? b('bScr', 'desktop-outline', '화면 공유') : '') + b('bDoc', 'folder-open-outline', '자료') + b('bUp', 'add', '올리기') + b('bPen', 'pencil', '펜') + b('bChat', 'chatbubble-outline', '채팅') + b('bOut', 'exit-outline', TEACHER ? '수업 끝내기' : '나가기', 'class="out"') + '</nav></div>' +
     '<input type="file" id="file" accept="application/pdf,image/*,audio/*,.mp3,.m4a,.wav" multiple hidden>';
@@ -694,7 +796,7 @@ function viewRoom() {
   $('#bUp').onclick = function () { $('#file').click(); };
   $('#bPen').onclick = function () { if (!S.tool && !$('#shotbox').hidden) return toast('공유 화면 위에는 아직 쓸 수 없어요'); if (!S.tool && !S.cur) return toast('자료를 먼저 열어 주세요'); S.tool = S.tool ? null : S.last; paintTools(); };
   $('#bChat').onclick = function () { S.chatOpen = !S.chatOpen; $('#bChat').classList.remove('off'); layout(); };
-  var sure = 0; $('#bOut').onclick = function () { if (Date.now() - sure > 4000) { sure = Date.now(); return toast('끝내려면 한 번 더 눌러 주세요'); } if (TEACHER) cast({ t: 'end' }); setTimeout(function () { finish('수업이 끝났어요'); }, 250); };
+  var sure = 0; $('#bOut').onclick = function () { if (Date.now() - sure > 4000) { sure = Date.now(); return toast('끝내려면 한 번 더 눌러 주세요'); } if (TEACHER) cast({ t: 'end' }); if (NOTE) toast('필기를 저장하는 중이에요', 8000); Promise.race([NOTE ? noteFlush() : new Promise(function (r) { setTimeout(r, 250, true); }), new Promise(function (r) { setTimeout(r, 8000, false); })]).then(function (ok) { S.noteOk = ok; finish('수업이 끝났어요'); }); };
   $('#cf').onsubmit = function (e) { e.preventDefault(); var x = $('#ci').value.trim(); if (!x) return; cast({ t: 'chat', x: x }); addChat(ME.name, x, true); $('#ci').value = ''; };
   $('#file').onchange = function () { upload(Array.from(this.files)); this.value = ''; };
   $('#stage').addEventListener('scroll', onScroll, { passive: true });
@@ -708,8 +810,11 @@ function paintBar() {
   f('#bMic', S.mic && !!cur('a'), 'mic', 'mic-off', S.mic && cur('a') ? '마이크' : '마이크 꺼짐'); f('#bCam', S.cam && !!cur('v'), 'videocam', 'videocam-off', S.cam && cur('v') ? '카메라' : '카메라 꺼짐');
   var s = $('#bScr'); if (s) { s.setAttribute('aria-pressed', !!S.shot); s.lastChild.textContent = S.shot ? '공유 멈추기' : '화면 공유'; }
 }
+var sureRm = '', rmT;
 function buildList() {
-  var l = $('#list'); if (!l) return; l.innerHTML = '<h2>수업 자료</h2>'; S.docs.forEach(function (d) { var b = document.createElement('button'); b.textContent = d.name; if (d.by) { var by = document.createElement('small'); by.textContent = d.by + ' 학생'; b.append(by); } var pr = Object.values(S.peers).map(function (q) { return q.prog && q.prog[d.id]; }).filter(function (p) { return p >= 0 && p < 100; }); if (pr.length) b.append(' (보내는 중 ' + Math.min.apply(null, pr) + '%)'); if (d.kind === 'aud') { b.classList.add('mu'); b.insertAdjacentHTML('afterbegin', ic('musical-notes-outline')); } b.setAttribute('aria-current', d.id === S.cur || d.id === S.au.id); b.onclick = function () { go(d.id, 1); }; l.append(b); });
+  var l = $('#list'); if (!l) return; l.innerHTML = '<h2>수업 자료</h2>' + (GUEST ? '<p class="nb"><span>이번 수업은 저장되지 않고 있어요</span></p>' : NOTE ? '<p class="nb"><b>' + esc(NOTE.names) + '</b> 학생 노트<span id="nbS" role="status">' + esc(noteMsg) + '</span></p>' : ''); S.docs.forEach(function (d) { var b = document.createElement('button'); b.textContent = d.name; if (d.by) { var by = document.createElement('small'); by.textContent = d.by + ' 학생'; b.append(by); } var pr = Object.values(S.peers).map(function (q) { return q.prog && q.prog[d.id]; }).filter(function (p) { return p >= 0 && p < 100; }); if (pr.length) b.append(' (보내는 중 ' + Math.min.apply(null, pr) + '%)'); if (d.kind === 'aud') { b.classList.add('mu'); b.insertAdjacentHTML('afterbegin', ic('musical-notes-outline')); } b.setAttribute('aria-current', d.id === S.cur || d.id === S.au.id); b.onclick = function () { if (d.id !== S.cur) go(d.id, S.at[d.id] || 1); }; if (!TEACHER) return l.append(b);
+    var w = document.createElement('div'), x = document.createElement('button'); w.className = 'dr'; x.className = 'rm'; x.innerHTML = ic('trash-outline'); x.setAttribute('aria-label', d.name + ' 지우기'); if (sureRm === d.id) { x.classList.add('on'); x.textContent = '정말 지우기'; }
+    x.onclick = function () { if (sureRm !== d.id) { sureRm = d.id; buildList(); toast(d.kind === 'aud' ? '이 음원을 목록에서 빼려면 한 번 더 눌러 주세요' : '이 책과 필기를 지우려면 한 번 더 눌러 주세요', 4000); clearTimeout(rmT); rmT = setTimeout(function () { sureRm = ''; buildList(); }, 4000); return; } sureRm = ''; clearTimeout(rmT); removeDoc(d); }; w.append(b, x); l.append(w); });
   l.insertAdjacentHTML('beforeend', (TEACHER ? '<button class="add" id="lbB">' + ic('folder-open-outline') + '자료실에서 꺼내기</button>' : '') + '<button class="add" id="ad"' + (TEACHER ? ' style="margin-top:0"' : '') + '>' + ic('add') + (TEACHER ? '자료 올리기' : '숙제 올리기') + '</button>' + (TEACHER ? '<button class="add" id="bl" style="margin-top:0">' + ic('easel-outline') + '빈 칠판</button>' : ''));
   $('#ad').onclick = function () { $('#file').click(); }; if ($('#lbB')) $('#lbB').onclick = openLib;
   if ($('#bl')) $('#bl').onclick = function () { var n = S.docs.filter(function (d) { return d.kind === 'blank'; }).length + 1, d = { id: rid(), kind: 'blank', name: '칠판 ' + n, pages: 20 }; addDoc(d); cast({ t: 'doc', d: d }); go(d.id, 1); };
@@ -785,7 +890,7 @@ function finish(title) {
     if (S.chan) { S.chan.send({ type: 'broadcast', event: 'sig', payload: { from: ME.id, to: '*', k: 'bye' } }); sb.removeChannel(S.chan); }
     Object.keys(S.peers).forEach(dropPeer); [S.stream, S.shot].forEach(function (s) { if (s) s.getTracks().forEach(function (t) { t.stop(); }); }); if (lock) lock.release().catch(function () {});
     var row = function (a, b) { return '<div><span>' + a + '</span><b>' + b + '</b></div>'; }, how = LOG.relay ? '중간에서 이어 줌' : LOG.direct ? '기기끼리 바로' : '연결 안 됨';
-    app.innerHTML = '<div class="gate"><div><img class="logo" src="logo.png" alt="완벽한토익"><h1>' + title + '</h1><p>시험 결과예요. 이 화면을 사진으로 찍어 보내 주시면 어디를 고칠지 볼 수 있어요.</p><div class="sum">' + row('수업한 시간', min < 1 ? '1분 안 됨' : Math.round(min) + '분') + row('끊긴 횟수', LOG.drops + '번') + row('끊겨 있던 시간', Math.round(LOG.down / 1000) + '초') + row('소리 빠진 비율', (avg(LOG.loss) * 100).toFixed(1) + '%') + row('늦게 들리는 정도', Math.round(avg(LOG.rtt)) + 'ms') + row('쓴 데이터', Math.round((LOG.sent + LOG.recv) / 1048576) + 'MB') + row('연결 방식', how) + row('기기', device()) + '</div><button class="sub" id="ag">다시 들어가기</button>' + (LOBBY ? '<button class="sub" id="bk">수업방 목록으로</button>' : '') + '</div></div>'; if (LOBBY) $('#bk').onclick = toLobby;
+    app.innerHTML = '<div class="gate"><div><img class="logo" src="logo.png" alt="완벽한토익"><h1>' + title + '</h1><p>시험 결과예요. 이 화면을 사진으로 찍어 보내 주시면 어디를 고칠지 볼 수 있어요.</p><div class="sum">' + (NOTE ? row('책과 필기', S.noteOk ? '저장됨' : '마지막 조금은 저장 못 함') : '') + row('수업한 시간', min < 1 ? '1분 안 됨' : Math.round(min) + '분') + row('끊긴 횟수', LOG.drops + '번') + row('끊겨 있던 시간', Math.round(LOG.down / 1000) + '초') + row('소리 빠진 비율', (avg(LOG.loss) * 100).toFixed(1) + '%') + row('늦게 들리는 정도', Math.round(avg(LOG.rtt)) + 'ms') + row('쓴 데이터', Math.round((LOG.sent + LOG.recv) / 1048576) + 'MB') + row('연결 방식', how) + row('기기', device()) + '</div><button class="sub" id="ag">다시 들어가기</button>' + (LOBBY ? '<button class="sub" id="bk">수업방 목록으로</button>' : '') + '</div></div>'; if (LOBBY) $('#bk').onclick = toLobby;
     $('#ag').onclick = function () { location.reload(); };
   });
 }
