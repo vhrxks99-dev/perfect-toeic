@@ -244,7 +244,7 @@ function addPeer(p) {
 }
 function mkPc(q) {
   if (q.pc) { q.pc.onconnectionstatechange = q.pc.onicecandidate = null; q.pc.close(); }
-  var pc = q.pc = new RTCPeerConnection({ iceServers: ICE, bundlePolicy: 'max-bundle', iceTransportPolicy: hash.get('relay') === '1' ? 'relay' : 'all' }); q.q = []; q.out = []; q.sending = false; q.born = Date.now(); q.live = false;
+  var pc = q.pc = new RTCPeerConnection({ iceServers: ICE, bundlePolicy: 'max-bundle', iceTransportPolicy: hash.get('relay') === '1' ? 'relay' : 'all' }); q.q = []; q.out = []; q.rq = []; q.sending = false; q.born = Date.now(); q.live = false;
   pc.onicecandidate = function (e) { if (e.candidate) signal(q.id, { k: 'ice', g: q.gen, c: e.candidate.toJSON() }); };
   pc.onconnectionstatechange = function () { if (q.pc === pc) onState(q); };
   pc.ondatachannel = function (e) { bindDc(q, e.channel); };
@@ -324,10 +324,10 @@ function tick() {
     if (last > (q.downAt ? 3500 : 8000)) revive(q, !q.was || since > 15000);
   });
   noteSync(); if (NOTE && S.start && Math.floor(now / 1000) % 6 === 0) noteFlush(); ensure(doc()); ensure(S.docs.find(function (d) { return d.id === S.au.id; }));
-  askAll(); if (S.au.play && auReady() && auEl.paused && !auEl.ended && !auTap) auApply(true); // 전화 등으로 멈췄으면 다시 맞춘다
+  askAll(); Object.keys(RG).forEach(askBlk); if (S.au.play && auReady() && auEl.paused && !auEl.ended && !auTap) auApply(true); // 전화 등으로 멈췄으면 다시 맞춘다
   paintWarn();
 }
-function dropPeer(id) { var q = S.peers[id]; if (!q) return; if (q.downAt) { LOG.down += Date.now() - q.downAt; if (!q.live && !q.inRoom) { /* 나간 것 */ } } delete S.peers[id]; if (q.pc) { q.pc.onconnectionstatechange = null; q.pc.close(); } if (q.vad) q.vad.stop(); [q.ae, q.se].forEach(function (a) { if (a) a.remove(); }); tuneAll(); buildTiles(); paintShot(); paintWarn(); }
+function dropPeer(id) { var q = S.peers[id]; if (!q) return; if (q.downAt) { if (q.inRoom) LOG.down += Date.now() - q.downAt; else LOG.drops--; } delete S.peers[id]; if (q.pc) { q.pc.onconnectionstatechange = null; q.pc.close(); } if (q.vad) q.vad.stop(); [q.ae, q.se].forEach(function (a) { if (a) a.remove(); }); tuneAll(); buildTiles(); paintShot(); paintWarn(); }
 
 /* 카메라·마이크가 운영체제 때문에 꺼졌으면 다시 켠다(아이패드에서 전화 오거나 다른 앱을 볼 때) */
 async function reviveMedia() {
@@ -350,10 +350,11 @@ function bindDc(q, dc) {
     dc.onmessage = function (e) { if (typeof e.data !== 'string') return; try { onMsg(q, JSON.parse(e.data)); } catch (x) { console.warn('msg', x); } };
   } else { q.f = dc; dc.binaryType = 'arraybuffer'; dc.bufferedAmountLowThreshold = 256 * 1024; dc.onmessage = function (e) { onFile(q, e.data); }; dc.onopen = function () { pump(q); }; }
 }
-function hello(q) { var h = q.held; say(q, { t: 'hello', name: ME.name, role: ME.role, nb: h ? null : nbMsg(), docs: h ? [] : S.docs.map(meta), view: !h && S.v.n ? S.v : null, have: h ? [] : Object.keys(S.files), au: !h && S.au.n ? auMsg() : null }); if (!h) sendInk(q); }
-var LESSON = /^(ink|pt|del|doc|view|au|have|nb|rm)$/; // 노트가 정해지기 전 학생에게는 안 보내고, 옛 노트를 보는 기기 것은 안 받는다
+function hello(q) { var h = q.held; say(q, { t: 'hello', v: 2, rg: !h && noteOn() ? S.docs.filter(function (d) { return d.kind !== 'blank' && canLib(d.id); }).map(function (d) { return d.id; }) : [], name: ME.name, role: ME.role, nb: h ? null : nbMsg(), docs: h ? [] : S.docs.map(meta), view: !h && S.v.n ? S.v : null, have: h ? [] : Object.keys(S.files), au: !h && S.au.n ? auMsg() : null }); if (!h) sendInk(q); }
+var LESSON = /^(ink|pt|del|doc|view|au|have|rg|tk|nb|rm)$/; // 노트가 정해지기 전 학생에게는 안 보내고, 옛 노트를 보는 기기 것은 안 받는다
 function say(q, m) { if (q.d && q.d.readyState === 'open') try { q.d.send(JSON.stringify(m)); } catch (e) {} }
 function cast(m) { Object.values(S.peers).forEach(function (q) { if (!(q.held && LESSON.test(m.t))) say(q, m); }); }
+function peekNow() { if (S.cur && canPeek(doc()) && !$('#paper') && !$('#pk')) openPage(); } // 기다리던 책을 줄 사람이 생기면 바로 연다
 var meta = function (d) { return { id: d.id, kind: d.kind, name: d.name, pages: d.pages, size: d.size, by: d.by, mime: d.mime }; };
 var allInk = function () { return [].concat.apply([], Object.values(S.strokes)); };
 function sendInk(q) {
@@ -364,17 +365,22 @@ function addDoc(d) { if (S.docs.some(function (x) { return x.id === d.id; })) re
 /* 파일 하나는 한 사람에게서만 받는다. 둘이 같이 보내면 섞여서 깨진다(12/27 셋째 사람이 들어올 때 발견) */
 var usable = function (p) { return p.d && p.d.readyState === 'open' && (p.live || !p.was); };
 function askFile(q, d) {
+  if (d.kind !== 'blank' && !S.files[d.id] && viaPass(d.id)) { if (S.cur === d.id || S.au.id === d.id) slow(d); return; }
   if (d.kind === 'blank' || S.files[d.id] || !usable(q) || !(q.have && q.have[d.id]) || Object.values(S.peers).some(function (p) { return usable(p) && p.want && p.want[d.id]; })) return;
   q.want = q.want || {}; q.want[d.id] = 1; say(q, { t: 'want', id: d.id, from: S.part[d.id] ? S.part[d.id].got : 0 });
 }
 function askAll() { S.docs.forEach(function (d) { if (!S.files[d.id]) Object.values(S.peers).forEach(function (q) { askFile(q, d); }); }); }
 function onMsg(q, m) {
   if (m.t === 'nb') return onNb(q, m); if (m.t === 'hello' && m.nb) onNb(q, m.nb); if (m.t !== 'st' && m.t !== 'end' && (q.stale && (LESSON.test(m.t) || m.t === 'hello') || LESSON.test(m.t) && held(q))) return; if (m.t === 'hello' && held(q)) { m.docs = m.have = []; m.view = m.au = null; }
-  if (m.t === 'hello') { q.name = String(m.name || q.name).slice(0, 12); q.have = {}; (m.have || []).forEach(function (x) { q.have[x] = 1; }); (m.docs || []).forEach(function (d) { addDoc(d); askFile(q, d); }); if (m.view) onView(m.view); if (m.au) onAu(m.au); buildTiles(); }
+  if (m.t === 'hello') { q.name = String(m.name || q.name).slice(0, 12); q.v2 = m.v >= 2; q.rg = {}; if (!held(q)) (Array.isArray(m.rg) ? m.rg : []).slice(0, 200).forEach(function (x) { q.rg[x] = 1; }); q.have = {}; (m.have || []).forEach(function (x) { q.have[x] = 1; }); (m.docs || []).forEach(function (d) { addDoc(d); askFile(q, d); }); if (m.view) onView(m.view); if (m.au) onAu(m.au); buildTiles(); peekNow(); }
   else if (m.t === 'au') onAu(m);
-  else if (m.t === 'have') { (q.have = q.have || {})[m.id] = 1; askAll(); paintAu(); }
+  else if (m.t === 'have') { (q.have = q.have || {})[m.id] = 1; askAll(); paintAu(); peekNow(); }
+  else if (m.t === 'rg') { (q.rg = q.rg || {})[m.id] = 1; peekNow(); }
+  else if (m.t === 'rq') onRq(q, m);
+  else if (m.t === 'tq') onTq(q, m);
+  else if (m.t === 'tk') onTk(m);
   else if (m.t === 'st') { q.st = { mic: !!m.mic, cam: !!m.cam, screen: !!m.screen, pad: !!m.pad }; buildTiles(); paintShot(); }
-  else if (m.t === 'doc') { var isNew = !S.docs.some(function (x) { return x.id === m.d.id; }); addDoc(m.d); if (!m.nf) (q.have = q.have || {})[m.d.id] = 1; askFile(q, m.d); if (isNew && m.d.by && TEACHER) arrived(m.d); }
+  else if (m.t === 'doc') { var isNew = !S.docs.some(function (x) { return x.id === m.d.id; }); addDoc(m.d); if (!m.nf) (q.have = q.have || {})[m.d.id] = 1; askFile(q, m.d); peekNow(); if (isNew && m.d.by && TEACHER) arrived(m.d); }
   else if (m.t === 'rm' && q.role === 't') dropDoc(String(m.id));
   else if (m.t === 'want') { if (S.files[m.id]) { q.out.push({ id: m.id, from: Math.max(0, +m.from || 0) }); pump(q); } }
   else if (m.t === 'ak') onAck(q, m);
@@ -384,45 +390,134 @@ function onMsg(q, m) {
   else if (m.t === 'pt') { var s = findInk(m.k, m.id); if (s) { s.p = s.p.concat(m.p); touch(m.k); paintInk(); } }
   else if (m.t === 'del') { m.ids.forEach(killInk); paintInk(); }
   else if (m.t === 'chat') { addChat(q.name, m.x, false); }
-  else if (m.t === 'end' && q.role === 't') finish('선생님이 수업을 끝냈어요');
+  else if (m.t === 'end' && q.role === 't') Promise.race([noteFlush(), new Promise(function (r) { setTimeout(r, NOTE ? 8000 : 250, false); })]).then(function (ok) { S.noteOk = ok; finish('선생님이 수업을 끝냈어요'); });
+}
+/* 보는 쪽 먼저(12/28 원장님): 책을 128KB 조각으로 나눠, 지금 보는 쪽에 필요한 조각부터 달라고 한다.
+   선생님은 자료실에서, 학생은 선생님께 받는다. 책 전체는 예전처럼 뒤에서 이어 받고, 다 오면 조각은 버린다.
+   옛 화면을 켜 둔 사람(v 없음)과는 예전 방식 그대로 주고받는다. */
+var BLK = 131072, RG = {}, PASS = {};
+var pkey = function () { return S.cur + ':' + S.page + ':' + span(); };
+var libId = function (id) { return id.slice(1).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5'); };
+var giver = function (id) { return Object.values(S.peers).find(function (q) { return q.v2 && usable(q) && ((q.have && q.have[id]) || (q.rg && q.rg[id])); }); };
+var canLib = function (id) { return noteOn() && /^L[0-9a-f]{32}$/.test(id) && !(RG[id] && RG[id].no); };
+var canPeek = function (d) { return !!d && d.kind === 'pdf' && !S.files[d.id] && d.size > 0 && (canLib(d.id) || !!giver(d.id)); };
+/* 표(PASS): 자료실에서 그 책만 세 시간 꺼낼 수 있는 한 줄. 선생님이 만들어 데이터 채널로 준다 */
+var viaPass = function (id) { return /^L[0-9a-f]{32}$/.test(id) && !canLib(id) && !(PASS[id] && PASS[id].no) && !!(PASS[id] && PASS[id].k || passer(id)); };
+var passer = function (id) { return Object.values(S.peers).find(function (q) { return q.v2 && usable(q) && q.rg && q.rg[id]; }); };
+function passOf(id) { // 표가 없거나 다 됐으면 달라고 한다. 4초 안에 안 오면 예전 길로
+  var K = PASS[id] = PASS[id] || {}; if (K.k && Date.now() < K.e) return Promise.resolve(K.k); if (K.p) return K.p; var q = passer(id); if (!q) return Promise.reject(new Error('pass'));
+  K.k = null; say(q, { t: 'tq', id: id });
+  return K.p = new Promise(function (ok, no) { K.ok = ok; setTimeout(function () { no(new Error('pass')); }, 4000); }).finally(function () { K.p = K.ok = null; });
+}
+var made = {};
+async function onTq(q, m) {
+  var id = String(m.id); if (held(q) || !canLib(id) || !S.docs.some(function (d) { return d.id === id; })) return;
+  try { var k = await myPass(id), R = RG[id]; if (!held(q)) say(q, { t: 'tk', id: id, k: k, b: R ? Object.keys(R.b).slice(0, 240).map(Number) : [] }); } catch (e) {} // 내가 첫 쪽을 여는 데 쓴 조각도 알려 줘서 한 번에 받게
+}
+function myPass(id) { // 꺼낼 수 있는 사람이 표를 만든다(한 번 확인하고 두 시간 반 동안 다시 쓴다)
+  var M = made[id]; if (M && Date.now() < M.e) return M.p; M = made[id] = { e: Date.now() + 2.5 * 36e5 };
+  return M.p = libCall('/pass?id=' + libId(id)).then(function (r) { return r.json(); }).then(function (j) { if (!j.k) throw new Error('pass'); return j.k; }).catch(function (e) { if (made[id] === M) M.e = Date.now() + 60000; throw e; });
+}
+function onTk(m) { var K = PASS[m.id]; if (!K || !K.ok || !/^[\w-]{20,600}\.[0-9a-f]{64}$/.test(m.k)) return; K.k = m.k; K.e = Date.now() + 2.4 * 36e5; K.ok(m.k); var d = S.docs.find(function (x) { return x.id === m.id; }); if (Array.isArray(m.b) && S.cur === m.id && canPeek(d)) { var R = peekOf(d.id, d.size); m.b.slice(0, 240).forEach(function (n) { if (!R.b[n] && !R.w[n]) blk(d.id, n).catch(function () {}); }); } }
+async function rangeOf(id, a, e) {
+  var g = { Range: 'bytes=' + a + '-' + (e - 1) }, r; if (canLib(id)) { var k = await myPass(id).catch(function () { return null; }); if (k) { g['X-Pass'] = k; r = await fetch(LIB + '/book', { headers: g }); } else r = await libCall('/file?id=' + libId(id), { headers: g }); } else { g['X-Pass'] = await passOf(id); r = await fetch(LIB + '/book', { headers: g }); }
+  if (r.status !== 206) { if (r.body) r.body.cancel(); throw new Error(r.status >= 500 ? 'net' : 'range'); } var x = await r.arrayBuffer(); if (x.byteLength !== e - a) throw new Error('range'); return x;
+}
+var slowing = {};
+async function slow(d) { // 책 전체를 뒤에서 조금씩. 목소리가 먼저라 받은 시간만큼 쉰다(음원은 바로 틀어야 하니 안 쉰다)
+  var id = d.id; if (slowing[id]) return; slowing[id] = 1; var bad = 0, aud = d.kind === 'aud', wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var on = function () { return !S.files[id] && viaPass(id) && (S.cur === id || S.au.id === id) && S.docs.some(function (x) { return x.id === id; }); };
+  try {
+    if (d.kind === 'pdf') await wait(3000); var p = S.part[id]; if (!p || p.size !== d.size) p = S.part[id] = { size: d.size, got: 0, blobs: [], tail: [], n: 0 }; p.src = 'lib';
+    while (on() && p.got < p.size) { var t = Date.now(), at = p.got; if (RG[id] && Object.keys(RG[id].w).length) { await wait(200); continue; }
+      try { var x = await rangeOf(id, at, Math.min(at + 4194304, p.size)); if (S.part[id] !== p || p.got !== at) return; p.blobs.push(new Blob(p.tail.concat([x]))); p.tail = []; p.n = 0; p.got += x.byteLength; bad = 0; var c = Math.floor(p.got / p.size * 100); if (c !== p.pct) { p.pct = c; paintAu(); var e = $('#ld'); if (e && S.cur === id) e.textContent = '자료 받는 중 ' + c + '%'; } gotTo(id); }
+      catch (err) { if (/range|pass/.test(err.message) || ++bad > 4) { (PASS[id] = PASS[id] || {}).no = true; return; } await wait(1500); }
+      if (!aud && d.kind === 'pdf') await wait(Math.min(3000, Date.now() - t));
+    }
+    if (p.got === p.size && S.part[id] === p && !S.files[id]) { S.files[id] = new Blob(p.blobs.concat(p.tail), { type: d.mime || '' }); delete S.part[id]; whole(id); cast({ t: 'have', id: id }); if (S.cur === id && !$('#paper')) openPage(); if (S.au.id === id) auApply(); paintAu(); }
+  } finally { delete slowing[id]; }
+}
+function peekOf(id, size) {
+  if (RG[id]) return RG[id]; var R = RG[id] = { size: size, b: {}, w: {}, ask: {}, busy: 0, no: false }, N = Math.ceil(size / BLK), l = [0, 1]; for (var i = Math.max(2, N - 4); i < N; i++) l.push(i);
+  l.forEach(function (n) { if (n < N) blk(id, n).catch(function () {}); }); return R; // 책은 늘 앞과 맨 끝부터 읽으니 한 번에 받아 둔다
+}
+var aheadT; function ahead(d) { // 받는 중인 책은 다음 두 쪽을 미리 받아 둔다
+  clearTimeout(aheadT); if (S.files[d.id]) return; var a = S.page + span(); aheadT = setTimeout(async function () { try { for (var n = a; n < a + 2 && n <= d.pages; n++) { if (S.cur !== d.id || S.files[d.id]) return; await (await (await pdfOf(d.id)).getPage(n)).getOperatorList(); } } catch (e) {} }, 300);
+}
+function blk(id, n) {
+  var f = S.files[id], R = RG[id], p = S.part[id], a = n * BLK, size = f ? f.size : R ? R.size : 0, e = Math.min(a + BLK, size), u8 = function (x) { return new Uint8Array(x); };
+  if (!(n >= 0 && a < size)) return Promise.reject(new Error('blk'));
+  if (f) return f.slice(a, e).arrayBuffer().then(u8); if (R.b[n]) return Promise.resolve(R.b[n]);
+  if (p && p.size === size && p.got >= e) return new Blob(p.blobs.concat(p.tail)).slice(a, e).arrayBuffer().then(u8);
+  return new Promise(function (ok) { (R.w[n] = R.w[n] || []).push(ok); clearTimeout(R.t); R.t = setTimeout(function () { askBlk(id); }, 0); });
+}
+function setBlk(id, n, x) { var R = RG[id]; if (!R) return; if (!S.files[id]) R.b[n] = x; var w = R.w[n] || []; delete R.w[n]; delete R.ask[n]; w.forEach(function (f) { f(x); }); }
+function askBlk(id) { // 아직 안 달라고 한 조각을 달라고 한다. 준다던 사람이 끊겼거나 9초 동안 아무것도 안 오면 다시
+  var R = RG[id]; if (!R || S.files[id]) return whole(id); var now = Date.now(), q = giver(id), lib = canLib(id) || viaPass(id);
+  var need = Object.keys(R.w).map(Number).sort(function (a, b) { return a - b; }).filter(function (n) { var k = R.ask[n]; return !k || (k.q ? k.q !== q || k.dc !== q.f || now - Math.max(k.at, q.rgAt || 0) > 9000 : now - k.at > 20000); }); if (!need.length) return;
+  if (lib) { while (need.length && R.busy < 6) { var g = [need.shift()]; while (need.length && need[0] === g[g.length - 1] + 1 && g.length < 16) g.push(need.shift()); libPart(id, g); } return; }
+  if (!q) return; need = need.slice(0, 64); need.forEach(function (n) { R.ask[n] = { q: q, dc: q.f, at: now }; }); say(q, { t: 'rq', id: id, b: need });
+}
+async function libPart(id, g) {
+  var R = RG[id], a = g[0] * BLK, e = Math.min((g[g.length - 1] + 1) * BLK, R.size); R.busy++; g.forEach(function (n) { R.ask[n] = { at: Date.now() }; });
+  try {
+    var x = new Uint8Array(await rangeOf(id, a, e)); g.forEach(function (n, i) { setBlk(id, n, x.slice(i * BLK, (i + 1) * BLK)); }); R.bad = 0;
+  } catch (err) { g.forEach(function (n) { delete R.ask[n]; }); if (!canLib(id)) { if (/range|pass/.test(err.message) || (R.bad = (R.bad || 0) + 1) > 2) (PASS[id] = PASS[id] || {}).no = true; } else if (/range|열 수 없는|찾지 못/.test(err.message) || (R.bad = (R.bad || 0) + 1) > 2) { R.no = true; if (R.fail) R.fail(err); } }
+  R.busy--; if (RG[id] === R && !R.no) setTimeout(function () { askBlk(id); }, R.bad ? 700 : 0);
+}
+function whole(id) { var R = RG[id]; if (!R || !S.files[id]) return; R.b = {}; Object.keys(R.w).forEach(function (n) { blk(id, +n).then(function (x) { setBlk(id, n, x); }); }); }
+function gotTo(id) { var R = RG[id], p = S.part[id]; if (R && p) Object.keys(R.w).forEach(function (n) { if (p.got >= Math.min((+n + 1) * BLK, p.size)) blk(id, +n).then(function (x) { setBlk(id, n, x); }); }); }
+function onRq(q, m) { // 학생이 달라는 조각. 나도 아직 없으면 자료실에서 먼저 받아 준다
+  var id = String(m.id), d = S.docs.find(function (x) { return x.id === id; }); if (!d || !Array.isArray(m.b) || !S.files[id] && !canPeek(d) || held(q)) return; if (!S.files[id]) peekOf(id, d.size); var dc = q.f;
+  m.b.slice(0, 64).forEach(function (n) { blk(id, Math.floor(+n)).then(function (x) { if (q.f === dc) { q.rq.push({ id: id, n: Math.floor(+n), x: x }); pump(q); } }, function () {}); });
 }
 /* 큰 교재도 되게: 파일을 통째로 메모리에 올리지 않고 조금씩 읽어 보내고, 끊기면 받은 데부터 이어 받는다 */
 /* 목소리가 먼저다: 받는 쪽이 「여기까지 받았다」고 알려 주는 데 걸린 시간을 재서, 늦어지면 바로 줄여 보낸다.
    한꺼번에 밀어 넣으면 공유기에 줄이 쌓여 목소리와 연결 확인 신호까지 밀리고 끊긴다(12/27 원장님 아이패드). */
 async function pump(q) {
-  if (q.sending || !q.out.length || !q.f || q.f.readyState !== 'open') return; q.sending = true; var dc = q.f;
+  if (q.sending || !(q.out.length || q.rq.length) || !q.f || q.f.readyState !== 'open') return; q.sending = true; var dc = q.f;
+  if (!q.pace || q.pace.dc !== dc) q.pace = { dc: dc, seg: 0, sent: 0, ack: 0, win: 65536, best: 1e9, marks: [], cut: 0 }; var P = q.pace;
   var wait = function (ms) { return new Promise(function (r) { q.wakeUp = r; setTimeout(r, ms); }); };
-  try { while (q.out.length && dc.readyState === 'open') {
-    var w = q.out.shift(), file = S.files[w.id]; dc.send(JSON.stringify({ id: w.id, size: file.size, from: w.from }));
-    var P = q.pace = { id: w.id, sent: w.from, ack: w.from, win: 65536, best: 1e9, marks: [], cut: 0 };
+  var open = function (h) { h.g = ++P.seg; dc.send(JSON.stringify(h)); };
+  var put = async function (part, off) {
+    while (P.sent - P.ack >= P.win && dc.readyState === 'open' && q.f === dc) await wait(1000);
+    if (dc.readyState !== 'open' || q.f !== dc) throw 0;
+    dc.send(part); P.sent += part.byteLength; P.marks.push([P.seg, off + part.byteLength, P.sent, performance.now()]);
+  };
+  var first = async function () { var any = false; while (q.rq.length) { var k = q.rq.shift(), a = k.n * BLK; any = true; open({ id: k.id, rg: k.n, size: k.x.length }); for (var i = 0; i < k.x.length; i += CHUNK) await put(k.x.slice(i, i + CHUNK), i); } return any; };
+  try { while ((q.out.length || q.rq.length) && dc.readyState === 'open') {
+    await first(); if (!q.out.length) continue;
+    var w = q.out.shift(), file = S.files[w.id]; if (!file) continue; open({ id: w.id, size: file.size, from: w.from });
     for (var o = w.from; o < file.size; o += 64 * CHUNK) {
       var buf = await file.slice(o, o + 64 * CHUNK).arrayBuffer();
       for (var i = 0; i < buf.byteLength; i += CHUNK) {
-        while (P.sent - P.ack >= P.win && dc.readyState === 'open' && q.f === dc) await wait(1000);
-        if (dc.readyState !== 'open' || q.f !== dc) throw 0;
-        var part = buf.slice(i, i + CHUNK); dc.send(part); P.sent += part.byteLength; P.marks.push([P.sent, performance.now()]);
+        if (await first()) open({ id: w.id, size: file.size, from: o + i });
+        await put(buf.slice(i, i + CHUNK), o + i);
       }
     }
   } } catch (e) {} if (q.f === dc) q.sending = false;
 }
 function onAck(q, m) {
-  var P = q.pace; if (!P || P.id !== m.id || m.n <= P.ack) return; var now = performance.now(), t = 0;
-  while (P.marks.length && P.marks[0][0] <= m.n) t = P.marks.shift()[1]; P.ack = m.n;
+  var P = q.pace; if (!P) return; var g = m.g || P.seg, now = performance.now(), t = 0, k;
+  while ((k = P.marks[0]) && (k[0] < g || k[0] === g && k[1] <= m.n)) { t = k[3]; P.ack = k[2]; P.marks.shift(); }
   if (t) { var d = now - t; P.best = Math.min(P.best, d); P.last = d;
     if (d > P.best + 90) { if (now - P.cut > d) { P.win = Math.max(4 * CHUNK, P.win * (d > P.best + 300 ? .5 : .8)); P.cut = now; } } else P.win = Math.min(3145728, P.win + CHUNK); }
   if (q.wakeUp) q.wakeUp();
 }
 function onFile(q, data) {
-  if (typeof data === 'string') { var h = JSON.parse(data), old = S.part[h.id], from = Math.max(0, +h.from || 0); q.rx = null; if (!(h.size > 0 && h.size <= MAX_FILE)) return;
-    q.rx = { id: h.id, n: from, ak: from, size: h.size }; if (S.files[h.id]) return;
+  if (typeof data === 'string') { var h = JSON.parse(data), old = S.part[h.id], from = Math.max(0, +h.from || 0); q.rx = null;
+    if (h.rg >= 0) { if (h.size > 0 && h.size <= BLK) q.rx = { id: h.id, rg: h.rg, n: 0, ak: 0, size: h.size, g: h.g, a: [] }; return; }
+    if (!(h.size > 0 && h.size <= MAX_FILE)) return;
+    q.rx = { id: h.id, n: from, ak: from, size: h.size, g: h.g }; if (S.files[h.id]) return;
     if (!old || old.size !== h.size) { if (from) { if (q.want) delete q.want[h.id]; return; } old = S.part[h.id] = { size: h.size, got: 0, blobs: [], tail: [], n: 0 }; }
     old.src = q; return; }
   var x = q.rx; if (!x) return; var id = x.id, at = x.n, r = S.part[id]; x.n += data.byteLength;
-  if (x.n - x.ak >= 2 * CHUNK || x.n >= x.size) { x.ak = x.n; say(q, { t: 'ak', id: id, n: x.n }); } // 버리는 것도 받았다고 알려야 보내는 쪽이 멈추지 않는다
+  if (x.n - x.ak >= 2 * CHUNK || x.n >= x.size) { x.ak = x.n; say(q, { t: 'ak', id: id, n: x.n, g: x.g }); } // 버리는 것도 받았다고 알려야 보내는 쪽이 멈추지 않는다
+  if (x.a) { q.rgAt = Date.now(); x.a.push(new Uint8Array(data)); if (x.n >= x.size) { var u = new Uint8Array(x.n), z = 0; x.a.forEach(function (c) { u.set(c, z); z += c.length; }); q.rx = null; if (RG[id] && x.n === Math.min(BLK, RG[id].size - x.rg * BLK)) setBlk(id, x.rg, u); } return; }
   if (!r || r.src !== q || at > r.got || x.n <= r.got || x.n > r.size) return; if (at < r.got) data = data.slice(r.got - at);
-  r.tail.push(data); r.n += data.byteLength; r.got += data.byteLength; if (r.n >= 4194304) { r.blobs.push(new Blob(r.tail)); r.tail = []; r.n = 0; }
+  r.tail.push(data); r.n += data.byteLength; r.got += data.byteLength; if (r.n >= 4194304) { r.blobs.push(new Blob(r.tail)); r.tail = []; r.n = 0; } gotTo(id);
   var pct = Math.floor(r.got / r.size * 100); if (pct !== r.pct) { r.pct = pct; if (S.cur === id) { var e = $('#ld'); if (e) e.textContent = '자료 받는 중 ' + pct + '%'; } if (S.au.id === id) paintAu(); if (pct % 5 === 0) say(q, { t: 'got', id: id, p: pct }); }
-  if (r.got === r.size) { S.files[id] = new Blob(r.blobs.concat(r.tail)); delete S.part[id]; if (q.want) delete q.want[id]; q.rx = null; cast({ t: 'have', id: id }); if (S.cur === id) openPage(); if (S.au.id === id) auApply(); }
+  if (r.got === r.size) { S.files[id] = new Blob(r.blobs.concat(r.tail)); delete S.part[id]; if (q.want) delete q.want[id]; q.rx = null; whole(id); cast({ t: 'have', id: id }); if (S.cur === id && !$('#paper')) openPage(); if (S.au.id === id) auApply(); }
 }
 
 /* ───────── 수업 노트(12/28 원장님) ─────────
@@ -436,7 +531,7 @@ function touch(k) { if (NOTE) NOTE.dirty[k] = 1; }
 function noteSay(t) { noteMsg = t; var e = $('#nbS'); if (e) e.textContent = t; }
 var nbMsg = function () { return { t: 'nb', n: S.nb.n, id: S.nb.id, ok: S.nb.ok || [] }; };
 function clearRoom() { // 다른 학생 노트로 바뀔 때 모두의 화면에서 치운다
-  S.docs = []; S.strokes = {}; S.dead = {}; S.at = {}; S.cur = null; S.page = 1; S.zoom = 1; S.v = { n: S.v.n }; S.part = {}; if (S.au.id) { auEl.pause(); S.au = { id: null, play: false, t: 0, r: 1, n: S.au.n, by: '', at: 0 }; paintAu(); }
+  S.docs = []; S.strokes = {}; S.dead = {}; S.at = {}; S.cur = null; S.page = 1; S.zoom = 1; S.v = { n: S.v.n }; S.part = {}; RG = {}; PASS = {}; pdfs = {}; if (S.au.id) { auEl.pause(); S.au = { id: null, play: false, t: 0, r: 1, n: S.au.n, by: '', at: 0 }; paintAu(); }
   Object.keys(S.files).forEach(function (id) { if (id[0] !== 'L') { delete S.files[id]; delete pdfs[id]; } }); if (S.tool) { S.tool = null; paintTools(); } openPage();
 }
 function onNb(q, m) {
@@ -478,7 +573,7 @@ async function openNote(ids) {
   if (!same) { if (!keep) clearRoom(); S.nb = { n: Math.max(Date.now(), S.nb.n + 1), id: x.id, ok: x.students }; }
   S.nb.ok = x.students; GUEST = null; fails = 0; S.at = Object.assign({}, st.at, S.at); NOTE = { id: x.id, students: x.students, names: x.names, fresh: !(st.docs || []).length && !x.pages.length, saved: {}, loaded: {}, dirty: {}, state: JSON.stringify(st) };
   x.pages.forEach(function (k) { NOTE.saved[k] = 1; }); Object.keys(S.strokes).forEach(function (k) { if (S.strokes[k].length) touch(k); });
-  if (!same) cast(nbMsg()); Object.values(S.peers).forEach(function (q) { if (q.sid && held(q)) q.held = true; }); (st.docs || []).forEach(function (d) { if (S.docs.some(function (y) { return y.id === d.id; })) return; addDoc(d); cast({ t: 'doc', d: d, nf: S.files[d.id] ? 0 : 1 }); });
+  if (!same) cast(nbMsg()); Object.values(S.peers).forEach(function (q) { if (q.sid && held(q)) q.held = true; }); (st.docs || []).forEach(function (d) { if (S.docs.some(function (y) { return y.id === d.id; })) return; addDoc(d); cast({ t: 'doc', d: d, nf: S.files[d.id] ? 0 : 1 }); if (d.kind !== 'blank' && canLib(d.id)) cast({ t: 'rg', id: d.id }); });
   noteSay('저장됨'); if (!S.cur && st.cur && S.docs.some(function (d) { return d.id === st.cur; })) { S.zoom = Math.max(.6, Math.min(2.6, +st.zoom || 1)); go(st.cur, +st.page || 1); toast(x.names + ' 학생이 지난번에 보던 곳을 열었어요', 5000); } else { buildList(); openPage(); }
 }
 /* 필기는 [아이디, 색, 형광펜, 굵기, 자리]. 자리는 앞 점과의 차이만 적고 촘촘한 점은 솎아 줄인다 */
@@ -504,6 +599,7 @@ function noteFlush() { return noteP = noteP.then(async function () { // 바뀐 �
   } catch (e) { console.warn('note save', e); ks.forEach(function (k) { N.dirty[k] = 1; }); noteSay('저장하지 못했어요. 다시 해 보는 중이에요'); return false; }
 }); }
 function dropDoc(id) { // 책을 목록에서 빼고 그 책 필기도 지운다
+  delete RG[id]; delete PASS[id]; if (!S.files[id]) delete pdfs[id];
   S.docs = S.docs.filter(function (d) { return d.id !== id; }); Object.keys(S.strokes).forEach(function (k) { if (k.slice(0, k.lastIndexOf(':')) === id) { S.strokes[k].forEach(function (s) { S.dead[s.id] = 1; }); delete S.strokes[k]; } });
   if (S.au.id === id) { auEl.pause(); S.au = Object.assign({}, S.au, { id: null, play: false }); paintAu(); } if (S.cur === id) { S.cur = null; if (S.tool) { S.tool = null; paintTools(); } openPage(); } else buildList();
 }
@@ -513,19 +609,23 @@ async function removeDoc(d) {
   dropDoc(d.id); cast({ t: 'rm', id: d.id }); delete L0.got[d.id]; toast('지웠어요'); noteFlush();
 }
 async function ensure(d) { // 지난 책은 자료실에서 저절로 다시 꺼낸다
-  if (!noteOn() || !d || d.id[0] !== 'L' || S.files[d.id] || getting[d.id] || bad[d.id] > Date.now()) return; getting[d.id] = 1; var u = d.id.slice(1).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5'), tell = function (t) { var e = $('#ld'); if (e && S.cur === d.id) e.textContent = t; };
-  try { var f = await libBlob(u, d.size, function (p) { tell('자료실에서 꺼내는 중 ' + p + '%'); }); if (S.files[d.id]) return; S.files[d.id] = new Blob(f, { type: d.mime || '' }); delete S.part[d.id]; cast({ t: 'have', id: d.id }); if (S.cur === d.id) openPage(); if (S.au.id === d.id) auApply(); }
+  if (!noteOn() || !d || d.id[0] !== 'L' || S.files[d.id] || getting[d.id] || bad[d.id] > Date.now()) return; getting[d.id] = 1; var u = libId(d.id), tell = function (t) { var e = $('#ld'); if (e && S.cur === d.id) e.textContent = t; };
+  try { if (canPeek(d)) await new Promise(function (r) { setTimeout(r, 2500); }); if (S.files[d.id] || !S.docs.some(function (x) { return x.id === d.id; })) return; // 보는 쪽이 먼저 오게 잠깐 기다린다
+    var f = await libBlob(u, d.size, function (p) { tell('자료실에서 꺼내는 중 ' + p + '%'); }); if (S.files[d.id]) return; S.files[d.id] = new Blob(f, { type: d.mime || '' }); delete S.part[d.id]; whole(d.id); cast({ t: 'have', id: d.id }); if (S.cur === d.id && !$('#paper')) openPage(); if (S.au.id === d.id) auApply(); }
   catch (e) { bad[d.id] = Date.now() + 15000; tell(/열 수 없는|찾지 못/.test(e.message) ? '이 책이 자료실에 없어요. 자료실에 다시 넣고 꺼내 주세요' : e.message); }
   finally { delete getting[d.id]; }
 }
 
 /* ───────── 교재 ───────── */
 var pdfP, pdfs = {}, drawNo = 0, ratio = 0.75;
-function pdfLib() { return pdfP || (pdfP = import(PDFJS + 'pdf.min.mjs').then(function (m) { m.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs'; return m; }, function (e) { pdfP = null; throw e; })); }
+function pdfLib() { return pdfP || (pdfP = import(PDFJS + 'pdf.min.mjs').then(function (m) { m.GlobalWorkerOptions.workerSrc = new URL('pdf.worker.js?v=4.10.38a', location.href.split('#')[0]).href; return m; }, function (e) { pdfP = null; throw e; })); }
 async function pdfOf(id) { // 보는 쪽만 읽는다(500MB 교재도 태블릿이 버티게)
-  if (!pdfs[id]) { var L = await pdfLib(), f = S.files[id], t = new L.PDFDataRangeTransport(f.size, null);
-    t.requestDataRange = function (a, b) { f.slice(a, b).arrayBuffer().then(function (x) { t.onDataRange(a, new Uint8Array(x)); }); };
-    pdfs[id] = L.getDocument({ range: t, rangeChunkSize: 262144, disableAutoFetch: true, disableStream: true, cMapUrl: PDFJS.replace('legacy/build/', 'cmaps/'), cMapPacked: true, standardFontDataUrl: PDFJS.replace('legacy/build/', 'standard_fonts/') }).promise; pdfs[id].catch(function () { delete pdfs[id]; }); }
+  if (!pdfs[id]) { var L = await pdfLib(), size = S.files[id] ? S.files[id].size : RG[id].size, t = new L.PDFDataRangeTransport(size, null);
+    t.requestDataRange = function (a, b) { // 다 받은 책은 파일에서, 받는 중인 책은 조각으로
+      var f = S.files[id]; if (f) return f.slice(a, b).arrayBuffer().then(function (x) { t.onDataRange(a, new Uint8Array(x)); });
+      var n0 = Math.floor(a / BLK), l = []; for (var n = n0; n * BLK < b; n++) l.push(blk(id, n));
+      Promise.all(l).then(function (p) { var o = new Uint8Array(b - a); p.forEach(function (x, i) { var at = (n0 + i) * BLK - a, c = x.subarray(Math.max(0, -at), Math.min(x.length, b - a - at)); o.set(c, Math.max(0, at)); }); t.onDataRange(a, o); }, function () {}); };
+    pdfs[id] = L.getDocument({ range: t, rangeChunkSize: BLK, disableAutoFetch: true, disableStream: true, cMapUrl: PDFJS.replace('legacy/build/', 'cmaps/'), cMapPacked: true, standardFontDataUrl: PDFJS.replace('legacy/build/', 'standard_fonts/') }).promise; pdfs[id].catch(function () { delete pdfs[id]; }); }
   return pdfs[id];
 }
 /* 학생이 숙제를 올리면 선생님께 알리고, 「열기」를 누를 때만 화면을 바꾼다(설명하던 교재가 갑자기 바뀌지 않게) */
@@ -601,6 +701,10 @@ async function takeLib(id) {
   try {
     var did = 'L' + id.replace(/-/g, ''), has = S.docs.find(function (x) { return x.id === did; });
     if (has) { markLib(id, '꺼냈어요'); $('#lib').close(); return has.kind === 'aud' ? go(did, 1) : S.cur !== did && go(did, S.at[did] || 1); }
+    if (i.mime === 'application/pdf') { // 다 받기 전에 첫 쪽부터
+      var np = 0; try { var R = peekOf(did, i.size); np = await Promise.race([pdfOf(did).then(function (p) { return p.numPages; }), new Promise(function (_, no) { R.fail = no; setTimeout(no, 20000); })]); } catch (e) { delete RG[did]; delete pdfs[did]; }
+      if (!S.joined) return; if (np) { var d = { id: did, kind: 'pdf', name: i.title, size: i.size, pages: np, by: '', mime: '' }; addDoc(d); cast({ t: 'doc', d: d, nf: 1 }); cast({ t: 'rg', id: did }); markLib(id, '꺼냈어요'); if ($('#lib').open) $('#lib').close(); return go(did, 1); }
+    }
     var a = await libBlob(id, i.size, function (p) { markLib(id, p + '%'); }); if (!S.joined) return;
     var had = S.docs.length; await upload([new File(a, i.title + ({ 'application/pdf': '.pdf', 'audio/mpeg': '.mp3' }[i.mime] || ''), { type: i.mime })], did); if (S.docs.length === had) return markLib(id, '');
     markLib(id, '꺼냈어요'); if (/^audio/.test(i.mime) || $('#lib').open) $('#lib').close();
@@ -620,20 +724,20 @@ async function putLib(files, folder, shared) {
   say1(''); if (ok) toast(ok > 1 ? '자료 ' + ok + '개를 넣었어요' : '넣었어요'); if ($('#lib') && $('#lib').open) await loadLib();
 }
 
-async function upload(files, libId) {
+async function upload(files, lid) {
   var mine = 0;
   for (var f of files) {
     if (f.size > MAX_FILE) { toast('500MB보다 큰 파일은 올릴 수 없어요'); continue; }
     var isPdf = /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name), isImg = /^image\//.test(f.type), isAud = /^audio\//.test(f.type) || /\.(mp3|m4a|wav|aac)$/i.test(f.name); if (!isPdf && !isImg && !isAud) { toast('PDF, 사진, 음원(mp3)만 올릴 수 있어요'); continue; }
-    var id = libId || rid(), buf = f, pages = 1;
+    var id = lid || rid(), buf = f, pages = 1;
     if (isAud && !await canPlay(f)) { toast('이 음원은 열 수 없어요. mp3 파일로 올려 주세요'); continue; }
-    if (isImg && !libId) { try { buf = await shrink(f); } catch (e) { toast('이 사진은 열 수 없어요'); continue; } }
+    if (isImg && !lid) { try { buf = await shrink(f); } catch (e) { toast('이 사진은 열 수 없어요'); continue; } }
     S.files[id] = buf;
     if (isPdf) try { pages = (await pdfOf(id)).numPages; } catch (e) { delete S.files[id]; toast('이 PDF는 열 수 없어요'); continue; }
     var d = { id: id, kind: isPdf ? 'pdf' : isAud ? 'aud' : 'img', mime: isAud ? audType(f) : '', name: !TEACHER && isImg ? '사진 ' + (S.docs.filter(function (x) { return x.by === ME.name && x.kind === 'img'; }).length + 1) : f.name.replace(/\.[^.]+$/, ''), pages: pages, size: buf.size, by: TEACHER ? '' : ME.name };
     addDoc(d); cast({ t: 'doc', d: d }); if (isAud) { if (!S.au.id || !S.au.play) openAu(id); if (!TEACHER) mine++; } else if (TEACHER) go(id, 1); else { mine++; if (!S.cur) go(id, 1); }
   }
-  if (noteOn() && !libId && files.length) toast('올린 자료는 오늘만 보여요. 다음 수업에도 쓸 책은 자료실에서 꺼내 주세요', 6000);
+  if (noteOn() && !lid && files.length) toast('올린 자료는 오늘만 보여요. 다음 수업에도 쓸 책은 자료실에서 꺼내 주세요', 6000);
   if (mine) toast(mine > 1 ? '자료 ' + mine + '개를 올렸어요. 선생님께 알려 드렸어요' : '올렸어요. 선생님께 알려 드렸어요');
 }
 async function shrink(f) { // 사진은 긴 쪽 2,000 으로 줄여 보낸다
@@ -748,7 +852,8 @@ function paintAu() {
 async function openPage() {
   var n = ++drawNo, st = $('#stage'), d = doc(); if (!st) return; if (d) S.at[S.cur] = S.page; buildList(); paintPg();
   if (!d) { st.innerHTML = '<div class="empty">' + ic('document-text-outline') + (TEACHER ? '<p>아래 「올리기」로 교재 PDF나 사진, LC 음원을 올리면<br>학생 화면에도 바로 보여요</p>' : '<p>선생님이 교재를 올리면 여기에 보여요<br>숙제는 아래 「올리기」로 보내 주세요</p>') + '</div>'; return; }
-  if (d.kind !== 'blank' && !S.files[d.id]) { st.innerHTML = '<div class="empty">' + ic('document-text-outline') + '<p id="ld">자료 받는 중</p></div>'; Object.values(S.peers).forEach(function (q) { askFile(q, d); }); ensure(d); return; }
+  var pk = canPeek(d); if (pk) { peekOf(d.id, d.size); ensure(d); Object.values(S.peers).forEach(function (q) { askFile(q, d); }); setTimeout(function () { var o = $('#paper'); if (n === drawNo && !(o && o.dataset.k === pkey())) st.innerHTML = '<div class="empty" id="pk">' + ic('document-text-outline') + '<p>이 쪽 여는 중</p></div>'; }, 350); }
+  if (d.kind !== 'blank' && !S.files[d.id] && !pk) { st.innerHTML = '<div class="empty">' + ic('document-text-outline') + '<p id="ld">자료 받는 중</p></div>'; Object.values(S.peers).forEach(function (q) { askFile(q, d); }); ensure(d); return; }
   keys().forEach(function (x) { needInk(x).catch(function () { setTimeout(function () { if (doc() === d) needInk(x).catch(function () {}); }, 4000); }); });
   try {
     var src, r, two = span() > 1, pg2 = null;
@@ -757,14 +862,15 @@ async function openPage() {
     else r = .7;
     if (n !== drawNo || !st.isConnected) return; ratio = r; if (two) r /= 2;
     var w = Math.round(Math.max(260, Math.min(st.clientWidth - 2 * parseFloat(getComputedStyle(st).paddingLeft), two ? 2200 : 1400)) * S.zoom), dpr = Math.min(window.devicePixelRatio || 1, 2), cw = Math.min(Math.round(w * dpr), two ? 4000 : 2800); if (two) cw -= cw % 2;
-    if (!$('#paper')) { st.innerHTML = '<div class="paper" id="paper"><canvas id="pgc"></canvas><canvas id="ink"></canvas></div>'; bindInk(); }
-    var pa = $('#paper'), c = $('#pgc'), k = $('#ink'); pa.style.width = w + 'px'; pa.style.height = Math.round(w * r) + 'px'; putView();
     var t = document.createElement('canvas'); t.width = cw; t.height = Math.round(cw * r); var g = t.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, t.width, t.height);
     if (d.kind === 'pdf') { var pw = two ? cw / 2 : cw, both = [src, pg2];
       for (var o = 0; o < 2 && both[o]; o++) { var x = both[o], h = t, hg = g; if (two) { h = document.createElement('canvas'); h.width = pw; h.height = t.height; hg = h.getContext('2d'); hg.fillStyle = '#fff'; hg.fillRect(0, 0, pw, h.height); }
         await x.render({ canvasContext: hg, viewport: x.getViewport({ scale: pw / x.getViewport({ scale: 1 }).width }) }).promise; if (n !== drawNo) return; if (two) { g.drawImage(h, o * pw, 0); h.width = h.height = 0; } } } else if (src) g.drawImage(src, 0, 0, t.width, t.height);
     if (two) { g.fillStyle = '#c9d2e3'; g.fillRect(cw / 2 - 1, 0, 2, t.height); if (!keys()[1]) { g.fillStyle = '#eef2f9'; g.fillRect(cw / 2 + 1, 0, cw / 2, t.height); } }
-    if (n !== drawNo || !st.isConnected) return; c.width = k.width = t.width; c.height = k.height = t.height; c.getContext('2d').drawImage(t, 0, 0); paintInk();
+    if (n !== drawNo || !st.isConnected) return;
+    if (!$('#paper')) { st.innerHTML = '<div class="paper" id="paper"><canvas id="pgc"></canvas><canvas id="ink"></canvas></div>'; bindInk(); }
+    var pa = $('#paper'), c = $('#pgc'), k = $('#ink'); pa.style.width = w + 'px'; pa.style.height = Math.round(w * r) + 'px'; putView();
+    c.width = k.width = t.width; c.height = k.height = t.height; c.getContext('2d').drawImage(t, 0, 0); pa.dataset.k = pkey(); paintInk(); if (d.kind === 'pdf') ahead(d);
   } catch (e) { console.warn('page', e); if (n === drawNo) { st.innerHTML = '<div class="empty">' + ic('alert-circle') + '<p>이 쪽을 열지 못했어요</p></div>'; } }
 }
 
