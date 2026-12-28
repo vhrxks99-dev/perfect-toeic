@@ -100,7 +100,7 @@ function viewLobby(want) {
 function manual(st) {
   var li = function (i, t, d) { return '<li>' + ic(i) + '<div><b>' + t + '</b><p>' + d + '</p></div></li>'; }, q = function (t, d) { return '<dt>' + t + '</dt><dd>' + d + '</dd>'; };
   return '<div class="man"><h2>비대면 수업 하는 방법</h2><h3>수업 전에</h3><ol><li>아이패드와 맥은 사파리, 갤럭시탭은 크롬, 윈도우는 크롬이나 엣지로 열어요. 카톡 안에서 열지 말고 앱이나 홈페이지의 「비대면 수업」으로 들어와 주세요.</li><li>카메라와 마이크를 쓴다는 창이 뜨면 「허용」을 눌러요.</li><li>말할 때 마이크 옆 파란 칸이 움직이면 준비가 끝났어요. 이어폰을 쓰면 소리가 울리지 않아요. LC 수업은 꼭 이어폰으로 들어요.</li><li>「수업방 들어가기」를 눌러요.</li></ol><h3>수업 중에 쓰는 단추</h3><ul>' +
-    (st ? li('folder-open-outline', '자료실', '우리 교재와 음원이 들어 있어요. 「자료실에서 꺼내기」로 고르면 학생 화면에도 바로 보여요. 책과 음원은 칸이 따로 있고, 「폴더 만들기」로 출판사별로 나눌 수 있어요. 자주 쓰는 내 자료는 「내 자료」에 한 번만 넣어 두면 다음 수업에도 꺼내 쓸 수 있고, 다른 선생님과 학생은 볼 수 없어요.') + li('document-text-outline', '이어서 하기', '자료실에서 꺼낸 책과 보던 쪽, 필기는 학생마다 따로 저절로 저장돼요. 다음 수업에 그 학생이 들어오면 보던 곳이 그대로 열려요. 지울 때는 「자료」 목록에서 책 옆 휴지통을 두 번 눌러요.') + li('add', '올리기', '교재 PDF나 사진을 올리면 학생 화면에도 바로 보여요. 쪽을 넘기거나 화면을 옮기면 학생 화면도 똑같이 움직여요. 학생이 옮겨도 같이 움직여요.') + li('musical-notes-outline', 'LC 음원', '「올리기」로 mp3를 올리면 위에 재생 막대가 생겨요. 틀거나 멈추면 학생 기기도 같이 움직여요. 학생도 틀고 멈출 수 있어요.') + li('pencil', '펜', '펜, 형광펜, 지우개를 고르고 교재 위에 바로 써요. 학생이 쓴 것도 보여요.') + li('easel-outline', '빈 칠판', '왼쪽 「자료」 목록 맨 아래에 있어요. 따로 써서 설명할 때 좋아요.') + li('desktop-outline', '화면 공유', '내 화면을 그대로 보여 줘요. 지금은 컴퓨터에서만 돼요.') + li('chatbubble-outline', '채팅', '단어나 문장을 글로 보낼 때 써요.') + li('exit-outline', '수업 끝내기', '두 번 누르면 학생 화면도 같이 끝나요.')
+    (st ? li('folder-open-outline', '자료실', '우리 교재와 음원이 들어 있어요. 「자료실에서 꺼내기」로 고르면 학생 화면에도 바로 보여요. 책과 음원은 칸이 따로 있고, 「폴더 만들기」로 출판사별로 나눌 수 있어요. 자주 쓰는 내 자료는 「내 자료」에 한 번만 넣어 두면 다음 수업에도 꺼내 쓸 수 있고, 다른 선생님과 학생은 볼 수 없어요.') + li('document-text-outline', '이어서 하기', '자료실에서 꺼낸 책과 보던 쪽, 필기는 학생마다 따로 저절로 저장돼요. 다음 수업에 그 학생이 들어오면 보던 곳이 그대로 열려요. 지울 때는 「자료」 목록에서 책 옆 휴지통을 두 번 눌러요.') + li('add', '올리기', '교재 PDF나 사진을 올리면 학생 화면에도 바로 보여요. 쪽을 넘기거나 화면을 옮기면 학생 화면도 똑같이 움직여요. 학생이 옮겨도 같이 움직여요.') + li('musical-notes-outline', 'LC 음원', '「올리기」로 mp3를 올리면 위에 재생 막대가 생겨요. 틀거나 멈추면 학생 기기도 같이 움직여요. 학생도 틀고 멈출 수 있어요.') + li('volume-high-outline', '소리 연결', '컴퓨터에서만 보여요. ETS 웹처럼 다른 탭에서 트는 소리를 학생에게 들려줘요. 먼저 그 탭을 열어 두고, 「소리 연결」을 눌러 그 탭을 고르고 「탭 오디오도 공유」를 켜세요. 학생은 보던 책을 그대로 봐요.') + li('pencil', '펜', '펜, 형광펜, 지우개를 고르고 교재 위에 바로 써요. 학생이 쓴 것도 보여요.') + li('easel-outline', '빈 칠판', '왼쪽 「자료」 목록 맨 아래에 있어요. 따로 써서 설명할 때 좋아요.') + li('desktop-outline', '화면 공유', '내 화면을 그대로 보여 줘요. 지금은 컴퓨터에서만 돼요.') + li('chatbubble-outline', '채팅', '단어나 문장을 글로 보낼 때 써요.') + li('exit-outline', '수업 끝내기', '두 번 누르면 학생 화면도 같이 끝나요.')
       : li('add', '올리기', '숙제 사진이나 PDF를 올리면 선생님이 바로 볼 수 있어요.') + li('musical-notes-outline', 'LC 음원', 'mp3도 「올리기」로 올려요. 위에 생긴 막대로 틀고 멈추면 선생님과 같이 들려요.') + li('pencil', '펜', '펜, 형광펜, 지우개로 교재 위에 써요. 선생님도 같이 봐요.') + li('folder-open-outline', '자료', '교재를 고르거나 쪽을 넘기면 선생님 화면도 똑같이 움직여요.') + li('mic', '마이크', '눌러서 내 소리를 끄고 켜요.') + li('chatbubble-outline', '채팅', '궁금한 것을 글로 보낼 때 써요.') + li('exit-outline', '나가기', '수업이 끝나면 두 번 눌러 나가요.')) +
     '</ul><h3>잘 안 될 때</h3><dl>' + q('소리가 안 들려요', '기기 소리를 키우고 화면을 한 번 눌러 보세요. 블루투스 이어폰이 다른 기기에 연결돼 있는지도 봐 주세요.') + q('내 소리나 얼굴이 안 나가요', '아래 「마이크」와 「카메라」가 꺼져 있는지 보고, 전화나 다른 화상 앱은 꺼 주세요.') + q('화면이 멈췄어요', '새로고침하고 「수업방 들어가기」를 다시 누르면 하던 수업으로 돌아가요.') + '</dl>' +
     '<div class="ask"><p><b>그래도 안 되면 바로 물어봐 주세요</b><br>카카오톡 채널 「완벽한토익」에서 도와드려요.</p><a class="sub" href="https://pf.kakao.com/_JCLYG/chat" target="_blank" rel="noopener">카카오톡으로 문의하기</a></div></div>';
@@ -255,7 +255,7 @@ async function restart(q) {
 function tx(q, i) { return q.pc.getTransceivers()[i]; }
 function cur(kind) { return S.stream ? (kind === 'a' ? S.stream.getAudioTracks() : S.stream.getVideoTracks())[0] || null : null; }
 function plug(q) {
-  var t = [cur('a'), S.cam ? cur('v') : null, S.shot && S.shot.getVideoTracks()[0] || null, S.shot && S.shot.getAudioTracks()[0] || null];
+  var t = [cur('a'), S.cam ? cur('v') : null, S.shot && S.shot.getVideoTracks()[0] || null, sndTrack()];
   t.forEach(function (tr, i) {
     var x = tx(q, i); if (!x) return;
     if (x.sender.track !== tr) x.sender.replaceTrack(tr).catch(function () {});
@@ -778,12 +778,13 @@ function undo() { var l = (S.strokes[key()] || []).filter(function (s) { return 
 /* ───────── 화면 ───────── */
 function viewRoom() {
   var b = function (id, i, t, x) { return '<button id="' + id + '" ' + (x || '') + '>' + ic(i) + '<span>' + t + '</span></button>'; };
-  var share = navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia;
+  var share = navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia, snd = share && TEACHER;
   app.innerHTML = '<div class="room"><header class="top"><img src="logo.png" alt="완벽한토익"><span class="t">비대면 수업</span><div class="r"><span id="net" role="status">' + ic('cellular') + '<em style="font-style:normal">기다리는 중</em></span><span>' + ic('time-outline') + '<em id="tm" style="font-style:normal">방금 시작</em></span></div></header>' +
     '<section class="aud" id="aud" aria-label="음원" hidden><button id="auP" class="pl"></button><button id="auB">5초 뒤로</button><button id="auF">5초 앞으로</button><b id="auN"></b><div class="tl"><span id="auT">0:00</span><input type="range" id="auS" min="0" max="1" step="0.1" value="0" aria-label="들을 곳"><span id="auL">0:00</span></div><select id="auR" aria-label="빠르기"><option value="0.8">0.8배</option><option value="1" selected>1배</option><option value="1.2">1.2배</option><option value="1.5">1.5배</option></select><label class="vo">' + ic('volume-high-outline') + '<input type="range" id="auV" min="0" max="1" step="0.05" value="1" aria-label="내 음원 소리 크기"></label><button id="auX" aria-label="음원 닫기">' + ic('close') + '</button></section>' +
+    '<section class="sndbar" id="sndbar" aria-label="소리 연결" hidden><i id="sndD"></i><p><b id="sndT" role="status"></b><span>옆 탭에서 음원을 틀면 학생에게 들려요. 다른 탭으로 바꾸려면 끊고 다시 연결해 주세요.</span></p><button id="sndX">소리 끊기</button></section>' +
     '<div class="mid" id="mid"><aside class="list" id="list"></aside><section class="stagebox"><div class="stage" id="stage"></div><div class="pg" id="pg"></div><div class="shotbox" id="shotbox" hidden><div class="shothead"><p id="shotname"></p><button id="turn">' + ic('refresh-outline') + '화면 돌리기</button></div><div class="shotwrap"><video id="shot" autoplay playsinline muted></video></div></div><div class="newdoc" id="newdoc" role="status" hidden></div><div class="newdoc" id="who" role="status" hidden></div><div class="warn" id="warn" hidden></div></section>' +
     '<aside class="side"><div class="tiles" id="tiles"></div><section class="chat" id="chat" aria-label="채팅"><div class="msgs" id="msgs"></div><form id="cf"><input id="ci" aria-label="채팅 쓰기" placeholder="메시지" maxlength="500" autocomplete="off"><button aria-label="보내기">' + ic('send') + '</button></form></section></aside></div>' +
-    '<nav class="bar"><div class="tools" id="tools" hidden></div>' + b('bMic', 'mic', '마이크') + b('bCam', 'videocam', '카메라') + (share ? b('bScr', 'desktop-outline', '화면 공유') : '') + b('bDoc', 'folder-open-outline', '자료') + b('bUp', 'add', '올리기') + b('bPen', 'pencil', '펜') + b('bChat', 'chatbubble-outline', '채팅') + b('bOut', 'exit-outline', TEACHER ? '수업 끝내기' : '나가기', 'class="out"') + '</nav></div>' +
+    '<nav class="bar"><div class="tools" id="tools" hidden></div>' + b('bMic', 'mic', '마이크') + b('bCam', 'videocam', '카메라') + (share ? b('bScr', 'desktop-outline', '화면 공유') : '') + (snd ? b('bSnd', 'volume-high-outline', '소리 연결') : '') + b('bDoc', 'folder-open-outline', '자료') + b('bUp', 'add', '올리기') + b('bPen', 'pencil', '펜') + b('bChat', 'chatbubble-outline', '채팅') + b('bOut', 'exit-outline', TEACHER ? '수업 끝내기' : '나가기', 'class="out"') + '</nav></div>' +
     '<input type="file" id="file" accept="application/pdf,image/*,audio/*,.mp3,.m4a,.wav" multiple hidden>';
   if (innerWidth <= 1080) S.docsOpen = false; if (innerWidth <= 700 || innerHeight > innerWidth) S.chatOpen = false;
   $('#bMic').onclick = function () { if (!cur('a')) return toast('마이크가 없어요'); S.mic = !S.mic; applyMe(); };
@@ -791,7 +792,7 @@ function viewRoom() {
     S.cam = !S.cam; if (!S.cam) { var v = cur('v'); if (v) { v.stop(); S.stream.removeTrack(v); } } else try { (await navigator.mediaDevices.getUserMedia({ video: V_OPT })).getVideoTracks().forEach(function (t) { S.stream.addTrack(t); }); } catch (e) { S.cam = false; toast('카메라를 켜지 못했어요'); }
     applyMe();
   };
-  if (share) $('#bScr').onclick = shareScreen;
+  if (share) $('#bScr').onclick = shareScreen; if (snd) { $('#bSnd').onclick = linkSound; $('#sndX').onclick = stopSound; paintSnd(); }
   $('#bDoc').onclick = function () { S.docsOpen = !S.docsOpen; layout(); };
   $('#bUp').onclick = function () { $('#file').click(); };
   $('#bPen').onclick = function () { if (!S.tool && !$('#shotbox').hidden) return toast('공유 화면 위에는 아직 쓸 수 없어요'); if (!S.tool && !S.cur) return toast('자료를 먼저 열어 주세요'); S.tool = S.tool ? null : S.last; paintTools(); };
@@ -808,7 +809,7 @@ function layout() { $('#mid').classList.toggle('docs', S.docsOpen); $('#list').h
 function paintBar() {
   var f = function (id, on, a, b, t) { var e = $(id); if (!e) return; e.classList.toggle('off', !on); e.setAttribute('aria-pressed', on); e.innerHTML = ic(on ? a : b) + '<span>' + t + '</span>'; };
   f('#bMic', S.mic && !!cur('a'), 'mic', 'mic-off', S.mic && cur('a') ? '마이크' : '마이크 꺼짐'); f('#bCam', S.cam && !!cur('v'), 'videocam', 'videocam-off', S.cam && cur('v') ? '카메라' : '카메라 꺼짐');
-  var s = $('#bScr'); if (s) { s.setAttribute('aria-pressed', !!S.shot); s.lastChild.textContent = S.shot ? '공유 멈추기' : '화면 공유'; }
+  var s = $('#bScr'); if (s) { s.setAttribute('aria-pressed', !!S.shot); s.lastChild.textContent = S.shot ? '공유 멈추기' : '화면 공유'; } paintSnd();
 }
 var sureRm = '', rmT;
 function buildList() {
@@ -862,8 +863,27 @@ async function shareScreen() {
   if (S.shot) return stopShare(); try { S.shot = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 12, max: 20 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch (e) { S.shot = null; return; }
   var v = S.shot.getVideoTracks()[0]; v.contentHint = 'detail'; v.onended = stopShare; pushShot(); toast('내 화면을 보여 주고 있어요');
 }
+/* 옆 탭 소리만 보내기. 화면은 보내지 않으니 학생은 보던 책을 그대로 본다 */
+function sndTrack() { return S.shot && S.shot.getAudioTracks()[0] || S.snd && S.snd.getAudioTracks()[0] || null; }
+var sndT, sndC;
+async function linkSound() {
+  if (S.snd) return stopSound(); var st;
+  if (!/Chrome\//.test(navigator.userAgent)) return toast('소리 연결은 크롬이나 엣지에서만 돼요', 6000);
+  try { st = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'browser', frameRate: { ideal: 1, max: 5 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false }, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', systemAudio: 'exclude', monitorTypeSurfaces: 'exclude' }); } catch (e) { if (e && e.name !== 'NotAllowedError') toast('소리를 연결하지 못했어요. 다시 눌러 주세요'); return; }
+  var a = st.getAudioTracks()[0], off = function () { st.getTracks().forEach(function (t) { t.onended = null; t.stop(); }); };
+  if (!S.joined) return off();
+  if (!a) { off(); return toast('소리가 빠졌어요. 다시 눌러 「탭」에서 고르고, 아래 「탭 오디오도 공유」를 켜 주세요', 9000); }
+  S.snd = st; st.getTracks().forEach(function (t) { t.onended = stopSound; }); pushShot();
+  try { sndC = new AudioContext(); var n = sndC.createAnalyser(), u = new Uint8Array(n.fftSize = 1024), at = 0; sndC.createMediaStreamSource(new MediaStream([a])).connect(n); sndC.resume();
+    sndT = setInterval(function () { n.getByteTimeDomainData(u); if (u.some(function (x) { return Math.abs(x - 128) > 2; })) at = Date.now(); S.sndOn = Date.now() - at < 1500; paintSnd(); }, 300); } catch (e) {}
+}
+function stopSound() { if (!S.snd) return; clearInterval(sndT); if (sndC) sndC.close().catch(function () {}); sndC = null; S.sndOn = false; S.snd.getTracks().forEach(function (t) { t.onended = null; t.stop(); }); S.snd = null; pushShot(); }
+function paintSnd() {
+  var b = $('#bSnd'), w = $('#sndbar'); if (!b || !w) return; b.setAttribute('aria-pressed', !!S.snd); var n = S.snd ? '소리 끊기' : '소리 연결', m = S.shot && S.shot.getAudioTracks()[0] ? '지금은 공유한 화면의 소리가 나가고 있어요' : S.sndOn ? '학생에게 소리가 나가고 있어요' : '소리가 연결됐어요. 지금은 조용해요';
+  if (b.lastChild.textContent !== n) b.lastChild.textContent = n; w.hidden = !S.snd; w.classList.toggle('on', !!S.sndOn); if ($('#sndT').textContent !== m) $('#sndT').textContent = m;
+}
 function stopShare() { if (!S.shot) return; S.shot.getTracks().forEach(function (t) { t.onended = null; t.stop(); }); S.shot = null; pushShot(); }
-function pushShot() { Object.values(S.peers).forEach(function (q) { if (q.pc && tx(q, 3)) { tx(q, 2).sender.replaceTrack(S.shot && S.shot.getVideoTracks()[0] || null).catch(function () {}); tx(q, 3).sender.replaceTrack(S.shot && S.shot.getAudioTracks()[0] || null).catch(function () {}); } }); applyMe(); }
+function pushShot() { Object.values(S.peers).forEach(function (q) { if (q.pc && tx(q, 3)) { tx(q, 2).sender.replaceTrack(S.shot && S.shot.getVideoTracks()[0] || null).catch(function () {}); tx(q, 3).sender.replaceTrack(sndTrack()).catch(function () {}); } }); applyMe(); }
 function addChat(n, x, me) { var m = $('#msgs'); if (!m) return; var w = document.createElement('p'); if (me) w.className = 'me'; else { var s = document.createElement('small'); s.textContent = n; w.append(s, document.createElement('br')); } w.append(String(x).slice(0, 500)); m.append(w); m.scrollTop = 1e9; if (!me && !S.chatOpen) { toast(n + ': ' + String(x).slice(0, 60)); $('#bChat').classList.add('off'); } }
 
 /* ───────── 연결 상태 ───────── */
@@ -888,7 +908,7 @@ function finish(title) {
   if (!S.joined) return; S.joined = false; S.au.play = false; auEl.pause(); stats().catch(function () {}).then(function () {
     var min = (Date.now() - S.start) / 60000, avg = function (a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : 0; };
     if (S.chan) { S.chan.send({ type: 'broadcast', event: 'sig', payload: { from: ME.id, to: '*', k: 'bye' } }); sb.removeChannel(S.chan); }
-    Object.keys(S.peers).forEach(dropPeer); [S.stream, S.shot].forEach(function (s) { if (s) s.getTracks().forEach(function (t) { t.stop(); }); }); if (lock) lock.release().catch(function () {});
+    Object.keys(S.peers).forEach(dropPeer); clearInterval(sndT); [S.stream, S.shot, S.snd].forEach(function (s) { if (s) s.getTracks().forEach(function (t) { t.stop(); }); }); if (lock) lock.release().catch(function () {});
     var row = function (a, b) { return '<div><span>' + a + '</span><b>' + b + '</b></div>'; }, how = LOG.relay ? '중간에서 이어 줌' : LOG.direct ? '기기끼리 바로' : '연결 안 됨';
     app.innerHTML = '<div class="gate"><div><img class="logo" src="logo.png" alt="완벽한토익"><h1>' + title + '</h1><p>시험 결과예요. 이 화면을 사진으로 찍어 보내 주시면 어디를 고칠지 볼 수 있어요.</p><div class="sum">' + (NOTE ? row('책과 필기', S.noteOk ? '저장됨' : '마지막 조금은 저장 못 함') : '') + row('수업한 시간', min < 1 ? '1분 안 됨' : Math.round(min) + '분') + row('끊긴 횟수', LOG.drops + '번') + row('끊겨 있던 시간', Math.round(LOG.down / 1000) + '초') + row('소리 빠진 비율', (avg(LOG.loss) * 100).toFixed(1) + '%') + row('늦게 들리는 정도', Math.round(avg(LOG.rtt)) + 'ms') + row('쓴 데이터', Math.round((LOG.sent + LOG.recv) / 1048576) + 'MB') + row('연결 방식', how) + row('기기', device()) + '</div><button class="sub" id="ag">다시 들어가기</button>' + (LOBBY ? '<button class="sub" id="bk">수업방 목록으로</button>' : '') + '</div></div>'; if (LOBBY) $('#bk').onclick = toLobby;
     $('#ag').onclick = function () { location.reload(); };

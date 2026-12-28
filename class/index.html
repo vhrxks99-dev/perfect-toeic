@@ -61,7 +61,8 @@ input[type=email],input[type=password]{width:100%;font-size:16px;border:2px soli
 @media(max-width:700px){.lob{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}.lob section{order:-1;padding:24px 18px 30px}.lob h1{font-size:27px}#when b{font-size:44px}.in2 .chk{grid-template-columns:minmax(0,1fr)}.lob aside{border-right:0;border-top:1px solid var(--line)}.lob aside .logo{display:none}.who{margin-top:18px}
  .man{padding:24px 20px}.man ul,.man dl{grid-template-columns:minmax(0,1fr)}.man dl{gap:2px}.man dd{margin-bottom:12px}.ask{flex-direction:column;align-items:stretch;text-align:center}}
 /* 수업 */
-.room{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden}.room>.aud{grid-row:2}.room>.mid{grid-row:3}.room>.bar{grid-row:4}
+.room{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;overflow:hidden}.room>.aud{grid-row:2}.room>.sndbar{grid-row:3}.room>.mid{grid-row:4}.room>.bar{grid-row:5}
+.sndbar{display:flex;align-items:center;gap:12px;background:var(--on);border-bottom:1px solid var(--line);padding:8px 14px;font-size:15px}.sndbar i{flex:none;width:11px;height:11px;border-radius:50%;background:#9aa8c4}.sndbar.on i{background:var(--b)}.sndbar p{flex:1;min-width:0;margin:0;display:flex;flex-wrap:wrap;gap:2px 12px;line-height:1.45}.sndbar span{color:#47556f}.sndbar button{flex:none;background:#fff;color:var(--b);font-weight:700;padding:10px 14px;white-space:nowrap}
 /* LC 음원 막대 */
 .aud{display:flex;align-items:center;gap:8px;background:#fff;border-bottom:1px solid var(--line);padding:7px 14px;font-size:15px;font-weight:600}.aud button{padding:11px 12px;font-weight:700;white-space:nowrap}.aud .pl{background:var(--b);color:#fff;padding:11px 15px}
 #auN{max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px}.tl{flex:1;min-width:120px;display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}.aud input[type=range]{flex:1;min-width:0;height:32px;accent-color:var(--b);cursor:pointer;margin:0}
@@ -137,6 +138,6 @@ input[type=email],input[type=password]{width:100%;font-size:16px;border:2px soli
 <main id="app"></main>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.115.0/dist/umd/supabase.js"></script>
-<script src="class.js?v=20261228c"></script>
+<script src="class.js?v=20261228d"></script>
 </body>
 </html>
