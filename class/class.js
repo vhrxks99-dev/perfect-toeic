@@ -72,6 +72,15 @@ async function start() {
   }
   getTurn(); viewLobby(hash.get('room'));
 }
+function isPad() { return /Android|iPad|iPhone/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); }
+/* 같은 선생님이 패드로도 들어오면 이 컴퓨터는 저절로 음원만 맡고, 패드가 나가면 원래대로 돌아온다 */
+function share2() {
+  if (ME.role !== 't' || isPad() || !S.joined) return; var P = Object.values(S.peers).filter(function (p) { return p.role === 't' && p.name === ME.name && p.st.pad; });
+  if (!S.mode && P.some(function (p) { return p.live; })) {
+    S.mode = { mic: S.mic, cam: S.cam }; S.mic = S.cam = false; applyMe();
+    toast(S.snd && !S.sndQ ? '패드로도 들어오셨어요. 이 컴퓨터는 음원만 맡을게요. 울리지 않게 컴퓨터 소리를 줄여 주세요' : S.snd ? '패드로도 들어오셨어요. 이 컴퓨터는 음원만 맡을게요' : '패드로도 들어오셨어요. 이 컴퓨터는 음원만 맡을게요. 「소리 연결」을 눌러 음원 탭을 골라 주세요', 9000);
+  } else if (S.mode && !P.length) { var o = S.mode; S.mode = null; S.mic = o.mic; S.cam = o.cam; applyMe(); toast('패드가 나갔어요. 이 컴퓨터의 마이크와 카메라를 다시 켰어요', 6000); }
+}
 function enterRoom(x) {
   clearInterval(lobT); Object.keys(watch).forEach(function (k) { account().removeChannel(watch[k]); }); watch = {};
   ROOM = x.key; TEACHER = !!(LOBBY.staff && (x.own || x.open)); ME.role = TEACHER ? 't' : 's'; S.docsOpen = TEACHER; ME.name = String(LOBBY.name || '').slice(0, 12) || '학생';
@@ -298,8 +307,8 @@ async function onSignal(m) {
 function flushIce(q) { var l = q.q; q.q = []; l.forEach(function (m) { if (m.g === q.gen) q.pc.addIceCandidate(m.c).catch(function () {}); }); }
 function onState(q) {
   var s = q.pc.connectionState;
-  if (s === 'connected') { if (q.downAt) { LOG.down += Date.now() - q.downAt; q.downAt = 0; toast('다시 연결됐어요'); } q.live = true; q.was = true; tuneAll(); }
-  else if (s === 'disconnected' || s === 'failed') { if (q.live) { q.live = false; q.downAt = Date.now(); LOG.drops++; } }
+  if (s === 'connected') { if (q.downAt) { LOG.down += Date.now() - q.downAt; q.downAt = 0; toast('다시 연결됐어요'); } q.live = true; q.was = true; tuneAll(); buildTiles(); }
+  else if (s === 'disconnected' || s === 'failed') { if (q.live) { q.live = false; q.downAt = Date.now(); LOG.drops++; buildTiles(); } }
   paintWarn();
 }
 function revive(q, hard) {
@@ -328,7 +337,7 @@ async function reviveMedia() {
 function applyMe() {
   var a = cur('a'); if (a) a.enabled = S.mic;
   Object.values(S.peers).forEach(function (q) { if (q.pc && tx(q, 0)) [cur('a'), S.cam ? cur('v') : null].forEach(function (t, i) { tx(q, i).sender.replaceTrack(t).catch(function () {}); }); });
-  cast({ t: 'st', mic: S.mic && !!a, cam: S.cam && !!cur('v'), screen: !!S.shot }); buildTiles(); paintBar();
+  cast({ t: 'st', mic: S.mic && !!a, cam: S.cam && !!cur('v'), screen: !!S.shot, pad: isPad() }); buildTiles(); paintBar();
 }
 var lock; async function wake() { try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch (e) {} }
 
@@ -337,7 +346,7 @@ function bindDc(q, dc) {
   if (dc.label === 'd') {
     q.d = dc;
     dc.onopen = function () { if (q.d !== dc) return; q.want = {};
-      q.held = held(q); hello(q); say(q, { t: 'st', mic: S.mic && !!cur('a'), cam: S.cam && !!cur('v'), screen: !!S.shot }); noteSync(); };
+      q.held = held(q); hello(q); say(q, { t: 'st', mic: S.mic && !!cur('a'), cam: S.cam && !!cur('v'), screen: !!S.shot, pad: isPad() }); noteSync(); };
     dc.onmessage = function (e) { if (typeof e.data !== 'string') return; try { onMsg(q, JSON.parse(e.data)); } catch (x) { console.warn('msg', x); } };
   } else { q.f = dc; dc.binaryType = 'arraybuffer'; dc.bufferedAmountLowThreshold = 256 * 1024; dc.onmessage = function (e) { onFile(q, e.data); }; dc.onopen = function () { pump(q); }; }
 }
@@ -364,7 +373,7 @@ function onMsg(q, m) {
   if (m.t === 'hello') { q.name = String(m.name || q.name).slice(0, 12); q.have = {}; (m.have || []).forEach(function (x) { q.have[x] = 1; }); (m.docs || []).forEach(function (d) { addDoc(d); askFile(q, d); }); if (m.view) onView(m.view); if (m.au) onAu(m.au); buildTiles(); }
   else if (m.t === 'au') onAu(m);
   else if (m.t === 'have') { (q.have = q.have || {})[m.id] = 1; askAll(); paintAu(); }
-  else if (m.t === 'st') { q.st = { mic: !!m.mic, cam: !!m.cam, screen: !!m.screen }; buildTiles(); paintShot(); }
+  else if (m.t === 'st') { q.st = { mic: !!m.mic, cam: !!m.cam, screen: !!m.screen, pad: !!m.pad }; buildTiles(); paintShot(); }
   else if (m.t === 'doc') { var isNew = !S.docs.some(function (x) { return x.id === m.d.id; }); addDoc(m.d); if (!m.nf) (q.have = q.have || {})[m.d.id] = 1; askFile(q, m.d); if (isNew && m.d.by && TEACHER) arrived(m.d); }
   else if (m.t === 'rm' && q.role === 't') dropDoc(String(m.id));
   else if (m.t === 'want') { if (S.files[m.id]) { q.out.push({ id: m.id, from: Math.max(0, +m.from || 0) }); pump(q); } }
@@ -778,10 +787,10 @@ function undo() { var l = (S.strokes[key()] || []).filter(function (s) { return 
 /* ───────── 화면 ───────── */
 function viewRoom() {
   var b = function (id, i, t, x) { return '<button id="' + id + '" ' + (x || '') + '>' + ic(i) + '<span>' + t + '</span></button>'; };
-  var share = navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia, snd = share && TEACHER;
+  var share = navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia, snd = share && TEACHER && !isPad();
   app.innerHTML = '<div class="room"><header class="top"><img src="logo.png" alt="완벽한토익"><span class="t">비대면 수업</span><div class="r"><span id="net" role="status">' + ic('cellular') + '<em style="font-style:normal">기다리는 중</em></span><span>' + ic('time-outline') + '<em id="tm" style="font-style:normal">방금 시작</em></span></div></header>' +
     '<section class="aud" id="aud" aria-label="음원" hidden><button id="auP" class="pl"></button><button id="auB">5초 뒤로</button><button id="auF">5초 앞으로</button><b id="auN"></b><div class="tl"><span id="auT">0:00</span><input type="range" id="auS" min="0" max="1" step="0.1" value="0" aria-label="들을 곳"><span id="auL">0:00</span></div><select id="auR" aria-label="빠르기"><option value="0.8">0.8배</option><option value="1" selected>1배</option><option value="1.2">1.2배</option><option value="1.5">1.5배</option></select><label class="vo">' + ic('volume-high-outline') + '<input type="range" id="auV" min="0" max="1" step="0.05" value="1" aria-label="내 음원 소리 크기"></label><button id="auX" aria-label="음원 닫기">' + ic('close') + '</button></section>' +
-    '<section class="sndbar" id="sndbar" aria-label="소리 연결" hidden><i id="sndD"></i><p><b id="sndT" role="status"></b><span>옆 탭에서 음원을 틀면 학생에게 들려요. 다른 탭으로 바꾸려면 끊고 다시 연결해 주세요.</span></p><button id="sndX">소리 끊기</button></section>' +
+    '<section class="sndbar" id="sndbar" aria-label="소리 연결" hidden><i id="sndD"></i><p><b id="sndT" role="status"></b><span id="sndH">옆 탭에서 음원을 틀면 학생에게 들려요. 다른 탭으로 바꾸려면 끊고 다시 연결해 주세요.</span></p><button id="sndX">소리 끊기</button></section>' +
     '<div class="mid" id="mid"><aside class="list" id="list"></aside><section class="stagebox"><div class="stage" id="stage"></div><div class="pg" id="pg"></div><div class="shotbox" id="shotbox" hidden><div class="shothead"><p id="shotname"></p><button id="turn">' + ic('refresh-outline') + '화면 돌리기</button></div><div class="shotwrap"><video id="shot" autoplay playsinline muted></video></div></div><div class="newdoc" id="newdoc" role="status" hidden></div><div class="newdoc" id="who" role="status" hidden></div><div class="warn" id="warn" hidden></div></section>' +
     '<aside class="side"><div class="tiles" id="tiles"></div><section class="chat" id="chat" aria-label="채팅"><div class="msgs" id="msgs"></div><form id="cf"><input id="ci" aria-label="채팅 쓰기" placeholder="메시지" maxlength="500" autocomplete="off"><button aria-label="보내기">' + ic('send') + '</button></form></section></aside></div>' +
     '<nav class="bar"><div class="tools" id="tools" hidden></div>' + b('bMic', 'mic', '마이크') + b('bCam', 'videocam', '카메라') + (share ? b('bScr', 'desktop-outline', '화면 공유') : '') + (snd ? b('bSnd', 'volume-high-outline', '소리 연결') : '') + b('bDoc', 'folder-open-outline', '자료') + b('bUp', 'add', '올리기') + b('bPen', 'pencil', '펜') + b('bChat', 'chatbubble-outline', '채팅') + b('bOut', 'exit-outline', TEACHER ? '수업 끝내기' : '나가기', 'class="out"') + '</nav></div>' +
@@ -842,16 +851,24 @@ function paintTools() {
     '<div><button data-u="1" aria-label="되돌리기">' + ic('arrow-undo-outline') + '</button>' + (TEACHER ? '<button data-x="1" aria-label="이 쪽 모두 지우기">' + ic('trash-outline') + '</button>' : '') + '</div>';
   var sure = 0; t.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var d = b.dataset; if (d.c) S.col[k] = d.c; else if (d.w) S.wd[k] = +d.w; else if (d.t) S.tool = d.t; else if (d.u) return undo(); else if (d.x) { if (Date.now() - sure > 4000) { sure = Date.now(); return toast('이 쪽 글씨를 모두 지우려면 한 번 더 눌러 주세요'); } var ids = (S.strokes[key()] || []).map(function (s) { return s.id; }); ids.forEach(killInk); cast({ t: 'del', ids: ids }); return paintInk(); } paintTools(); }; });
 }
+/* 같은 선생님이 두 기기로 들어왔을 때: 마이크도 카메라도 없는 쪽은 얼굴 칸을 빼고, 그 기기에서는 수업 소리를 내지 않는다(패드 마이크로 되돌아가 울린다) */
+function lit(st) { return !!(st.mic || st.cam); }
+function mySt() { return { mic: S.mic && !!cur('a'), cam: S.cam && !!cur('v') }; }
+function twins(q) { return Object.values(S.peers).filter(function (p) { return p !== q && p.live && p.role === 't' && p.name === (q ? q.name : ME.name); }).map(function (p) { return p.st; }).concat(q && ME.role === 't' && ME.name === q.name ? [mySt()] : []); }
+function spare(q) { return (q ? q.role : ME.role) === 't' && !lit(q ? q.st : mySt()) && twins(q).some(lit); }
+function quiet() { return !!S.mode && !mySt().mic || ME.role === 't' && !mySt().mic && twins(null).some(function (x) { return x.mic; }); }
+function hush() { var m = quiet(); Object.values(S.peers).forEach(function (q) { [q.ae, q.se].forEach(function (a) { if (a) a.muted = m; }); }); auEl.muted = m; }
 function buildTiles() {
   var t = $('#tiles'); if (!t) return; var keep = {};
   var put = function (id, name, st, stream, me) {
     keep[id] = 1; var e = t.querySelector('[data-id="' + id + '"]'); if (!e) { e = document.createElement('div'); e.className = 'tile' + (me ? ' me' : ''); e.dataset.id = id; e.innerHTML = '<p></p><video autoplay playsinline muted></video><span></span>'; t.append(e); }
     var v = $('video', e); if (stream && v.srcObject !== stream) { v.srcObject = stream; play(v); } v.hidden = !st.cam || !stream; $('p', e).textContent = st.cam ? '' : name; var h = ic(st.mic ? 'mic' : 'mic-off') + esc(name) + (me ? ' (나)' : ''); if ($('span', e).dataset.h !== h) { $('span', e).innerHTML = h; $('span', e).dataset.h = h; }
   };
-  Object.values(S.peers).forEach(function (q) { put(q.id, q.name, q.st, q.ms, false); });
+  Object.values(S.peers).forEach(function (q) { if (!spare(q)) put(q.id, q.name, q.st, q.ms, false); });
   var mv = cur('v'); if (mv && (!S.self || S.self.getTracks()[0] !== mv)) S.self = new MediaStream([mv]);
-  put('me', ME.name, { mic: S.mic && !!cur('a'), cam: S.cam && !!mv }, S.self, true);
+  if (!spare(null)) put('me', ME.name, { mic: S.mic && !!cur('a'), cam: S.cam && !!mv }, S.self, true);
   t.querySelectorAll('.tile').forEach(function (e) { if (!keep[e.dataset.id]) e.remove(); });
+  hush(); share2();
 }
 function play(v) { var p = v.play && v.play(); if (p) p.catch(function (e) { if (e && e.name === 'NotAllowedError' && !S.tapWait) { S.tapWait = true; toast('화면을 한 번 눌러 주세요. 소리가 켜져요', 8000); document.addEventListener('pointerdown', function () { S.tapWait = false; document.querySelectorAll('audio,video').forEach(function (m) { if (m.srcObject) m.play().catch(function () {}); }); }, { once: true }); } }); }
 function attach(q) {
@@ -869,7 +886,7 @@ var sndT, sndC;
 async function linkSound() {
   if (S.snd) return stopSound(); var st;
   if (!/Chrome\//.test(navigator.userAgent)) return toast('소리 연결은 크롬이나 엣지에서만 돼요', 6000);
-  try { st = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'browser', frameRate: { ideal: 1, max: 5 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false }, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', systemAudio: 'exclude', monitorTypeSurfaces: 'exclude' }); } catch (e) { if (e && e.name !== 'NotAllowedError') toast('소리를 연결하지 못했어요. 다시 눌러 주세요'); return; }
+  try { st = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'browser', frameRate: { ideal: 1, max: 5 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: S.sndQ = quiet() }, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', systemAudio: 'exclude', monitorTypeSurfaces: 'exclude' }); } catch (e) { if (e && e.name !== 'NotAllowedError') toast('소리를 연결하지 못했어요. 다시 눌러 주세요'); return; }
   var a = st.getAudioTracks()[0], off = function () { st.getTracks().forEach(function (t) { t.onended = null; t.stop(); }); };
   if (!S.joined) return off();
   if (!a) { off(); return toast('소리가 빠졌어요. 다시 눌러 「탭」에서 고르고, 아래 「탭 오디오도 공유」를 켜 주세요', 9000); }
@@ -881,6 +898,7 @@ function stopSound() { if (!S.snd) return; clearInterval(sndT); if (sndC) sndC.c
 function paintSnd() {
   var b = $('#bSnd'), w = $('#sndbar'); if (!b || !w) return; b.setAttribute('aria-pressed', !!S.snd); var n = S.snd ? '소리 끊기' : '소리 연결', m = S.shot && S.shot.getAudioTracks()[0] ? '지금은 공유한 화면의 소리가 나가고 있어요' : S.sndOn ? '학생에게 소리가 나가고 있어요' : '소리가 연결됐어요. 지금은 조용해요';
   if (b.lastChild.textContent !== n) b.lastChild.textContent = n; w.hidden = !S.snd; w.classList.toggle('on', !!S.sndOn); if ($('#sndT').textContent !== m) $('#sndT').textContent = m;
+  var h = S.sndQ ? '울리지 않게 이 컴퓨터 스피커에서는 소리가 안 나요. 패드로 들어 주세요.' : '옆 탭에서 음원을 틀면 학생에게 들려요. 다른 탭으로 바꾸려면 끊고 다시 연결해 주세요.'; if (S.snd && $('#sndH').textContent !== h) $('#sndH').textContent = h;
 }
 function stopShare() { if (!S.shot) return; S.shot.getTracks().forEach(function (t) { t.onended = null; t.stop(); }); S.shot = null; pushShot(); }
 function pushShot() { Object.values(S.peers).forEach(function (q) { if (q.pc && tx(q, 3)) { tx(q, 2).sender.replaceTrack(S.shot && S.shot.getVideoTracks()[0] || null).catch(function () {}); tx(q, 3).sender.replaceTrack(sndTrack()).catch(function () {}); } }); applyMe(); }
