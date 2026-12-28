@@ -657,10 +657,35 @@ function applyView() { // 내가 막 움직이거나 쓰는 중이면 손을 멈
   if (S.cur === v.doc && S.page === pg && S.zoom === v.z && S.two === !!v.two) return putView(); S.two = !!v.two; S.cur = v.doc; S.page = pg; S.zoom = v.z; openPage();
 }
 function putView() { var p = $('#paper'), st = $('#stage'); if (!p || S.v.doc !== S.cur) return; st.scrollLeft = S.v.x * p.offsetWidth; st.scrollTop = S.v.y * p.offsetWidth; putAt = [st.scrollLeft, st.scrollTop]; st.dataset.w = st.clientWidth + 'x' + st.clientHeight; }
-function onScroll() { // 내 손으로 움직인 것만 보낸다(맞추느라 움직인 것, 창 크기가 바뀌어 밀린 것은 빼고)
+function onScroll() { if (pinch) return; // 내 손으로 움직인 것만 보낸다(맞추느라 움직인 것, 창 크기가 바뀌어 밀린 것은 빼고)
   var p = $('#paper'), st = $('#stage'); if (!p || S.v.doc !== S.cur || S.v.page !== S.page || st.dataset.w !== st.clientWidth + 'x' + st.clientHeight) return;
   var x = Math.max(0, Math.min(st.scrollLeft, st.scrollWidth - st.clientWidth)), y = Math.max(0, Math.min(st.scrollTop, st.scrollHeight - st.clientHeight)); if (Math.abs(x - putAt[0]) < 2 && Math.abs(y - putAt[1]) < 2) return;
   putAt = [x, y]; movedAt = Date.now(); setView({ x: x / p.offsetWidth, y: y / p.offsetWidth });
+}
+/* 손가락 두 개(12/28 원장님): 움직이는 동안은 종이만 늘였다 줄이고, 손을 떼면 또렷하게 다시 그려 모두에게 보낸다.
+   펜으로 쓰는 중에 손바닥이 닿은 것은 세지 않는다. */
+var pinch = null, penAt = 0;
+function bindPinch(st) {
+  var two = function (e) { var t = e.touches; return t.length === 2 && t[0].touchType !== 'stylus' && t[1].touchType !== 'stylus' && Date.now() - penAt > 600; };
+  var at = function (e) { var a = e.touches[0], b = e.touches[1]; return { d: Math.max(20, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }; };
+  st.addEventListener('touchstart', function (e) {
+    if (e.touches.length > 2) return end(); var p = $('#paper'); if (!p || !two(e)) return; if (e.cancelable) e.preventDefault();
+    var m = at(e), r = p.getBoundingClientRect(); pinch = { d: m.d, x: m.x, y: m.y, fx: (m.x - r.left) / r.width, fy: (m.y - r.top) / r.width, w: r.width, h: r.height, left: r.left + st.scrollLeft, top: r.top + st.scrollTop, k: 1, on: false, doc: S.cur, page: S.page };
+  }, { passive: false });
+  st.addEventListener('touchmove', function (e) {
+    var g = pinch, p = $('#paper'); if (!g || !p || e.touches.length !== 2) return; if (e.cancelable) e.preventDefault(); movedAt = Date.now();
+    var m = at(e), k = m.d / g.d; if (!g.on && Math.abs(k - 1) > .06) { g.on = true; g.d = m.d; k = 1; } if (!g.on) k = 1; // 살짝 떨린 것은 확대로 보지 않는다
+    g.k = Math.max(.6, Math.min(2.6, S.zoom * k)) / S.zoom; g.x = m.x; g.y = m.y;
+    p.style.transformOrigin = '0 0'; p.style.transform = 'translate(' + (m.x - g.fx * g.w * g.k - g.left + st.scrollLeft) + 'px,' + (m.y - g.fy * g.w * g.k - g.top + st.scrollTop) + 'px) scale(' + g.k + ')';
+  }, { passive: false });
+  function end() {
+    var g = pinch, p = $('#paper'); pinch = null; if (!g || !p) return; p.style.transform = ''; if (g.doc !== S.cur || g.page !== S.page) return;
+    var box = st.getBoundingClientRect(), pad = parseFloat(getComputedStyle(st).paddingLeft), w = Math.round(g.w * g.k); if (g.on) S.zoom = Math.round(S.zoom * g.k * 100) / 100;
+    p.style.width = w + 'px'; p.style.height = Math.round(g.h * g.k) + 'px'; movedAt = Date.now();
+    setView({ x: Math.max(0, Math.max(pad, (st.clientWidth - w) / 2) + g.fx * w - (g.x - box.left)) / w, y: Math.max(0, pad + g.fy * w - (g.y - box.top)) / w }); putView(); if (g.on) openPage();
+  }
+  st.addEventListener('touchend', end); st.addEventListener('touchcancel', end);
+  ['gesturestart', 'gesturechange'].forEach(function (n) { st.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); }); // 아이패드가 화면 전체를 늘리지 않게
 }
 function zoomBy(k) { // 보던 가운데를 그대로 두고 키운다
   var p = $('#paper'), st = $('#stage'), z = Math.round(Math.max(.6, Math.min(2.6, S.zoom + k)) * 10) / 10; if (z === S.zoom) return; var a = p ? p.offsetWidth : 0, b = a * z / S.zoom, f = a ? (1 / a - 1 / b) / 2 : 0; S.zoom = z;
@@ -762,7 +787,7 @@ function near(s, p, R) { // 점이 아니라 이은 선까지의 거리로 본�
   var a = s.p; for (var i = 0; i < a.length; i += 2) { var x = a[i], y = a[i + 1], dx = i + 2 < a.length ? a[i + 2] - x : 0, dy = i + 2 < a.length ? a[i + 3] - y : 0, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p[0] - x) * dx + (p[1] - y) * dy) / l)) : 0; if (Math.hypot(x + dx * t - p[0], y + dy * t - p[1]) < R) return true; } return false;
 }
 function bindInk() {
-  var c = $('#ink'), now = null, pend = [], sendRaf = 0, fingers = {}, penAt = 0, rect;
+  var c = $('#ink'), now = null, pend = [], sendRaf = 0, fingers = {}, rect;
   var sideOf = function (e) { return span() > 1 && e.clientX - rect.left > rect.width / 2 ? 1 : 0; };
   var pt = function (e, side) { var n = span(), w = rect.width / n, x = Math.round((e.clientX - rect.left - side * w) / w * 10000); return [n > 1 ? Math.max(0, Math.min(10000, x)) : x, Math.round((e.clientY - rect.top) / w * 10000)]; }; // 쓰기 시작한 쪽을 벗어나지 않게
   var flush = function () { sendRaf = 0; if (now && pend.length) cast({ t: 'pt', k: now.k, id: now.id, p: pend }); pend = []; };
@@ -779,7 +804,7 @@ function bindInk() {
   c.addEventListener('pointermove', function (e) {
     if (e.pointerType === 'pen') penAt = Date.now();
     var f = fingers[e.pointerId];
-    if (f && (S.pen || Object.keys(fingers).length > 1)) { if (Date.now() - penAt > 400) { var n = Object.keys(fingers).length, st = $('#stage'); st.scrollTop -= (e.clientY - f[1]) / n; st.scrollLeft -= (e.clientX - f[0]) / n; } fingers[e.pointerId] = [e.clientX, e.clientY]; return; }
+    if (f && (S.pen || Object.keys(fingers).length > 1)) { if (!pinch && Date.now() - penAt > 400) { var n = Object.keys(fingers).length, st = $('#stage'); st.scrollTop -= (e.clientY - f[1]) / n; st.scrollLeft -= (e.clientX - f[0]) / n; } fingers[e.pointerId] = [e.clientX, e.clientY]; return; }
     if (!now || now.pid !== e.pointerId) return; inkAt = Date.now(); rect = c.getBoundingClientRect(); if (now.del) return wipe(e);
     var s = findInk(now.k, now.id); if (!s) return; var ev = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (!ev.length) ev = [e];
     ev.forEach(function (x) { var p = pt(x, now.side), l = s.p.length; if (Math.abs(p[0] - s.p[l - 2]) + Math.abs(p[1] - s.p[l - 1]) < 8) return; s.p.push(p[0], p[1]); pend.push(p[0], p[1]); }); touch(now.k);
@@ -816,7 +841,7 @@ function viewRoom() {
   var sure = 0; $('#bOut').onclick = function () { if (Date.now() - sure > 4000) { sure = Date.now(); return toast('끝내려면 한 번 더 눌러 주세요'); } if (TEACHER) cast({ t: 'end' }); if (NOTE) toast('필기를 저장하는 중이에요', 8000); Promise.race([NOTE ? noteFlush() : new Promise(function (r) { setTimeout(r, 250, true); }), new Promise(function (r) { setTimeout(r, 8000, false); })]).then(function (ok) { S.noteOk = ok; finish('수업이 끝났어요'); }); };
   $('#cf').onsubmit = function (e) { e.preventDefault(); var x = $('#ci').value.trim(); if (!x) return; cast({ t: 'chat', x: x }); addChat(ME.name, x, true); $('#ci').value = ''; };
   $('#file').onchange = function () { upload(Array.from(this.files)); this.value = ''; };
-  $('#stage').addEventListener('scroll', onScroll, { passive: true });
+  $('#stage').addEventListener('scroll', onScroll, { passive: true }); bindPinch($('#stage'));
   var rT; new ResizeObserver(function () { clearTimeout(rT); rT = setTimeout(function () { if ($('#stage')) openPage(); }, 180); }).observe($('#stage'));
   $('#fs2').onclick = function () { setFull(!S.full); }; paintFsShot();
   $('#turn').onclick = function () { var v = $('#shot'), a = ((+v.dataset.a || 0) + 90) % 360; v.dataset.a = a; };

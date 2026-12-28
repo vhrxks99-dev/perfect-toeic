@@ -80,7 +80,7 @@ input[type=email],input[type=password]{width:100%;font-size:16px;border:2px soli
 .list button[aria-current=true]{background:var(--on);color:var(--b)}
 .list .add{margin-top:auto;border:1.5px dashed #8eaeea;color:var(--b);display:flex;gap:7px;justify-content:center;align-items:center}.list .add svg{width:20px;height:20px}
 .stagebox{min-width:0;min-height:0;position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto}
-.stage{overflow:auto;padding:16px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.stage{touch-action:pan-x pan-y;overflow:auto;padding:16px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .paper{position:relative;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin:0 auto}
 .paper canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 #ink{pointer-events:none}.pen #ink{pointer-events:auto;touch-action:none;cursor:var(--cur,crosshair)}
@@ -141,6 +141,6 @@ input[type=email],input[type=password]{width:100%;font-size:16px;border:2px soli
 <main id="app"></main>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.115.0/dist/umd/supabase.js"></script>
-<script src="class.js?v=20261228g"></script>
+<script src="class.js?v=20261228h"></script>
 </body>
 </html>
