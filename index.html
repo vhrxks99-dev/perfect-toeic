@@ -6347,7 +6347,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       <div class="dash-list-head">선생님별 지표</div>
       <div class="dash-note" id="evNewNote" style="margin-top:0;display:none;line-height:1.9">
         <b>연장 45점</b>: 첫 등록이 끝난 학생 중 다시 결제한 학생. 처음 가르친 선생님 점수입니다.<br>
-        <b>수료 35점</b>: 수업이 끝난 학생 중 수업 듣는 중에(마지막 수업 뒤 7일 안) 본 시험으로 수료하고 카톡 점수 캡처가 있는 학생. 30일 동안 안 나오면 못 한 것으로 셉니다. 마지막 선생님 점수입니다.<br>
+        <b>수료 35점</b>: 수업이 끝난 학생 중 수업 듣는 중에(마지막 수업 뒤 7일 안) 본 시험으로 수료하고 점수가 보이는 사진이 있는 학생. 30일 동안 안 나오면 못 한 것으로 셉니다. 마지막 선생님 점수입니다.<br>
         <b>OT 뒤 등록 10점</b>: 사전 OT를 한 학생 중 14일 안에 정규 수업을 결제한 학생.<br>
         <b>출퇴근 10점</b>: 그날 첫 대면 수업에 1~10분 늦으면 1점, 10분 넘게 늦거나 출근을 안 찍으면 3점, 선생님 사정으로 24시간 안에 휴강하거나 옮기면 1점을 뺍니다.<br>
         <b>환불</b>: 1건에 3점을 합계에서 뺍니다.<br>
@@ -6423,7 +6423,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     <div class="wa-head">비대면 수업</div>
     <div class="wa-sub">수업방이 두 곳이에요. 들어갈 곳을 골라 주세요.</div>
     <!-- 2026-12-27 원장님: 완토 비대면 수업방(베타)과 디스코드를 둘 다 누를 수 있게. 디스코드는 아직 없애지 않는다. -->
-    <a class="onr" id="waClassGo" href="/class/" target="_blank" rel="noopener"><span><b>완토 비대면 수업방 <i>베타</i></b><small>설치 없이 인터넷 창에서 바로 열려요</small></span><em>들어가기</em></a>
+    <a class="onr" id="waClassGo" href="/class/" target="_blank" rel="noopener"><span><b>완토 비대면 수업방</b><small>설치 없이 인터넷 창에서 바로 열려요</small></span><em>들어가기</em></a>
     <a class="onr dc" id="waOnlineGo" href="https://discord.gg/u9UueBdmMM" target="_blank" rel="noopener"><span><b>디스코드 수업방</b><small>담당 선생님 이름이 붙은 방으로 들어가요</small></span><em>들어가기</em></a>
     <p class="onn" id="waOnlineNote"></p>
     <details><summary>디스코드가 처음이에요</summary>
@@ -6618,13 +6618,9 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       <div id="waEndGrad" class="endrv-box">
         <label>최종 점수 <input type="number" id="waEndScore" min="0" max="990" placeholder="예: 785"></label>
         <label>시험 본 날 <input type="date" id="waEndExam"></label>
-        <div class="endrv-note">수업을 듣는 중에 본 시험만 수료입니다. 마지막 수업 뒤 7일 안에 본 시험까지 됩니다.</div>
+        <div class="endrv-note">수강 중에 본 시험이면 성적이 나중에 나와도 수료입니다. 마지막 수업 뒤 7일 안에 본 시험까지 됩니다.</div>
         <div id="waEndGoalTxt" class="endrv-note"></div>
-        <label>성적표 사진 <input type="file" id="waEndCard" accept="image/*"></label>
-      </div>
-      <div id="waEndKakaoWrap" class="endrv-box">
-        <label>카톡 대화 캡처 <span class="endrv-note">(학생과 나눈 대화, 여러 장 가능)</span>
-          <input type="file" id="waEndKakao" accept="image/*" multiple></label>
+        <label>점수가 보이는 사진 한 장 (필수) <span class="endrv-note">성적표나 카톡으로 받은 점수 화면</span><input type="file" id="waEndCard" accept="image/*"></label>
       </div>
       <div id="waEndQuitWrap" class="endrv-box" style="display:none">
         <label>메모 (선택) <input type="text" id="waEndQuitMemo" maxlength="100" placeholder="예: 연락 두절"></label>
@@ -7504,7 +7500,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       var whyTxt = u.end_reason==='quit' ? '중도 퇴원' : u.end_reason==='graduated' ? '수료'
                  : u.end_reason==='noext' ? '추가 연장 없이 종료' : u.end_reason==='personal' ? '개인 사정' : '기타(옛 기록)';
       if((u.end_reason==='etc'||u.end_reason==='personal'||u.end_reason==='noext') && u.end_memo) whyTxt += ' · ' + u.end_memo;
-      var why = ended ? ('<br><span style="color:var(--muted);font-size:11.5px">'+esc(whyTxt)+'</span>') : '';
+      var why = ended ? ('<br><span style="color:var(--muted);font-size:11.5px">'+esc(whyTxt)+'</span>'+(u.end_reason!=='graduated'?'<br><a class="wa-link" data-grad-for="'+esc(u.id)+'" style="font-size:11.5px">성적 나옴, 수료로</a>':'')) : '';
       return '<td style="white-space:nowrap"><select data-status-for="'+esc(u.id)+'" style="'+st+'">'
            + '<option value="signup"'+(signup?' selected':'')+'>가입만</option>'
            + '<option value="active"'+(ended||signup?'':' selected')+'>수강 중</option>'
@@ -8381,19 +8377,24 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
   function endMemoToggle(){
     var v=endReasonNow();
     if($('waEndGrad')) $('waEndGrad').style.display = v==='graduated' ? '' : 'none';
-    if($('waEndKakaoWrap')) $('waEndKakaoWrap').style.display = v==='graduated' ? '' : 'none';
     if($('waEndQuitWrap')) $('waEndQuitWrap').style.display = v==='graduated' ? 'none' : '';
     if($('waEndSave')) $('waEndSave').textContent = v==='quit' ? '중도 퇴원으로 종료' : v==='noext' ? '추가 연장 없이 종료' : '원장님께 승인 요청';
   }
   document.querySelectorAll('input[name="waEndReason"]').forEach(function(r){ r.addEventListener('change', endMemoToggle); });
-  async function openEnd(u){
+  // 수강 중에 본 시험의 성적이 끝난 뒤에 나온 학생 (2026-12-30 원장님)
+  if($('waTable')) $('waTable').addEventListener('click',function(e){
+    var g=e.target.getAttribute && e.target.getAttribute('data-grad-for'); if(!g) return;
+    var u=(window.__wtMembers||[]).filter(function(x){return String(x.id)===g;})[0]; if(u) openEnd(u,true);
+  });
+  async function openEnd(u, late){
+    late = late===true;
     endId=u.id; endLocked=false; endPendReq=null;
-    if($('waEndWho')) $('waEndWho').textContent=(u.name||'')+' 학생을 수강 종료로 바꿉니다.';
-    ['waEndScore','waEndExam','waEndQuitMemo','waEndCard','waEndKakao'].forEach(function(k){ if($(k)) $(k).value=''; });
+    if($('waEndWho')) $('waEndWho').textContent=(u.name||'')+(late?' 학생을 수료로 바꿉니다. 원장님이 승인하면 바뀝니다.':' 학생을 수강 종료로 바꿉니다.');
+    ['waEndScore','waEndExam','waEndQuitMemo','waEndCard'].forEach(function(k){ if($(k)) $(k).value=''; });
     document.querySelectorAll('input[name="waEndReason"]').forEach(function(r){ r.checked=(r.value==='graduated'); r.closest('label').classList.remove('off'); });
     if($('waEndGoalTxt')) $('waEndGoalTxt').textContent = u.goal_score ? ('목표 점수: '+u.goal_score+' — 비교해서 「목표 달성 / 미달」이 자동으로 붙어요') : '목표 점수가 비어 있어요(회원 정보에서 먼저 적으면 달성 여부가 자동으로 붙어요)';
     $('waEndLock').style.display='none'; $('waEndPend').style.display='none';
-    $('waEndPick').style.display=''; $('waEndSave').disabled=false;
+    $('waEndPick').style.display=late?'none':''; $('waEndSave').disabled=false;
     if($('waEndErr')) $('waEndErr').textContent='';
     endMemoToggle();
     $('waEnd').classList.add('on');
@@ -8415,7 +8416,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
           +' <button type="button" class="btn" id="waEndCancel" style="padding:3px 10px;font-size:12px;margin-left:6px">요청 취소</button>';
         $('waEndPend').style.display='';
         $('waEndPick').style.display='none';
-        ['waEndGrad','waEndKakaoWrap','waEndQuitWrap'].forEach(function(k){ $(k).style.display='none'; });
+        ['waEndGrad','waEndQuitWrap'].forEach(function(k){ $(k).style.display='none'; });
         $('waEndSave').disabled=true;
         $('waEndCancel').onclick=async function(){
           var r=await sb.rpc('cancel_student_end',{req:last.id});
@@ -8427,6 +8428,10 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       if(last && last.status==='rejected' && last.decide_note){
         $('waEndPend').innerHTML='↩️ 지난 요청이 반려됐어요: '+esc(last.decide_note);
         $('waEndPend').style.display='';
+      }
+      if(late){
+        if(refund){ $('waEndLock').textContent='🔒 환불 기록이 있어 수료로 바꿀 수 없어요.'; $('waEndLock').style.display=''; $('waEndSave').disabled=true; }
+        return;
       }
       if(left>0 || refund){
         endLocked=true;
@@ -8474,22 +8479,21 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       closeEnd(); drawMembers(); await loadTeacherAlerts(); return;
     }
 
-    var kak=$('waEndKakao').files||[];
-    // 2026-10-06 원장님 「첨부 안 하더라도 수강종료 신청은 할 수 있게」 — 카톡 캡처·성적표 사진은 선택
+    // 2026-12-30 원장님: 점수가 보이는 사진 한 장은 꼭 (성적표든 카톡 화면이든)
     var score=parseInt($('waEndScore').value,10);
     if(isNaN(score)){ err.textContent='최종 점수를 적어 주세요.'; return; }
     if(!$('waEndExam').value){ err.textContent='시험 본 날을 적어 주세요.'; return; }
+    if(!$('waEndCard').files.length){ err.textContent='점수가 보이는 사진을 한 장 올려 주세요.'; return; }
     btn.disabled=true; var old=btn.textContent; btn.textContent='올리는 중…';
     try{
-      var files=await endUpload(sid,'kakao',kak);
-      files=files.concat(await endUpload(sid,'scorecard',$('waEndCard').files));
+      var files=await endUpload(sid,'scorecard',$('waEndCard').files);
       var r=await sb.rpc('request_graduation',{p_student:sid, p_score:score, p_exam:$('waEndExam').value, p_files:files});
       if(r.error) throw new Error(r.error.message);
       if(r.data && r.data.result==='auto_quit'){
         alert('환불 기록이 있어 규칙에 따라 「중도 퇴원」으로 종료됐습니다.');
         if(u){ u.status='ended'; u.end_reason='quit'; u.study=false; }
       }else{
-        alert('원장님께 승인 요청을 보냈어요. 승인되면 종료됩니다.');
+        alert('원장님께 승인 요청을 보냈어요. 승인되면 수료가 됩니다.');
       }
       closeEnd(); drawMembers(); await loadTeacherAlerts(); await renderEndReq();
     }catch(e){
@@ -8524,7 +8528,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     box.innerHTML='<div class="wa-alerts" style="display:block;margin:12px 0 4px">'
       + '<div class="wa-al-head">🎓 수강 종료 승인 대기 <span class="wa-al-badge">'+r.data.length+'</span></div>'
       + html
-      + '<div style="font-size:12.5px;color:var(--muted);margin-top:6px">카톡 캡처·성적표를 눌러 크게 보고 승인해 주세요. 승인해야 종료되고, 반려하면 수강 중으로 남아요.</div></div>';
+      + '<div style="font-size:12.5px;color:var(--muted);margin-top:6px">점수 사진을 눌러 크게 보고 승인해 주세요. 승인해야 수료가 됩니다.</div></div>';
     // 증빙은 비공개 저장통이라 10분짜리 주소를 받아 띄운다
     r.data.forEach(async function(q){
       var el=box.querySelector('[data-ev="'+q.id+'"]'); if(!el) return;
@@ -8533,7 +8537,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       var parts=await Promise.all(files.map(async function(f){
         try{ var s=await sb.storage.from('end-evidence').createSignedUrl(f.path, 600);
              if(s.error) return '';
-             return '<a href="'+s.data.signedUrl+'" target="_blank" rel="noopener" title="'+(f.kind==='scorecard'?'성적표':'카톡 캡처')+'"><img src="'+s.data.signedUrl+'" alt=""></a>';
+             return '<a href="'+s.data.signedUrl+'" target="_blank" rel="noopener" title="'+(f.kind==='scorecard'?'점수 사진':'카톡 캡처')+'"><img src="'+s.data.signedUrl+'" alt=""></a>';
         }catch(e){ return ''; }
       }));
       el.innerHTML=parts.join('')||'<span class="endrv-note">증빙을 불러오지 못했어요</span>';
@@ -19011,7 +19015,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     if(r==='mo') return '한 달만 (안 셈)';
     if(kind==='ext') return r==='yes'?'연장함':'연장 안 함';
     if(kind==='ot') return r==='yes'?'등록함':'등록 안 함';
-    return r==='yes'?'수료':(r==='nocap'?'수료, 카톡 캡처나 시험 본 날 없음':r==='late'?'수업 끝난 뒤 본 시험':'수료 못 함');
+    return r==='yes'?'수료':(r==='nocap'?'수료, 점수 사진이나 시험 본 날 없음':r==='late'?'수업 끝난 뒤 본 시험':'수료 못 함');
   }
   function ev27Cell(x){
     if(!x.d) return '<span style="color:var(--muted)">아직 없음</span>';
