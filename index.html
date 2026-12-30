@@ -4178,6 +4178,42 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
     </div>
   </div>
 </div>
+<!-- 휴강 이유 고르기 (2026-12-30 태완쌤) — 누가 쉬자고 했는지 골라야 저장된다 -->
+<style>
+#waOffAsk{z-index:100050}
+#waOffAsk .oa-l{display:flex;align-items:center;gap:11px;border:2px solid #d6e0f5;border-radius:12px;padding:14px;margin:0 0 9px;font-size:15px;font-weight:800;cursor:pointer;color:#14213d;background:#fff}
+#waOffAsk .oa-l input{width:19px;height:19px;margin:0;accent-color:#1f5fe0;flex:none}
+#waOffAsk .oa-l.on{border-color:#1f5fe0;background:#eef4ff;color:#1f5fe0}
+#waOffAsk .oa-s{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px}
+#waOffAsk .oa-s button,.oc-a button{font:inherit;cursor:pointer;border:2px solid #d6e0f5;background:#fff;border-radius:10px;padding:10px 13px;font-size:14px;font-weight:700;color:#14213d}
+#waOffAsk .oa-s button.on,.oc-a button.on{border-color:#1f5fe0;background:#1f5fe0;color:#fff}
+#waOffAsk .oa-t{display:block;font-size:13px;font-weight:800;color:#46516b;margin:4px 0 6px}
+#waOffAsk textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14.5px;border:2px solid #d6e0f5;border-radius:12px;padding:11px;min-height:66px}
+#waOffAsk .oa-p{font-size:13px;line-height:1.6;color:#46516b;margin:8px 0 12px}
+#waOffAsk .oa-go{width:100%;font-size:15.5px;padding:14px}#waOffAsk .oa-go:disabled{opacity:.4}
+.oc-c{border:2px solid #1f5fe0;border-radius:16px;background:#fff;padding:18px;margin:0 0 14px;max-width:560px}
+.oc-c h4{margin:0 0 5px;font-size:18px;line-height:1.45;color:#14213d}.oc-c p{margin:0 0 12px;font-size:14px;color:#46516b}.oc-c .oc-n{margin:10px 0 0;font-size:13px;color:#5c6780}
+.oc-a{display:grid;gap:8px}.oc-a button{text-align:left;padding:13px 14px;font-size:15px}
+.ob-t td,.ob-t th{text-align:center}.ob-t td:first-child,.ob-t th:first-child{text-align:left}
+.ob-t button{font:inherit;font-weight:800;font-size:15px;min-width:38px;min-height:34px;border:0;background:none;color:#1f5fe0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.ob-t button.bad{color:#c0342b}.ob-t .z{color:#9aa4b8}
+.ob-l{border-top:1px solid #e3e9f6;padding:11px 2px;font-size:14px;line-height:1.65}.ob-l b{color:#14213d}.ob-l .bad{color:#c0342b;font-weight:800}
+</style>
+<div class="wa-overlay" id="waOffAsk" aria-hidden="true">
+  <div class="wa-card" role="dialog" aria-labelledby="oaT">
+    <button class="wa-x" id="oaX" type="button" aria-label="닫기">&times;</button>
+    <div class="wa-head" id="oaT"></div>
+    <div class="wa-sub">누가 쉬자고 했는지 골라야 저장돼요.</div>
+    <label class="oa-l"><input type="radio" name="oaR" value="student">학생이 요청했어요</label>
+    <label class="oa-l"><input type="radio" name="oaR" value="teacher">선생님 사정이에요</label>
+    <label class="oa-l"><input type="radio" name="oaR" value="academy">학원 사정이에요</label>
+    <div class="oa-s" id="oaS" style="display:none"><button type="button" data-oas="academy:sched">학원 스케줄</button><button type="button" data-oas="academy:room">강의장</button><button type="button" data-oas="academy:closed">휴원</button><button type="button" data-oas="holiday">공휴일</button></div>
+    <label class="oa-t" for="oaN">자세한 이유</label>
+    <textarea id="oaN" maxlength="200" placeholder="예: 같은 시간에 모의고사가 있어요"></textarea>
+    <p class="oa-p" id="oaP"></p>
+    <button class="btn btn-primary oa-go" id="oaGo" type="button" disabled>휴강하기</button>
+  </div>
+</div>
 <!-- 수업 수정 — 학생은 취소·변경을 못 하므로 선생님이 여기서 직접 고친다 -->
 <div class="wa-overlay" id="waSchedEdit" aria-hidden="true">
   <div class="wa-card">
@@ -4208,7 +4244,7 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
            휴강을 누르면 '사유를 골라주세요'가 화면 밖에 찍혀 아무 일도 안 일어난 것처럼 보였다.
            휴강·결석·삭제·시간변경이 모두 이 칸을 쓰므로 위에 있는 게 맞다. -->
       <label id="waSeReasonBox">사유
-        <span class="wa-hint" id="waSeReasonHint">시간을 바꾸거나 휴강·삭제할 때 필요합니다 · 학생 화면에 그대로 보입니다</span>
+        <span class="wa-hint" id="waSeReasonHint">시간을 바꾸거나 수업을 지울 때 필요합니다. 학생 화면에 그대로 보입니다</span>
         <select id="waSeReason">
           <option value="">— 골라주세요 —</option>
           <option value="student">학생분 요청</option>
@@ -5604,6 +5640,13 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
          그래서 이 탭은 **누가 했든** 다 보여준다. 원장이 직접 고친 것도 예외 없이 남는다.
          선생님 계정에서는 RLS 가 본인 담당 수업만 내려 준다. -->
     <div class="dash-pane" data-dpane="chglog">
+      <div id="obBox" style="display:none;margin-bottom:26px">
+        <div class="dash-list-head">휴강 확인 <span style="color:var(--muted);font-weight:700;font-size:13px">두 대표만 보여요</span></div>
+        <div class="dash-note" style="margin-top:0">수업 날짜 기준이에요. 숫자를 누르면 날짜와 학생이 나와요. 학생 답은 선생님께 보이지 않으니 말씀하실 때 조심해 주세요.</div>
+        <div style="display:flex;align-items:center;gap:8px;margin:10px 0"><button class="btn btn-ghost" type="button" id="obPrev" aria-label="지난달">‹</button><b id="obM" style="min-width:96px;text-align:center"></b><button class="btn btn-ghost" type="button" id="obNext" aria-label="다음 달">›</button></div>
+        <div class="wa-table-wrap"><table class="wa-table ob-t" id="obT"></table></div>
+        <div id="obL" style="margin-top:12px"></div>
+      </div>
       <div class="dash-list-head">📝 수업 변경 기록 <span id="clCount" style="color:var(--muted);font-weight:700"></span></div>
       <div class="dash-note" style="margin-top:0">수업 시간을 옮기거나 휴강·삭제한 기록입니다. <b>누가 했는지 그대로 남습니다 — 원장님이 직접 하신 것도 포함됩니다.</b><br>기본으로 <b>수업 시작 24시간 안에 손댄 것</b>만 보여드립니다. 여유 있게 미리 바꾼 건 '범위'를 전체로 두면 나옵니다.<br>새로 잡은 수업은 여기 안 나옵니다(달력에서 보시면 됩니다).</div>
       <div class="dash-form" style="margin-top:8px">
@@ -6477,6 +6520,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     <!-- 다음 수업 강의장 사진·찾아오는 길 (2026-09-11 원장 지시) -->
     <!-- 주차했어요 (2026-09-11 원장 지시) -->
     <div id="myParkBox"></div>
+    <div id="myOffAsk"></div>
     <div id="myNextPlace"></div>
     <div class="dash-list-head">📅 내 수업 일정</div>
     <div class="wa-table-wrap"><table class="wa-table" id="myschedTable"></table></div>
@@ -11767,7 +11811,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     var lab=$('waSeReasonHint');
     if(lab) lab.innerHTML = on
       ? '<b style="color:#c0342b">시간을 바꾸셨어요 — 사유를 꼭 골라주세요</b>'
-      : '시간을 바꾸거나 휴강·삭제할 때 필요합니다 · 학생 화면에 그대로 보입니다';
+      : '시간을 바꾸거나 수업을 지울 때 필요합니다. 학생 화면에 그대로 보입니다';
   }
   ['waSeDate','waSeStart','waSeEnd'].forEach(function(id){
     if($(id)) $(id).addEventListener('change', seToggleReason);
@@ -11817,6 +11861,57 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     var f=_seRetry; _seRetry=null;
     var err=$('waSeErr'); if(err) err.textContent='';
     setTimeout(f, 0);
+  });
+  // 휴강 이유 창 (2026-12-30) — {reason:'student'|'teacher'|'academy:sched|room|closed'|'holiday', note} 또는 null
+  function waOffAsk(row){
+    return new Promise(function(done){
+      var ov=$('waOffAsk'), v='', sub='', soon=!!(row&&new Date(row.starts_at)-new Date()<864e5), boss=isOps();
+      $('oaT').textContent=(row?lfWhen(row.starts_at)+' ':'')+'수업을 휴강할까요?'; $('oaN').value='';
+      ov.querySelectorAll('[name=oaR]').forEach(function(x){ x.checked=false; });
+      function draw(){
+        ov.querySelectorAll('.oa-l').forEach(function(l){ l.classList.toggle('on', l.querySelector('input').checked); });
+        $('oaS').style.display=v==='academy'?'':'none';
+        $('oaS').querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-oas')===sub); });
+        var ask=!boss && (v==='teacher'||soon);
+        $('oaGo').textContent=ask?'대표님께 승인 요청':'휴강하기';
+        $('oaGo').disabled=!v||(v==='academy'&&!sub);
+        $('oaP').textContent=(ask?(v==='teacher'?'선생님 사정 휴강은 대표님이 승인해야 처리돼요. ':'24시간 안 수업이라 대표님이 승인해야 처리돼요. ')+'승인 전까지 수업은 그대로예요.'
+          :'수업 횟수 1회가 학생에게 돌아가고, 그 시간 강의장이 비워져요.')+' 처리되면 학생에게도 확인을 받아요.';
+      }
+      function end(x){ ov.classList.remove('on'); ov.onclick=ov.onchange=null; document.removeEventListener('keydown',key,true); done(x); }
+      function key(e){ if(e.key==='Escape'){ e.stopImmediatePropagation(); end(null); } }
+      ov.onchange=function(e){ if(e.target.name==='oaR'){ v=e.target.value; if(v!=='academy') sub=''; draw(); } };
+      ov.onclick=function(e){
+        var t=e.target.closest('button');
+        if(e.target===ov||(t&&t.id==='oaX')) return end(null);
+        if(t&&t.hasAttribute('data-oas')){ sub=t.getAttribute('data-oas'); draw(); }
+        if(t&&t.id==='oaGo'&&!t.disabled) end({reason:v==='academy'?sub:v, note:$('oaN').value.trim()||null});
+      };
+      document.addEventListener('keydown',key,true);
+      draw(); ov.classList.add('on');
+    });
+  }
+  // 이유 + 세부 (승인 카드·두 대표 표에서만)
+  function offReason(r,s){
+    return r==='student'?'학생 요청':r==='teacher'?'선생님 사정':r==='holiday'?'학원 사정(공휴일)'
+      :r==='academy'?'학원 사정'+({sched:'(학원 스케줄)',room:'(강의장)',closed:'(휴원)'}[s]||''):r==='mistake'?'잘못 잡은 수업':'이유 없음';
+  }
+  // 학생: 휴강된 수업마다 「어떻게 쉬게 됐는지」 한 번 묻는다 (2026-12-30). 답은 두 대표만 본다.
+  async function drawOffAsk(){
+    var box=$('myOffAsk'); if(!box||!sb||!profile||profile.role!=='student') return;
+    var r=await sb.rpc('my_off_checks'); var a=(!r.error&&r.data)||[];
+    box.innerHTML=a.map(function(x){
+      return '<div class="oc-c" data-oc="'+(+x.id)+'"><h4>'+esc(lfWhen(x.starts_at))+' 수업이 휴강으로 바뀌었어요</h4><p>어떻게 쉬게 됐는지 한 번만 눌러 주세요.</p>'
+        +'<div class="oc-a"><button type="button" data-oca="student">제가 쉬고 싶다고 했어요</button><button type="button" data-oca="teacher">선생님이 먼저 말씀하셨어요</button><button type="button" data-oca="unknown">휴강인 줄 몰랐어요</button></div>'
+        +'<button type="button" class="btn btn-primary" data-ocgo style="margin-top:10px;width:100%;display:none">이 답으로 보내기</button>'
+        +'<p class="oc-n">'+(x.owner?'답은 학원이 확인해요.':'답은 담당 선생님께 보이지 않아요.')+'</p></div>'; }).join('');
+  }
+  if($('myOffAsk')) $('myOffAsk').addEventListener('click',async function(e){
+    var b=e.target.closest('button'), c=e.target.closest('[data-oc]'); if(!b||!c) return; var go=c.querySelector('[data-ocgo]');
+    if(b!==go){ c.querySelectorAll('[data-oca]').forEach(function(x){ x.classList.toggle('on',x===b); }); go.style.display=''; return; }
+    go.disabled=true; var r=await sb.rpc('off_answer',{p_id:+c.getAttribute('data-oc'),p_answer:c.querySelector('.on').getAttribute('data-oca')});
+    if(r.error){ go.disabled=false; alert('보내지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
+    c.innerHTML='<h4 style="margin:0">'+esc((r.data&&r.data.msg)||'고맙습니다. 잘 받았어요.')+'</h4>';
   });
   // 수업 결과 — status 를 사람 말로 바꾼다. 확정(confirmed)이 곧 출석이다.
   function lessonResultLabel(st){ return st==='noshow' ? '결석' : (st==='canceled' ? '휴강' : '출석'); }
@@ -11892,18 +11987,17 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     var want=b.getAttribute('data-lres'), err=$('waSeErr'); err.textContent='';
     // 휴강에도 사유를 받는다(원장 2026-08-14 "사유 기재하는 곳이 없어").
     // 확인창보다 먼저 검사한다 — 확인을 누른 뒤에 막으면 두 번 일하게 된다.
-    var lreason=($('waSeReason')&&$('waSeReason').value)||'';
-    if(want==='canceled' && !lreason){
-      seNeedReason('휴강하려면 바로 아래 ‘사유’ 칸에서 사유를 골라주세요.',
-                   function(){ b.click(); });
-      return;
+    // 2026-12-30 태완쌤: 휴강은 창을 따로 띄워 「누가 쉬자고 했는지」를 고르게 한다.
+    var lreason=null, lnote=null;
+    if(want==='canceled'){
+      var oa=await waOffAsk(_seRow); if(!oa) return;
+      lreason=oa.reason; lnote=oa.note;
     }
     if(want==='noshow' && !confirm('결석으로 표시할까요?\n\n· 수업 횟수 1회는 그대로 차감됩니다.\n· 그 시간 강의장이 비워져 다른 선생님이 쓸 수 있게 됩니다.')) return;
-    if(want==='canceled' && !confirm('휴강으로 표시할까요?\n\n· 수업 횟수 1회가 학생에게 돌아갑니다.\n· 그 시간 강의장이 비워져 다른 선생님이 쓸 수 있게 됩니다.')) return;
     // 24시간 안 휴강은 선생님이 바로 못 찍는다 → 원장님 승인 요청으로 넘어간다(원장 지시 2026-08-14).
     // 결석은 횟수가 차감되므로 그대로 바로 처리된다. 판단은 서버(request_lesson_result)가 한다.
     var r=await sb.rpc('request_lesson_result',{p_id:_seId, p_result:want,
-      p_reason: lreason||null, p_note: ($('waSeNote')&&$('waSeNote').value.trim())||null});
+      p_reason: lreason, p_note: lnote});
     if(r.error){
       // 실패도 성공만큼 눈에 띄어야 한다 — 이 자리는 창을 내려야 보이는 곳이다(2026-08-16).
       // 🚨 2026-09-26 원장님 폰에서 「기능이 아직 없습니다」가 떴는데 실제 원인은 로그인 풀림이었다
@@ -12458,7 +12552,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     var rows=[];
     try{
       var r=await sb.from('schedule_change_requests')
-                    .select('id,schedule_id,new_room_id,req_kind,student_name,teacher_name,requested_by_name,reason,note,old_starts_at,new_starts_at,new_ends_at,created_at')
+                    .select('id,schedule_id,new_room_id,req_kind,student_name,teacher_name,requested_by_name,reason,note,sub,info,old_starts_at,new_starts_at,new_ends_at,created_at')
                     .eq('status','pending')
                     .order('created_at',{ascending:true});
       if(r.error){ box.innerHTML=''; return; }
@@ -12512,13 +12606,14 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       }
       return '<li>'+what
         + '<b>'+esc(q.student_name||'학생 미지정')+'</b> — ' + when
-        + (isTime||q.reason ? ' <span style="color:#c0342b;font-weight:800">'+esc(chgReasonLabel(q.reason))+'</span>' : '')
+        + (isTime||q.reason ? ' <span style="color:#c0342b;font-weight:800">'+esc(k==='cancel'?offReason(q.reason,q.sub):chgReasonLabel(q.reason))+'</span>' : '')
+        + (q.info?' <span style="color:#1f5fe0;font-weight:700">'+esc(q.info)+'</span>':'')
         + (q.note?' <span style="color:var(--muted)">'+esc(q.note)+'</span>':'')
         + ' <span style="color:var(--muted)">· '+esc(q.requested_by_name||'?')+' 요청</span>'
         + '<span class="wa-al-sp"></span>'+btns+'</li>';
     }).join('');
     box.innerHTML='<div class="wa-alerts" style="display:block;margin:12px 0 4px">'
-      + '<div class="wa-al-head">⏰ 24시간 안 수업 변경·휴강·삭제 요청 <span class="wa-al-badge">'+rows.length+'</span></div>'
+      + '<div class="wa-al-head">⏰ 선생님이 올린 휴강·변경·삭제 요청 <span class="wa-al-badge">'+rows.length+'</span></div>'
       + '<ul>'+lis+'</ul></div>';
   }
   if($('scChgReqBox')) $('scChgReqBox').addEventListener('click', async function(e){
@@ -12584,7 +12679,43 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
   function chgKindLabel(k){
     return k==='cancel' ? '휴강' : k==='delete' ? '삭제' : k==='revive' ? '되살림' : '시간 변경';
   }
+  // ---- 휴강 확인 (2026-12-30 태완쌤) — 서버 off_board 는 두 대표만 부를 수 있다 ----
+  var _obM='', _obD=null, OB_A={student:'제가 쉬고 싶다고 했어요',teacher:'선생님이 먼저 말씀하셨어요',unknown:'휴강인 줄 몰랐어요'};
+  var OB_F={student:function(x){return x.reason==='student';},teacher:function(x){return x.reason==='teacher';},academy:function(x){return x.reason==='academy'||x.reason==='holiday';},
+    none:function(x){return x.reason==='unknown';},diff:function(x){return x.diff;},wait:function(x){return x.ask&&!x.answer;}};
+  var OB_H=[['student','학생'],['teacher','선생님'],['academy','학원'],['none','이유 없음'],['diff','말이 다름'],['wait','학생 답 없음']];
+  async function loadOffBoard(){
+    var box=$('obBox'); if(!box||!sb) return; if(!isMasterNow()){ box.style.display='none'; return; }
+    box.style.display=''; if(!_obM) _obM=kymd().slice(0,7);
+    $('obM').textContent=_obM.slice(0,4)+'년 '+(+_obM.slice(5))+'월'; $('obL').innerHTML='';
+    var m=_obM, r=await sb.rpc('off_board',{p_month:m}); if(m!==_obM) return;
+    if(r.error){ $('obT').innerHTML='<tr><td class="wa-empty">불러오지 못했습니다. '+esc(r.error.message)+'</td></tr>'; return; }
+    _obD=r.data; var by={};
+    _obD.rows.forEach(function(x){ (by[x.teacher]=by[x.teacher]||[]).push(x); }); _obD.noheld.forEach(function(x){ by[x.teacher]=by[x.teacher]||[]; });
+    var ks=Object.keys(by).sort(function(a,b){ return by[b].length-by[a].length; });
+    if(!ks.length){ $('obT').innerHTML='<tr><td class="wa-empty">이달에는 휴강이 없습니다.</td></tr>'; return; }
+    var cell=function(n,t,k,bad){ return '<td>'+(n?'<button type="button" class="'+(bad?'bad':'')+'" data-obt="'+esc(t)+'" data-obk="'+k+'">'+n+'</button>':'<span class="z">0</span>')+'</td>'; };
+    $('obT').innerHTML='<tr><th>선생님</th>'+OB_H.map(function(h){ return '<th>'+h[1]+'</th>'; }).join('')+'<th>수업 안 함</th></tr>'+ks.map(function(t){
+      return '<tr><td style="white-space:nowrap"><b>'+esc(t)+'</b></td>'+OB_H.map(function(h){ return cell(by[t].filter(OB_F[h[0]]).length,t,h[0],h[0]==='diff'||h[0]==='none'); }).join('')
+        +cell(_obD.noheld.filter(function(x){ return x.teacher===t; }).length,t,'held',true)+'</tr>'; }).join('');
+    var first=_obD.rows.filter(OB_F.diff); if(first.length||_obD.noheld.length) obList('이달에 확인할 것',first,_obD.noheld);
+  }
+  function obList(title,rows,held){
+    $('obL').innerHTML='<div class="dash-list-head">'+esc(title)+'</div>'+rows.map(function(x){
+      return '<div class="ob-l"><b>'+esc(lfWhen(x.at))+' '+esc(x.student||'학생')+'</b>, '+esc(x.teacher)+' 선생님'+(x.diff?' <span class="bad">말이 달라요</span>':'')
+        +'<br>기록: '+esc(offReason(x.reason,x.sub))+(x.note?' <span style="color:var(--muted)">'+esc(x.note)+'</span>':'')+(x.by?' <span style="color:var(--muted)">('+esc(x.by)+' 처리)</span>':'')
+        +(x.info?'<br>'+esc(x.info):'')
+        +'<br>학생 답: '+(x.src==='req'?'앱에서 직접 휴강을 신청했어요':x.answer?esc(OB_A[x.answer]):x.ask?'아직 답이 없어요':'물어보지 않은 수업이에요')+'</div>'; }).join('')
+      +(held||[]).map(function(x){ return '<div class="ob-l"><b>'+esc(lfWhen(x.at||x.done))+' '+esc(x.student)+'</b>, '+esc(x.teacher)+' 선생님 <span class="bad">수업을 안 했다고 답했어요</span>'+(x.note?'<br>학생 말: '+esc(x.note):'')+'</div>'; }).join('');
+  }
+  if($('obBox')) $('obBox').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    if(b.id==='obPrev'||b.id==='obNext'){ var d=new Date(_obM+'-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth()+(b.id==='obPrev'?-1:1)); _obM=d.toISOString().slice(0,7); loadOffBoard(); return; }
+    var t=b.getAttribute('data-obt'), k=b.getAttribute('data-obk'); if(!t) return; var h=OB_H.filter(function(x){ return x[0]===k; })[0];
+    obList(t+' 선생님, '+(h?h[1]:'수업 안 함'), k==='held'?[]:_obD.rows.filter(function(x){ return x.teacher===t&&OB_F[k](x); }), k==='held'?_obD.noheld.filter(function(x){ return x.teacher===t; }):[]);
+  });
   async function loadChgLog(){
+    loadOffBoard();
     if(!$('clTable')||!sb) return;
     var days=parseInt(($('clDays')&&$('clDays').value)||'30',10);
     var q=sb.from('schedule_changes')
@@ -18083,9 +18214,9 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
   // ---- 수업 끝난 날 피드백 (2026-12-25) — 서버 lesson_feedback_day / lesson_feedback_list (원장급만) ----
   var LF_T={ok:'시간 지킴',late:'늦게 시작',early:'일찍 끝남',both:'늦게 시작, 일찍 끝남'}, LF_M={good:'좋았어요',soso:'보통',bad:'아쉬워요'}, _lfDay=[], _lfRows=[], _lfSeq=0;
   function lfWhen(v){ return v?new Date(v).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',weekday:'short',hour:'numeric',minute:'2-digit'}):'-'; }
-  function lfText(name,url){ return '[완벽한토익]\n'+(name?name+'님, ':'')+'오늘 수업은 어떠셨나요?\n\n수업이 제시간에 진행됐는지 아래 링크에서 알려 주세요\n질문 3개, 20초면 끝나요\n\n'+url; }
+  function lfText(name,url){ return '[완벽한토익]\n'+(name?name+'님, ':'')+'오늘 수업은 어떠셨나요?\n\n수업이 제시간에 진행됐는지 아래 링크에서 알려 주세요\n질문 4개, 20초면 끝나요\n\n'+url; }
   function lfCopy(btn,txt){ var o=btn.textContent; navigator.clipboard.writeText(txt).then(function(){ btn.textContent='복사했어요'; setTimeout(function(){ btn.textContent=o; },1600); },function(){ prompt('아래 글을 복사해 주세요',txt); }); }
-  function lfAns(d){ function r(t,b){ return '<b style="white-space:nowrap;color:'+(b?'#c0342b':'#0f7a52')+'">'+t+'</b>'; } return r(LF_T[d.q_time]||'-',d.q_time!=='ok')+', '+r(LF_M[d.q_mood]||'-',d.q_mood==='bad'); }
+  function lfAns(d){ function r(t,b){ return '<b style="white-space:nowrap;color:'+(b?'#c0342b':'#0f7a52')+'">'+t+'</b>'; } if(d.q_held==='no') return r('수업을 안 했어요',1); return r(LF_T[d.q_time]||'-',d.q_time!=='ok')+', '+r(LF_M[d.q_mood]||'-',d.q_mood==='bad'); }
   function lfOpen(){ var ops=isOps(); $('lfOps').style.display=ops?'':'none'; $('lfMine').style.display=ops?'none':''; if(!ops){ lfLoadMine(); return; } if(!$('lfDate').value) $('lfDate').value=kymd(); lfLoadDay(); lfLoadList(false); }
   async function lfLoadMine(){
     var t=$('lfMineT'), dt=function(v){ var d=new Date(v+'T00:00:00Z'); return (d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일'; };
@@ -19626,6 +19757,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
         });
         $('myschedTable').innerHTML=h; }
       drawNextPlace(rows, _roomInfo);
+      try{ await drawOffAsk(); }catch(e){}
       try{ await renderMyParking(); }catch(e){}
     }
     if($('mypayTable')){
