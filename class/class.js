@@ -209,18 +209,30 @@ async function enter() {
   viewRoom(); S.joined = true; S.start = Date.now(); wake();
   sb = window.supabase.createClient(SB, KEY, { auth: { persistSession: false, storageKey: 'cls-anon' } });
   openChannel(); setInterval(tick, 1000); setInterval(stats, 4000);
-  addEventListener('online', function () { reviveAll(); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { wake(); reviveMedia(); reviveAll(); } else noteFlush(); });
+  addEventListener('online', function () { comeBack(true); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) goAway(); else comeBack(); });
   addEventListener('pagehide', function () { if (S.chan && S.joined) S.chan.send({ type: 'broadcast', event: 'sig', payload: { from: ME.id, to: '*', k: 'bye' } }); });
 }
+/* 다른 탭이나 앱에 다녀올 때(12/30 원장님): 나갈 때 상대에게 알리고, 돌아오면 신호 길·마이크·카메라·소리를 차례로 되살린다.
+   오래 비웠으면 신호 길이 죽어 있어도 바로 알 수 없어 새로 연다. */
+var awayAt = 0, tickAt = 0, medTry = 0, medBad = 0, medBusy = false;
+function goAway() { awayAt = awayAt || Date.now(); sayMe(); noteFlush(); }
+function comeBack(net) {
+  if (!S.joined) return; var gone = awayAt ? Date.now() - awayAt : 0; awayAt = 0; medTry = medBad = 0; wake(); sayMe();
+  document.querySelectorAll('audio,video').forEach(function (m) { if (m.srcObject && m.paused) play(m); });
+  if (net || gone > 20000 || !S.sig || Object.values(S.peers).some(function (q) { return !q.live; })) reopen();
+  reviveAll();
+}
+var openAt = 0;
+function reopen() { if (Date.now() - openAt < 3000) return; openAt = Date.now(); var o = sb; sb = window.supabase.createClient(SB, KEY, { auth: { persistSession: false, storageKey: 'cls-anon' } }); S.sig = false; openChannel(); setTimeout(function () { o.removeAllChannels().catch(function () {}); }, 1500); }
 function openChannel() {
   var ch = S.chan = sb.channel('class-' + ROOM, { config: { presence: { key: ME.id }, broadcast: { self: false } } }), first = true;
-  ch.on('broadcast', { event: 'sig' }, function (e) { onSignal(e.payload || {}); });
-  ch.on('presence', { event: 'sync' }, function () {
+  ch.on('broadcast', { event: 'sig' }, function (e) { if (S.chan === ch) onSignal(e.payload || {}); });
+  ch.on('presence', { event: 'sync' }, function () { if (S.chan !== ch) return;
     var st = ch.presenceState(), all = Object.keys(st).map(function (k) { return Object.assign({ id: k }, st[k][0]); });
     var others = all.filter(function (p) { return p.id !== ME.id && p.uid !== ME.uid; });
-    if (first) { first = false; if (others.length >= MAX_PEOPLE) { S.joined = false; S.stream.getTracks().forEach(function (t) { t.stop(); }); sb.removeChannel(ch); app.innerHTML = '<div class="gate"><div><h1>방이 꽉 찼어요</h1><p>한 방에 다섯 명까지 들어올 수 있어요.</p></div></div>'; return; }
-      ch.track({ uid: ME.uid, name: ME.name, role: ME.role, sid: ME.sid }); }
+    if (first) { first = false; if (others.length >= MAX_PEOPLE && !S.inside) { S.joined = false; S.stream.getTracks().forEach(function (t) { t.stop(); }); sb.removeChannel(ch); app.innerHTML = '<div class="gate"><div><h1>방이 꽉 찼어요</h1><p>한 방에 다섯 명까지 들어올 수 있어요.</p></div></div>'; return; }
+      S.inside = true; ch.track({ uid: ME.uid, name: ME.name, role: ME.role, sid: ME.sid }); }
     others.forEach(function (p) {
       Object.values(S.peers).forEach(function (q) { if (q.uid === p.uid && q.id !== p.id && !st[q.id]) dropPeer(q.id); });
       var q = S.peers[p.id]; if (!q) addPeer(p); else q.here = Date.now();
@@ -228,7 +240,7 @@ function openChannel() {
     Object.values(S.peers).forEach(function (q) { q.inRoom = !!st[q.id]; });
     paintWarn();
   });
-  ch.subscribe(function (s) {
+  ch.subscribe(function (s) { if (S.chan !== ch) return;
     S.sig = s === 'SUBSCRIBED';
     if (S.sig && !first) ch.track({ uid: ME.uid, name: ME.name, role: ME.role, sid: ME.sid });
   });
@@ -316,7 +328,9 @@ function revive(q, hard) {
 }
 function reviveAll() { Object.values(S.peers).forEach(function (q) { if (!q.live) revive(q); }); }
 function tick() {
-  var now = Date.now(), m = Math.floor((now - S.start) / 60000), e = $('#tm'); if (e) e.textContent = m ? m + '분째 수업 중' : '방금 시작';
+  var now = Date.now(), slept = tickAt && now - tickAt > 15000; tickAt = now; if (slept && !document.hidden) comeBack(true); // 기기가 잠들었다 깬 것
+  if (!document.hidden) mediaCheck(now);
+  var m = Math.floor((now - S.start) / 60000), e = $('#tm'); if (e) e.textContent = m ? m + '분째 수업 중' : '방금 시작';
   Object.values(S.peers).forEach(function (q) {
     if (q.live) return;
     var since = now - (q.downAt || q.born || q.here), last = now - (q.tried || q.born || q.here);
@@ -330,14 +344,26 @@ function tick() {
 function dropPeer(id) { var q = S.peers[id]; if (!q) return; if (q.downAt) { if (q.inRoom) LOG.down += Date.now() - q.downAt; else LOG.drops--; } delete S.peers[id]; if (q.pc) { q.pc.onconnectionstatechange = null; q.pc.close(); } if (q.vad) q.vad.stop(); [q.ae, q.se].forEach(function (a) { if (a) a.remove(); }); tuneAll(); buildTiles(); paintShot(); paintWarn(); }
 
 /* 카메라·마이크가 운영체제 때문에 꺼졌으면 다시 켠다(아이패드에서 전화 오거나 다른 앱을 볼 때) */
-async function reviveMedia() {
-  var a = cur('a'), v = cur('v'); if ((!a || a.readyState === 'live') && (!v || !S.cam || v.readyState === 'live')) return;
-  var m = await getMedia(); if (S.stream) S.stream.getTracks().forEach(function (t) { t.stop(); }); S.stream = m.stream; applyMe();
+function deadTrack(t) { return !!t && (t.readyState !== 'live' || t.muted); }
+function mediaCheck(now) { // 끊긴 것만 다시 켠다. 살아 있어도 소리가 막힌 것(muted)은 3초 기다려 보고, 세 번까지만
+  var bad = deadTrack(cur('a')) || S.cam && deadTrack(cur('v')); if (!bad) { medBad = 0; return; }
+  medBad = medBad || now; if (medBusy || medTry >= 3 || now - medBad < 3000) return; medTry++; medBad = 0; reviveMedia();
 }
+async function reviveMedia() {
+  var a = cur('a'), v = cur('v'), na = deadTrack(a), nv = S.cam && deadTrack(v); if (medBusy || !na && !nv) return; medBusy = true;
+  try {
+    for (var k = 0; k < 2; k++) { if (k ? !nv : !na) continue; var old = k ? v : a, m;
+      try { m = await navigator.mediaDevices.getUserMedia(k ? { video: V_OPT } : { audio: A_OPT }); } catch (e) { continue; }
+      if (!S.joined || S.stream.getTracks().indexOf(old) < 0) { m.getTracks().forEach(function (t) { t.stop(); }); continue; }
+      S.stream.removeTrack(old); old.stop(); S.stream.addTrack(m.getTracks()[0]); applyMe();
+    }
+  } finally { medBusy = false; }
+}
+function sayMe() { cast({ t: 'st', mic: S.mic && !!cur('a'), cam: S.cam && !!cur('v'), screen: !!S.shot, pad: isPad(), away: document.hidden }); }
 function applyMe() {
   var a = cur('a'); if (a) a.enabled = S.mic;
   Object.values(S.peers).forEach(function (q) { if (q.pc && tx(q, 0)) [cur('a'), S.cam ? cur('v') : null].forEach(function (t, i) { tx(q, i).sender.replaceTrack(t).catch(function () {}); }); });
-  cast({ t: 'st', mic: S.mic && !!a, cam: S.cam && !!cur('v'), screen: !!S.shot, pad: isPad() }); buildTiles(); paintBar();
+  sayMe(); buildTiles(); paintBar();
 }
 var lock; async function wake() { try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch (e) {} }
 
@@ -346,7 +372,7 @@ function bindDc(q, dc) {
   if (dc.label === 'd') {
     q.d = dc;
     dc.onopen = function () { if (q.d !== dc) return; q.want = {};
-      q.held = held(q); hello(q); say(q, { t: 'st', mic: S.mic && !!cur('a'), cam: S.cam && !!cur('v'), screen: !!S.shot, pad: isPad() }); noteSync(); };
+      q.held = held(q); hello(q); say(q, { t: 'st', mic: S.mic && !!cur('a'), cam: S.cam && !!cur('v'), screen: !!S.shot, pad: isPad(), away: document.hidden }); noteSync(); };
     dc.onmessage = function (e) { if (typeof e.data !== 'string') return; try { onMsg(q, JSON.parse(e.data)); } catch (x) { console.warn('msg', x); } };
   } else { q.f = dc; dc.binaryType = 'arraybuffer'; dc.bufferedAmountLowThreshold = 256 * 1024; dc.onmessage = function (e) { onFile(q, e.data); }; dc.onopen = function () { pump(q); }; }
 }
@@ -379,7 +405,7 @@ function onMsg(q, m) {
   else if (m.t === 'rq') onRq(q, m);
   else if (m.t === 'tq') onTq(q, m);
   else if (m.t === 'tk') onTk(m);
-  else if (m.t === 'st') { q.st = { mic: !!m.mic, cam: !!m.cam, screen: !!m.screen, pad: !!m.pad }; buildTiles(); paintShot(); }
+  else if (m.t === 'st') { q.st = { mic: !!m.mic, cam: !!m.cam, screen: !!m.screen, pad: !!m.pad, away: !!m.away }; buildTiles(); paintShot(); }
   else if (m.t === 'doc') { var isNew = !S.docs.some(function (x) { return x.id === m.d.id; }); addDoc(m.d); if (!m.nf) (q.have = q.have || {})[m.d.id] = 1; askFile(q, m.d); peekNow(); if (isNew && m.d.by && TEACHER) arrived(m.d); }
   else if (m.t === 'rm' && q.role === 't') dropDoc(String(m.id));
   else if (m.t === 'want') { if (S.files[m.id]) { q.out.push({ id: m.id, from: Math.max(0, +m.from || 0) }); pump(q); } }
@@ -791,6 +817,28 @@ function bindPinch(st) {
   st.addEventListener('touchend', end); st.addEventListener('touchcancel', end);
   ['gesturestart', 'gesturechange'].forEach(function (n) { st.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); }); // 아이패드가 화면 전체를 늘리지 않게
 }
+/* 손가락 하나로 옆으로 밀면 쪽이 넘어간다(12/30 원장님). 위아래로 움직이면 그냥 스크롤, 손가락으로 쓰는 중이면 필기다.
+   크게 키워 옆이 더 남아 있으면 먼저 거기까지 움직이고, 끝에 닿은 뒤 다시 밀 때 넘긴다. */
+function bindSwipe(st) {
+  var w = null, slide = function (p, x, ms) { p.style.transition = ms ? 'transform ' + ms + 'ms ease-out' : 'none'; p.style.transform = x ? 'translateX(' + x + 'px)' : ''; };
+  var drop = function () { var p = $('#paper'); if (w && w.on && p) slide(p, 0, 160); w = null; };
+  st.addEventListener('touchstart', function (e) {
+    var t = e.touches[0], p = $('#paper'); if (p) p.style.transition = 'none'; if (e.touches.length > 1) { if (w && w.on && p && !pinch) p.style.transform = ''; w = null; return; } w = null;
+    if (!p || t.touchType === 'stylus' || S.tool && !S.pen || Date.now() - penAt < 600 || t.clientX < 24 || t.clientX > innerWidth - 24) return;
+    w = { id: t.identifier, x: t.clientX, y: t.clientY, dx: 0, at: Date.now(), on: false, l: st.scrollLeft <= 1, r: st.scrollLeft >= st.scrollWidth - st.clientWidth - 1, doc: S.cur, page: S.page };
+  }, { passive: true });
+  st.addEventListener('touchmove', function (e) {
+    if (!w || pinch) return; var t = e.touches[0], p = $('#paper'), dx = t.clientX - w.x, dy = t.clientY - w.y; if (!p || w.doc !== S.cur || w.page !== S.page || Date.now() - penAt < 400) return drop();
+    if (!w.on) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; if (Math.abs(dx) < Math.abs(dy) * 1.4 || !(dx > 0 ? w.l : w.r)) { w = null; return; } w.on = true; }
+    if (e.cancelable) e.preventDefault(); movedAt = Date.now(); w.dx = dx; var can = dx > 0 ? S.page > 1 : S.page + span() <= doc().pages; slide(p, dx * (can ? 1 : .25), 0);
+  }, { passive: false });
+  st.addEventListener('touchend', function () {
+    var g = w, p = $('#paper'); if (!g || !g.on || !p) { w = null; return; } var n = g.dx > 0 ? -1 : 1, can = n < 0 ? S.page > 1 : S.page + span() <= doc().pages;
+    if (!can || g.doc !== S.cur || g.page !== S.page || Math.abs(g.dx) < (Date.now() - g.at < 350 ? 40 : Math.min(160, st.clientWidth * .2))) return drop();
+    w = null; slide(p, -n * st.clientWidth, 150); go(S.cur, S.page + n * span());
+  });
+  st.addEventListener('touchcancel', drop);
+}
 function zoomBy(k) { // 보던 가운데를 그대로 두고 키운다
   var p = $('#paper'), st = $('#stage'), z = Math.round(Math.max(.6, Math.min(2.6, S.zoom + k)) * 10) / 10; if (z === S.zoom) return; var a = p ? p.offsetWidth : 0, b = a * z / S.zoom, f = a ? (1 / a - 1 / b) / 2 : 0; S.zoom = z;
   setView({ x: Math.max(0, (S.v.x || 0) + st.clientWidth * f), y: Math.max(0, (S.v.y || 0) + st.clientHeight * f) }); openPage();
@@ -869,7 +917,7 @@ async function openPage() {
     if (two) { g.fillStyle = '#c9d2e3'; g.fillRect(cw / 2 - 1, 0, 2, t.height); if (!keys()[1]) { g.fillStyle = '#eef2f9'; g.fillRect(cw / 2 + 1, 0, cw / 2, t.height); } }
     if (n !== drawNo || !st.isConnected) return;
     if (!$('#paper')) { st.innerHTML = '<div class="paper" id="paper"><canvas id="pgc"></canvas><canvas id="ink"></canvas></div>'; bindInk(); }
-    var pa = $('#paper'), c = $('#pgc'), k = $('#ink'); pa.style.width = w + 'px'; pa.style.height = Math.round(w * r) + 'px'; putView();
+    var pa = $('#paper'), c = $('#pgc'), k = $('#ink'); pa.style.transition = 'none'; pa.style.transform = ''; pa.style.width = w + 'px'; pa.style.height = Math.round(w * r) + 'px'; putView();
     c.width = k.width = t.width; c.height = k.height = t.height; c.getContext('2d').drawImage(t, 0, 0); pa.dataset.k = pkey(); paintInk(); if (d.kind === 'pdf') ahead(d);
   } catch (e) { console.warn('page', e); if (n === drawNo) { st.innerHTML = '<div class="empty">' + ic('alert-circle') + '<p>이 쪽을 열지 못했어요</p></div>'; } }
 }
@@ -947,7 +995,7 @@ function viewRoom() {
   var sure = 0; $('#bOut').onclick = function () { if (Date.now() - sure > 4000) { sure = Date.now(); return toast('끝내려면 한 번 더 눌러 주세요'); } if (TEACHER) cast({ t: 'end' }); if (NOTE) toast('필기를 저장하는 중이에요', 8000); Promise.race([NOTE ? noteFlush() : new Promise(function (r) { setTimeout(r, 250, true); }), new Promise(function (r) { setTimeout(r, 8000, false); })]).then(function (ok) { S.noteOk = ok; finish('수업이 끝났어요'); }); };
   $('#cf').onsubmit = function (e) { e.preventDefault(); var x = $('#ci').value.trim(); if (!x) return; cast({ t: 'chat', x: x }); addChat(ME.name, x, true); $('#ci').value = ''; };
   $('#file').onchange = function () { upload(Array.from(this.files)); this.value = ''; };
-  $('#stage').addEventListener('scroll', onScroll, { passive: true }); bindPinch($('#stage'));
+  $('#stage').addEventListener('scroll', onScroll, { passive: true }); bindPinch($('#stage')); bindSwipe($('#stage'));
   var rT; new ResizeObserver(function () { clearTimeout(rT); rT = setTimeout(function () { if ($('#stage')) openPage(); }, 180); }).observe($('#stage'));
   $('#fs2').onclick = function () { setFull(!S.full); }; paintFsShot();
   $('#turn').onclick = function () { var v = $('#shot'), a = ((+v.dataset.a || 0) + 90) % 360; v.dataset.a = a; };
@@ -1023,7 +1071,7 @@ function buildTiles() {
   var t = $('#tiles'); if (!t) return; var keep = {};
   var put = function (id, name, st, stream, me) {
     keep[id] = 1; var e = t.querySelector('[data-id="' + id + '"]'); if (!e) { e = document.createElement('div'); e.className = 'tile' + (me ? ' me' : ''); e.dataset.id = id; e.innerHTML = '<p></p><video autoplay playsinline muted></video><span></span>'; t.append(e); }
-    var v = $('video', e); if (stream && v.srcObject !== stream) { v.srcObject = stream; play(v); } v.hidden = !st.cam || !stream; $('p', e).textContent = st.cam ? '' : name; var h = ic(st.mic ? 'mic' : 'mic-off') + esc(name) + (me ? ' (나)' : ''); if ($('span', e).dataset.h !== h) { $('span', e).innerHTML = h; $('span', e).dataset.h = h; }
+    var v = $('video', e); if (stream && v.srcObject !== stream) { v.srcObject = stream; play(v); } v.hidden = !st.cam || !stream || !!st.away; var pt = st.away ? '다른 화면 보는 중' : st.cam ? '' : name; if ($('p', e).textContent !== pt) $('p', e).textContent = pt; var h = ic(st.mic ? 'mic' : 'mic-off') + esc(name) + (me ? ' (나)' : ''); if ($('span', e).dataset.h !== h) { $('span', e).innerHTML = h; $('span', e).dataset.h = h; }
   };
   Object.values(S.peers).forEach(function (q) { if (!spare(q)) put(q.id, q.name, q.st, q.ms, false); });
   var mv = cur('v'); if (mv && (!S.self || S.self.getTracks()[0] !== mv)) S.self = new MediaStream([mv]);
