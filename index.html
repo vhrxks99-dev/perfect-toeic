@@ -15397,6 +15397,8 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
      */
     const SIMPLE_FROM = '2026-11';
     const isSimple = (month) => month >= SIMPLE_FROM;
+    // 부가세율 이름표: 2027-01 부터 김태완 사업자(wanto)는 10%(일반과세), 그 밖은 3% (2026-12-30 원장님)
+    const vatLabel = (key, month) => (key === 'wanto' && month >= '2027-01' ? '10%' : '3%');
     const SIMPLE_CH = '이창희';
     function teacherAcct(month, nm) {
         if (isSimple(month))
@@ -15648,7 +15650,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
                 const nOT = L.filter((r) => r.kind === 'ot').length;
                 const lines = [
                     { label: `결제 합계 (OT ${nOT}건 · 수업료 ${L.length - nOT}건)`, value: G, tone: 'n' },
-                    { label: '− 부가세 3% (통장에 따로 보관)', value: -V, tone: 'red' },
+                    { label: `− 부가세 ${vatLabel(A.key, inp.month)} (통장에 따로 보관)`, value: -V, tone: 'red' },
                     { label: '= 부가세 뺀 금액', value: Am, tone: 'k' },
                 ];
                 if (Am - sh)
@@ -15742,7 +15744,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
         out.push(table('4. 지출', ['날짜', '어디', '분류', '메모', '금액'], a.exp.items.map((x) => [x.date, esc(x.vendor), esc(x.category), esc(x.memo), w(x.amount)]), ['', `${a.exp.items.length}건`, '', '', w(a.exp.total)], 'out'));
         out.push(table('5. 환불 내역', ['날짜', '학생', '결제한 금액', '학생에게 환불', '선생님 몫', '학원 몫', '참고'], a.refund.items.map((x) => [x.date, esc(x.student), w(x.paid), `<b class="red">${w(x.refund)}</b>`, `${w(x.teacher)}${x.used ? `<br><span class="s">${esc(x.used)}</span>` : ''}`, w(x.academy), `<span class="s">${esc(x.memo)}</span>`]), ['', `${a.refund.items.length}건`, '', `<b class="red">${w(a.refund.total)}</b>`, '', '', ''], 'out'));
         out.push(table('6. 미리 정산', ['날짜', '받은 사람', '메모', '금액'], a.adv.items.map((x) => [x.date, esc(x.name), `<span class="s">${esc(x.memo)}</span>`, w(x.amount)]), ['', '', '', w(a.adv.total)], 'out'));
-        out.push(table('7. 부가세 3% — 선생님 몫은 다음 달 급여에서 떼고, 책값까지 이 통장에 따로 보관', ['선생님', '결제 건수', '결제 금액', '부가세 3%'], a.vat.rows.map((x) => [esc(x.label), x.count, w(x.gross), `<b>${w(x.vat)}</b>`]), ['합계', '', '', `<b>${w(a.vat.total)}</b>`], 'vat'));
+        out.push(table(`7. 부가세 ${vatLabel(a.key, month)} — 선생님 몫은 다음 달 급여에서 떼고, 책값까지 이 통장에 따로 보관`, ['선생님', '결제 건수', '결제 금액', `부가세 ${vatLabel(a.key, month)}`], a.vat.rows.map((x) => [esc(x.label), x.count, w(x.gross), `<b>${w(x.vat)}</b>`]), ['합계', '', '', `<b>${w(a.vat.total)}</b>`], 'vat'));
         out.push(table(isSimple(month) ? '8. 카드 수수료 — 0.4% 카드사(이미 빠져서 들어옴) · 1.1% 카카오뱅크 모임통장으로' : '8. 카드 수수료 — 0.4% 카드사(이미 빠져서 들어옴) · 1.1% 카드 잉여금으로 모음', ['선생님', '카드 결제', '카드 결제액', '0.4% 카드사', '1.1% 잉여금'], a.card.rows.map((x) => [esc(x.label), `${x.count}건`, w(x.amount), w(x.f4), `<b>${w(x.f11)}</b>`]), ['합계', '', w(a.card.amount), w(a.card.f4), `<b>${w(a.card.f11)}</b>`], 'card'));
         out.push(table('9. 원천세 3.3% — 다음 달 10일까지 세무서·위택스에 냄 (이 통장에서)', ['선생님', '선생님 몫 (카드 1.5% 뺀 뒤)', '세율', '원천세'], a.wh.rows.map((x) => [esc(x.label), w(x.base), '3.3%', `<b>${w(x.tax)}</b>`]), ['합계', '', '', `<b>${w(a.wh.total)}</b>`], 'wh'));
         out.push(`<div class="blk pay"><h2>10. 선생님 지급액 (다음 달 10일)</h2><div class="pcs">${payCardsHtml(a.pay.cards)}</div>`
@@ -16573,6 +16575,13 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
   //  · 9월까지(정산 월 2026-09 이전)는 예전 방식 그대로(10% 넣기 / 포함가에서 빼기).
   // ══════════════════════════════════════════════════════════════
   var VAT3_FROM_MONTH = '2026-10', VAT3_RATE = 0.03;
+  // 🚨 2026-12-30 원장님 「64만원 안에 부가세 포함, 1월부터 일반과세자」 → 결제일 2027-01-01 부터 김태완 사업자(wanto) 결제는
+  //    받은 돈 ÷ 1.1 (640,000 → 581,818 + 부가세 58,182). 이창희 사업자(ajlabs)는 3% 그대로. 앱 PaymentAddScreen·서버 bank_in_autopay 와 같게.
+  var VAT10_FROM = '2027-01-01';
+  function vatPct(biz, paid){ return (biz==='wanto' && (paid||kymd())>=VAT10_FROM) ? 10 : 3; }
+  function pyPct(){ return vatPct($('pyBiz')?$('pyBiz').value:'', $('pyPaid')?$('pyPaid').value:''); }
+  var _pyeBiz='';
+  function pyePct(){ return vatPct(_pyeBiz, $('pyePaid')?$('pyePaid').value:''); }
   // 🚨 2026-10-01 원장님 「김태완 이창희는 부가세 3프로 적용하지 마」 → 담당 강사가 대표 두 분이면 3% 를 떼지 않는다.
   // 🚨 2026-10-01 저녁 원장님 「앞으로 모든 선생님·창희·태완 전부 부가세 3프로, 카드수수료 1.5프로」 → 면제 없음(빈 목록).
   var VAT3_EXEMPT_NAMES = [];
@@ -16583,28 +16592,28 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     return VAT3_EXEMPT_NAMES.some(function(x){ return nm.indexOf(x)>=0; });
   }
   function vat3On(){ var m=$('pyMonth')?$('pyMonth').value:''; return !!m && m >= VAT3_FROM_MONTH && !vat3Exempt(); }
-  function vat3Split(total){ var v=Math.round(total*VAT3_RATE); return { vat:v, net:total-v }; }
+  function vat3Split(total, pct){ var v=(pct===10) ? total-Math.round(total/1.1) : Math.round(total*VAT3_RATE); return { vat:v, net:total-v }; }
   function vat3Ui(){
     var mOct=(($('pyMonth')&&$('pyMonth').value)||'') >= VAT3_FROM_MONTH, ex=mOct && vat3Exempt();
     var on=vat3On()||ex, h=$('pyVat3Hint'), old=$('pyVatHint'), v=$('pyVat');
     if(old) old.style.display = on ? 'none' : '';
-    if(v){ v.disabled = on; if(on) v.value=''; v.placeholder = on ? '자동 3%' : '9월 이전 정산분만'; }
+    if(v){ v.disabled = on; if(on) v.value=''; v.placeholder = on ? '자동 '+pyPct()+'%' : '9월 이전 정산분만'; }
     if(h){
       var t=parseInt($('pyAmount')?$('pyAmount').value:'',10)||0;
       h.style.display = on ? '' : 'none';
       if(ex) h.textContent = '김태완·이창희 담당 결제는 부가세 3%를 떼지 않아요 (받은 돈 그대로 매출)';
       else if(on) h.textContent = t>0
-        ? ('받은 돈 '+t.toLocaleString()+'원 → 부가세 3% '+vat3Split(t).vat.toLocaleString()+'원 · 매출 '+vat3Split(t).net.toLocaleString()+'원')
-        : '10월부터: 금액 칸에 받은 돈 그대로 넣으면 부가세 3% 를 자동으로 뗍니다';
+        ? ('받은 돈 '+t.toLocaleString()+'원 → 부가세 '+pyPct()+'% '+vat3Split(t,pyPct()).vat.toLocaleString()+'원 · 매출 '+vat3Split(t,pyPct()).net.toLocaleString()+'원')
+        : '금액 칸에 받은 돈 그대로 넣으면 부가세 '+pyPct()+'% 를 자동으로 뗍니다';
     }
   }
-  if($('pyMonth')) $('pyMonth').addEventListener('change', function(){ vat3Ui(); drawPayPreview(); });
+  ['pyMonth','pyPaid','pyBiz'].forEach(function(id){ if($(id)) $(id).addEventListener('change', function(){ vat3Ui(); drawPayPreview(); }); });
   function drawPayPreview(){
     if(!$('pyPreview')) return;
     vat3Ui();
     var tid=$('pyTeacher')?$('pyTeacher').value:'';
     var amount=parseInt($('pyAmount')?$('pyAmount').value:'',10)||0;
-    if(amount && vat3On()) amount=vat3Split(amount).net;   // 강사 몫은 부가세 뺀 금액으로
+    if(amount && vat3On()) amount=vat3Split(amount,pyPct()).net;   // 강사 몫은 부가세 뺀 금액으로
     if(!tid||!amount){ $('pyPreview').value=tid?'금액 입력 시 계산':'담당 강사 미지정'; return; }
     var s=payShare({ amount:amount, pay_rate:parseFloat($('pyRate').value), withhold_rate:parseFloat($('pyWithhold').value) });
     $('pyPreview').value=won(s.gross)
@@ -16668,7 +16677,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     //    강사 칸이 비어 있어도(책·스터디·대여) 학생의 담당 선생님 사업자를 기본으로. 담당도 없으면 비워 두고 사람이 고른다.
     if(!t && $('pyStudent') && $('pyStudent').value){ var sm=(_members||[]).filter(function(m){ return m.id===$('pyStudent').value; })[0]; t=(sm&&sm.teacher_id)||''; }
     $('pyBiz').value=pyBizExpect(t);
-    pyBizWarn();
+    pyBizWarn(); drawPayPreview();   // 사업자가 바뀌면 부가세율(3%·10%)도 바뀐다
   }
   // 🚨 2026-10-30 원장님 새 방식(11월 결제부터): 창희쌤 수업료·OT만 이창희 사업자, 책·스터디·대여와 다른 선생님은 전부 김태완 사업자 (앱 PaymentAddScreen 과 같다)
   function pyBizExpect(t){
@@ -16902,17 +16911,17 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       var odd=(unit!=null && (unit<45000 || unit>85000));
       var kindKo2={payment:'수납',ot:'사전 OT',study:'스터디',rental:'태블릿 대여',book:'책 판매'}[kind]||'수납';
       var bizKo=($('pyBiz')&&$('pyBiz').value==='ajlabs')?'이창희 사업자':'김태완 사업자';
-      var v3=vat3On()?vat3Split(amount):null;
+      var v3=vat3On()?vat3Split(amount,pyPct()):null;
       var line=student.name+' · '+kindKo2+(sessions?(' · '+sessions+'회'):'')+' · 받은 돈 '+won(recv)
-        + (v3?(' (부가세 3% '+won(v3.vat)+' · 매출 '+won(v3.net)+')'):'')
+        + (v3?(' (부가세 '+pyPct()+'% '+won(v3.vat)+' · 매출 '+won(v3.net)+')'):'')
         + ' · '+bizKo+' · '+month+' 정산';
       if(!confirm((odd?('⚠️ 회당 '+unit.toLocaleString()+'원이에요. 금액이나 횟수를 잘못 넣지 않았는지 확인해 주세요.\n\n'):'')
           + line + '\n\n이대로 저장할까요?')) return;
     }
     var vat=parseInt($('pyVat')?$('pyVat').value:'',10)||0;
     if(vat3On()){
-      // 🚨 10월부터는 금액 칸 = 받은 돈. 여기서 3% 를 떼어 나눈다(부가세 칸 입력은 무시).
-      var sp3=vat3Split(amount); vat=sp3.vat; amount=sp3.net;
+      // 🚨 10월부터는 금액 칸 = 받은 돈. 여기서 부가세를 떼어 나눈다(부가세 칸 입력은 무시).
+      var sp3=vat3Split(amount,pyPct()); vat=sp3.vat; amount=sp3.net;
     } else if(vat3Exempt() && (($('pyMonth')&&$('pyMonth').value)||'') >= VAT3_FROM_MONTH){ vat=0;   // 대표 담당: 부가세 없음
     } else if(!vatGuardOK(amount, vat)){ if($('pyVat')) $('pyVat').focus(); return; }
     var mth=payMethodVal('pyMethod');
@@ -16988,6 +16997,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     }
     // 🚨 2026-10-01 — 정산 월 10월~ 은 금액 칸에 「학생이 낸 돈」을 보여 주고, 저장할 때 3% 를 다시 나눈다.
     var _v3e=(p.month||'')>=VAT3_FROM_MONTH && p.kind!=='refund';
+    _pyeBiz=p.biz||'';
     if($('pyeAmount')) $('pyeAmount').value=_v3e ? ((Number(p.amount)||0)+(Number(p.vat)||0)) : (p.amount||'');
     if($('pyeMonth')) $('pyeMonth').value=p.month||'';
     // 옛 자료는 method 칸에 카드사 이름이 들어 있을 수 있다 → 통로/카드사로 갈라서 채운다
@@ -17020,7 +17030,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     var _em=($('pyeMonth')&&$('pyeMonth').value)||'';
     var _v3=_em>=VAT3_FROM_MONTH && ($('pyeKind')?$('pyeKind').value:'payment')!=='refund';
     var _raw=amount, _vat=0;
-    if(_v3 && amount){ _vat=vat3Split(amount).vat; amount=vat3Split(amount).net; }   // 결제금액 → 부가세 뺀 금액으로 배분
+    if(_v3 && amount){ _vat=vat3Split(amount,pyePct()).vat; amount=vat3Split(amount,pyePct()).net; }   // 결제금액 → 부가세 뺀 금액으로 배분
     if(!tid){ box.textContent='담당 강사가 없어 배분 계산에서 빠집니다.'; return; }
     // 2026-12-09 원장님 — 카드수수료(네이버페이 2.5% 등)가 미리보기에서 빠져 있던 것 고침. 저장 때와 같은 방식으로 통로·부가세·월을 넘긴다.
     var s=payShare({ amount:amount, vat:_vat, month:_em, method:($('pyeMethod')?$('pyeMethod').value:''),
@@ -17028,15 +17038,16 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     box.innerHTML='강사 몫 <b>'+won(s.gross)+'</b>'
       + (s.fee?(' − 카드수수료 '+s.feeRate+'% <b>'+won(s.fee)+'</b>'):'')
       + ' − 원천징수 '+s.wh+'% <b>'+won(s.tax)+'</b> = 실지급 <b style="color:var(--accent)">'+won(s.net)+'</b>'
-      + (_v3?('<br><span style="font-size:12px;color:var(--muted)">결제금액에서 부가세 3% '+won(vat3Split(parseInt($('pyeAmount').value,10)||0).vat)+' 를 떼고 계산했어요</span>'):'');
+      + (_v3?('<br><span style="font-size:12px;color:var(--muted)">결제금액에서 부가세 '+pyePct()+'% '+won(vat3Split(parseInt($('pyeAmount').value,10)||0,pyePct()).vat)+' 를 떼고 계산했어요</span>'):'');
   }
   if($('pyeTeacher')) $('pyeTeacher').onchange=function(){
+    if(_tbMap && _tbMap[this.value]) _pyeBiz=_tbMap[this.value];   // 서버도 담당을 바꾸면 사업자를 그 선생님 것으로 바꾼다
     if($('pyeRate')) $('pyeRate').value=this.value?teacherRate(this.value):'';
     // 담당을 바꾸면 원천징수도 그 사람 값으로 따라간다(2026-09-14).
     if($('pyeWithhold')) $('pyeWithhold').value=this.value?teacherWithhold(this.value):DEFAULT_WITHHOLD;
     drawPayEditPreview();
   };
-  ['pyeAmount','pyeRate','pyeWithhold','pyeMonth'].forEach(function(id){ if($(id)) $(id).addEventListener('input', drawPayEditPreview); });
+  ['pyeAmount','pyeRate','pyeWithhold','pyeMonth','pyePaid'].forEach(function(id){ if($(id)) $(id).addEventListener('input', drawPayEditPreview); });
   // 고칠 때도 '포함가에서 빼기' 를 쓸 수 있게 한다(입력창과 같은 계산).
   if($('pyeVatIncl')) $('pyeVatIncl').onclick=function(e){
     e.preventDefault();
@@ -17072,7 +17083,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     var teacher=(_members||[]).filter(function(m){return m.id===tid;})[0];
     var evat=parseInt($('pyeVat')?$('pyeVat').value:'',10)||0;
     if($('pyeMonth').value>=VAT3_FROM_MONTH && ekind!=='refund'){
-      var _sp=vat3Split(amount); amount=_sp.net; evat=_sp.vat;   // 결제금액 → 부가세 3% + 나머지
+      var _sp=vat3Split(amount,pyePct()); amount=_sp.net; evat=_sp.vat;   // 결제금액 → 부가세 + 나머지
     } else if(!vatGuardOK(amount, evat)){ if($('pyeVat')) $('pyeVat').focus(); return; }
     var emth=payMethodVal('pyeMethod');
     var patch={ amount:amount, month:$('pyeMonth').value, method:emth, card_issuer:payIssuerVal('pyeMethod','pyeCard'), paid_at:($('pyePaid').value||null), memo:($('pyeMemo').value.trim()||null), sessions:(sessions>0?sessions:null),
