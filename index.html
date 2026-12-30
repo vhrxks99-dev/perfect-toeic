@@ -6346,7 +6346,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       </div>
       <div class="dash-list-head">선생님별 지표</div>
       <div class="dash-note" id="evNewNote" style="margin-top:0;display:none;line-height:1.9">
-        <b>연장 45점</b>: 첫 등록이 끝난 학생 중 다시 결제한 학생. 처음 가르친 선생님 점수입니다.<br>
+        <b>연장 45점</b>: 첫 등록이 끝난 학생 중 다시 결제한 학생. 연장 전에 선생님이 바뀌면 처음 선생님은 연장 못 한 것으로 세고, 바뀐 뒤 연장하면 새 선생님 점수입니다.<br>
         <b>수료 35점</b>: 수업이 끝난 학생 중 수업 듣는 중에(마지막 수업 뒤 7일 안) 본 시험으로 수료하고 점수가 보이는 사진이 있는 학생. 30일 동안 안 나오면 못 한 것으로 셉니다. 마지막 선생님 점수입니다.<br>
         <b>OT 뒤 등록 10점</b>: 사전 OT를 한 학생 중 14일 안에 정규 수업을 결제한 학생.<br>
         <b>출퇴근 10점</b>: 그날 첫 대면 수업에 1~10분 늦으면 1점, 10분 넘게 늦거나 출근을 안 찍으면 3점, 선생님 사정으로 24시간 안에 휴강하거나 옮기면 1점을 뺍니다.<br>
@@ -19013,7 +19013,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
   function ev27Word(kind, r){
     if(r==='wait') return kind==='ot'?'14일 안이라 기다리는 중':'첫 등록 듣는 중';
     if(r==='mo') return '한 달만 (안 셈)';
-    if(kind==='ext') return r==='yes'?'연장함':'연장 안 함';
+    if(kind==='ext') return r==='yes'?'연장함':r==='chg'?'연장 전에 선생님 바뀜':'연장 안 함';
     if(kind==='ot') return r==='yes'?'등록함':'등록 안 함';
     return r==='yes'?'수료':(r==='nocap'?'수료, 점수 사진이나 시험 본 날 없음':r==='late'?'수업 끝난 뒤 본 시험':'수료 못 함');
   }
@@ -19023,7 +19023,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
   }
   function ev27Detail(r){
     var sec=function(t, arr){ return '<div style="min-width:190px;flex:1"><b style="font-size:13px">'+t+'</b><div style="font-size:12.5px;line-height:1.8;margin-top:4px">'+(arr.length?arr.join('<br>'):'<span style="color:var(--muted)">없음</span>')+'</div></div>'; };
-    var li=function(kind, l){ return l.map(function(x){ var c=x.r==='yes'?'#0f7a52':(x.r==='no'||x.r==='nocap'||x.r==='late'?'#c0342b':'var(--muted)'); return esc(x.nm||'')+' <span style="color:'+c+'">'+ev27Word(kind,x.r)+'</span>'+(x.d?' <span style="color:var(--muted)">'+(+x.d.slice(5,7))+'/'+(+x.d.slice(8))+'</span>':''); }); };
+    var li=function(kind, l){ return l.map(function(x){ var c=x.r==='yes'?'#0f7a52':(x.r==='no'||x.r==='nocap'||x.r==='late'||x.r==='chg'?'#c0342b':'var(--muted)'); return esc(x.nm||'')+' <span style="color:'+c+'">'+ev27Word(kind,x.r)+'</span>'+(x.d?' <span style="color:var(--muted)">'+(+x.d.slice(5,7))+'/'+(+x.d.slice(8))+'</span>':''); }); };
     return '<div style="display:flex;flex-wrap:wrap;gap:18px;padding:10px 6px 14px;white-space:normal">'
       + sec('연장', li('ext',r.ext.list)) + sec('수료', li('grad',r.grad.list)) + sec('OT 뒤 등록', li('ot',r.ot.list))
       + sec('출퇴근', r.late.list.map(function(x){ return (+x.d.slice(5,7))+'/'+(+x.d.slice(8))+' '+esc(x.why)+' <span style="color:#c0342b">−'+x.m+'점</span>'; }))
