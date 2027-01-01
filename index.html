@@ -19238,7 +19238,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     var sec=function(t, arr){ return '<div style="min-width:190px;flex:1"><b style="font-size:13px">'+t+'</b><div style="font-size:12.5px;line-height:1.8;margin-top:4px">'+(arr.length?arr.join('<br>'):'<span style="color:var(--muted)">없음</span>')+'</div></div>'; };
     var li=function(kind, l){ return l.map(function(x){ var c=x.r==='yes'?'#0f7a52':(x.r==='no'||x.r==='nocap'||x.r==='late'||x.r==='chg'?'#c0342b':'var(--muted)'); return esc(x.nm||'')+' <span style="color:'+c+'">'+ev27Word(kind,x.r)+'</span>'+(x.d?' <span style="color:var(--muted)">'+(+x.d.slice(5,7))+'/'+(+x.d.slice(8))+'</span>':''); }); };
     return '<div style="display:flex;flex-wrap:wrap;gap:18px;padding:10px 6px 14px;white-space:normal">'
-      + (r['new']?sec('신규', r['new'].map(function(x){ return esc(x.nm||'')+' <span style="color:var(--muted)">'+(+x.d.slice(5,7))+'/'+(+x.d.slice(8))+' 첫 결제</span>'; })):'')
+      + (r['new']?sec('신규', r['new'].map(function(x){ return esc(x.nm||'')+' <span style="color:var(--muted)">'+(+x.d.slice(5,7))+'/'+(+x.d.slice(8))+'</span>'; })):'')
       + sec('연장', li('ext',r.ext.list)) + sec('수료', li('grad',r.grad.list)) + sec('OT 뒤 등록', li('ot',r.ot.list))
       + sec('출퇴근', r.late.list.map(function(x){ return (+x.d.slice(5,7))+'/'+(+x.d.slice(8))+' '+esc(x.why)+' <span style="color:#c0342b">−'+x.m+'점</span>'; }))
       + sec('환불', r.refund.map(function(x){ return (+x.d.slice(5,7))+'/'+(+x.d.slice(8))+' '+esc(x.nm||'')+' <span style="color:#c0342b">−3점</span>'; })) + '</div>';
@@ -19264,7 +19264,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       if(det.style.display!=='none'){ det.style.display='none'; return; }
       det.firstChild.innerHTML=ev27Detail(rows[+i]); det.style.display='';
     };
-    if($('evNote')) $('evNote').innerHTML='기간: <b>'+g[0]+' ~ '+g[1]+'</b>. 2027년 1월 1일부터 새로 온 학생만 셉니다. 신규는 정규 수업을 처음 결제한 학생 수이고, 점수에는 들어가지 않습니다. 선생님 줄을 누르면 학생 이름이 나옵니다.';
+    if($('evNote')) $('evNote').innerHTML='기간: <b>'+g[0]+' ~ '+g[1]+'</b>. 2027년 1월 1일부터 새로 온 학생만 셉니다. 신규는 사전 OT나 무료 상담이 잡힌 날부터 그 선생님 몫으로 세고, 취소되면 빠집니다. 점수에는 들어가지 않습니다. 선생님 줄을 누르면 학생 이름이 나옵니다.';
   }
 
   async function loadEval(){
