@@ -795,8 +795,23 @@ function onScroll() { if (pinch) return; // 내 손으로 움직인 것만 보�
 /* 손가락 두 개(12/28 원장님): 움직이는 동안은 종이만 늘였다 줄이고, 손을 떼면 또렷하게 다시 그려 모두에게 보낸다.
    펜으로 쓰는 중에 손바닥이 닿은 것은 세지 않는다. */
 var pinch = null, penAt = 0;
+/* 손바닥(1/2 원장님): 펜을 켜고 쓸 때 화면에 얹은 손은 없는 것으로 친다. 펜이 닿을 때 이미 닿아 있던 손,
+   쓰는 중이나 막 쓴 뒤에 닿은 손, 아주 넓게 닿은 손이 모두 손바닥이다. 손을 뗄 때까지 계속 세지 않는다. */
+var rest = {}, penOn = false, resting = function () { return penOn || Object.keys(rest).length > 0; };
+function bindPalm(st) {
+  var live = {}, wide = function (e) { return Math.max(e.width || 0, e.height || 0) > 90; }, still = function () { var p = $('#paper'); if (p && p.style.transform) { p.style.transition = 'none'; p.style.transform = ''; } pinch = null; };
+  st.addEventListener('pointerdown', function (e) {
+    if (!S.tool) return;
+    if (e.pointerType === 'pen') { penOn = true; penAt = Date.now(); Object.assign(rest, live); return still(); }
+    if (e.pointerType !== 'touch') return; live[e.pointerId] = 1; if (penOn || Date.now() - penAt < 600 || wide(e)) rest[e.pointerId] = 1;
+  }, true);
+  st.addEventListener('pointermove', function (e) { if (S.tool && e.pointerType === 'touch' && live[e.pointerId] && !rest[e.pointerId] && wide(e)) { rest[e.pointerId] = 1; still(); } }, true);
+  var off = function (e) { delete live[e.pointerId]; delete rest[e.pointerId]; if (e.pointerType === 'pen') { penOn = false; penAt = Date.now(); } }, clear = function (e) { if (!e.touches.length) { live = {}; rest = {}; penOn = false; } };
+  st.addEventListener('pointerup', off); st.addEventListener('pointercancel', off); st.addEventListener('touchend', clear); st.addEventListener('touchcancel', clear);
+  st.addEventListener('touchstart', function (e) { if (S.tool && e.cancelable) e.preventDefault(); }, { passive: false }); // 책 옆 빈 곳에 손을 얹어도 화면이 밀리지 않게
+}
 function bindPinch(st) {
-  var two = function (e) { var t = e.touches; return t.length === 2 && t[0].touchType !== 'stylus' && t[1].touchType !== 'stylus' && Date.now() - penAt > 600; };
+  var two = function (e) { var t = e.touches; return t.length === 2 && t[0].touchType !== 'stylus' && t[1].touchType !== 'stylus' && !resting() && Date.now() - penAt > 600; };
   var at = function (e) { var a = e.touches[0], b = e.touches[1]; return { d: Math.max(20, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }; };
   st.addEventListener('touchstart', function (e) {
     if (e.touches.length > 2) return end(); var p = $('#paper'); if (!p || !two(e)) return; if (e.cancelable) e.preventDefault();
@@ -824,11 +839,11 @@ function bindSwipe(st) {
   var drop = function () { var p = $('#paper'); if (w && w.on && p) slide(p, 0, 160); w = null; };
   st.addEventListener('touchstart', function (e) {
     var t = e.touches[0], p = $('#paper'); if (p) p.style.transition = 'none'; if (e.touches.length > 1) { if (w && w.on && p && !pinch) p.style.transform = ''; w = null; return; } w = null;
-    if (!p || t.touchType === 'stylus' || S.tool && !S.pen || Date.now() - penAt < 600 || t.clientX < 24 || t.clientX > innerWidth - 24) return;
+    if (!p || t.touchType === 'stylus' || S.tool && !S.pen || resting() || Date.now() - penAt < 600 || t.clientX < 24 || t.clientX > innerWidth - 24) return;
     w = { id: t.identifier, x: t.clientX, y: t.clientY, dx: 0, at: Date.now(), on: false, l: st.scrollLeft <= 1, r: st.scrollLeft >= st.scrollWidth - st.clientWidth - 1, doc: S.cur, page: S.page };
   }, { passive: true });
   st.addEventListener('touchmove', function (e) {
-    if (!w || pinch) return; var t = e.touches[0], p = $('#paper'), dx = t.clientX - w.x, dy = t.clientY - w.y; if (!p || w.doc !== S.cur || w.page !== S.page || Date.now() - penAt < 400) return drop();
+    if (!w || pinch) return; var t = e.touches[0], p = $('#paper'), dx = t.clientX - w.x, dy = t.clientY - w.y; if (!p || w.doc !== S.cur || w.page !== S.page || resting() || Date.now() - penAt < 400) return drop();
     if (!w.on) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; if (Math.abs(dx) < Math.abs(dy) * 1.4 || !(dx > 0 ? w.l : w.r)) { w = null; return; } w.on = true; }
     if (e.cancelable) e.preventDefault(); movedAt = Date.now(); w.dx = dx; var can = dx > 0 ? S.page > 1 : S.page + span() <= doc().pages; slide(p, dx * (can ? 1 : .25), 0);
   }, { passive: false });
@@ -946,19 +961,21 @@ function bindInk() {
   var pt = function (e, side) { var n = span(), w = rect.width / n, x = Math.round((e.clientX - rect.left - side * w) / w * 10000); return [n > 1 ? Math.max(0, Math.min(10000, x)) : x, Math.round((e.clientY - rect.top) / w * 10000)]; }; // 쓰기 시작한 쪽을 벗어나지 않게
   var flush = function () { sendRaf = 0; if (now && pend.length) cast({ t: 'pt', k: now.k, id: now.id, p: pend }); pend = []; };
   var wipe = function (e) { var sd = sideOf(e), p = pt(e, sd), hit = (S.strokes[keys()[sd]] || []).filter(function (s) { return near(s, p, 110 + thick(s) / 2); }).map(function (s) { return s.id; }); if (hit.length) { hit.forEach(killInk); cast({ t: 'del', ids: hit }); paintInk(); } };
+  var scrub = function () { if (!now || !now.touch) return; var id = now.id; now = null; pend = []; killInk(id); cast({ t: 'del', ids: [id] }); paintInk(); }; // 손바닥이 그은 자국은 지운다
   c.addEventListener('pointerdown', function (e) {
-    if (e.button > 0) return; if (S.tool) inkAt = Date.now(); e.preventDefault(); rect = c.getBoundingClientRect(); try { c.setPointerCapture(e.pointerId); } catch (x) {}
+    if (e.button > 0) return; if (S.tool) inkAt = Date.now(); e.preventDefault(); if (rest[e.pointerId]) return; if (e.pointerType === 'pen') { scrub(); fingers = {}; } rect = c.getBoundingClientRect(); try { c.setPointerCapture(e.pointerId); } catch (x) {}
     if (e.pointerType === 'pen') { S.pen = true; penAt = Date.now(); }
     if (e.pointerType === 'touch') { fingers[e.pointerId] = [e.clientX, e.clientY]; var many = Object.keys(fingers).length > 1;
-      if (S.pen || many) { if (many && now && now.touch) { var id = now.id; now = null; pend = []; killInk(id); cast({ t: 'del', ids: [id] }); paintInk(); } return; } } // 펜슬을 쓰는 기기에서 손가락은 화면 넘기기
+      if (S.pen || many) { if (many) scrub(); return; } } // 펜슬을 쓰는 기기에서 손가락은 화면 넘기기
     if (S.tool === 'del') { now = { del: 1, pid: e.pointerId }; return wipe(e); }
     var sd = sideOf(e), kk = keys()[sd]; if (!kk) return; now = { id: rid(), k: kk, side: sd, by: ME.id, c: S.col[S.tool], h: S.tool === 'hl' ? 1 : 0, w: S.wd[S.tool], p: pt(e, sd), pid: e.pointerId, touch: e.pointerType === 'touch' };
     mine.push(now.id); putInk(now); cast({ t: 'ink', s: [{ id: now.id, k: now.k, by: now.by, c: now.c, h: now.h, w: now.w, p: now.p }] }); paintInk();
   });
   c.addEventListener('pointermove', function (e) {
     if (e.pointerType === 'pen') penAt = Date.now();
+    if (rest[e.pointerId]) { if (now && now.pid === e.pointerId) scrub(); delete fingers[e.pointerId]; return; }
     var f = fingers[e.pointerId];
-    if (f && (S.pen || Object.keys(fingers).length > 1)) { if (!pinch && Date.now() - penAt > 400) { var n = Object.keys(fingers).length, st = $('#stage'); st.scrollTop -= (e.clientY - f[1]) / n; st.scrollLeft -= (e.clientX - f[0]) / n; } fingers[e.pointerId] = [e.clientX, e.clientY]; return; }
+    if (f && (S.pen || Object.keys(fingers).length > 1)) { if (!pinch && !resting() && Date.now() - penAt > 400) { var n = Object.keys(fingers).length, st = $('#stage'); st.scrollTop -= (e.clientY - f[1]) / n; st.scrollLeft -= (e.clientX - f[0]) / n; } fingers[e.pointerId] = [e.clientX, e.clientY]; return; }
     if (!now || now.pid !== e.pointerId) return; inkAt = Date.now(); rect = c.getBoundingClientRect(); if (now.del) return wipe(e);
     var s = findInk(now.k, now.id); if (!s) return; var ev = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (!ev.length) ev = [e];
     ev.forEach(function (x) { var p = pt(x, now.side), l = s.p.length; if (Math.abs(p[0] - s.p[l - 2]) + Math.abs(p[1] - s.p[l - 1]) < 8) return; s.p.push(p[0], p[1]); pend.push(p[0], p[1]); }); touch(now.k);
@@ -995,7 +1012,7 @@ function viewRoom() {
   var sure = 0; $('#bOut').onclick = function () { if (Date.now() - sure > 4000) { sure = Date.now(); return toast('끝내려면 한 번 더 눌러 주세요'); } if (TEACHER) cast({ t: 'end' }); if (NOTE) toast('필기를 저장하는 중이에요', 8000); Promise.race([NOTE ? noteFlush() : new Promise(function (r) { setTimeout(r, 250, true); }), new Promise(function (r) { setTimeout(r, 8000, false); })]).then(function (ok) { S.noteOk = ok; finish('수업이 끝났어요'); }); };
   $('#cf').onsubmit = function (e) { e.preventDefault(); var x = $('#ci').value.trim(); if (!x) return; cast({ t: 'chat', x: x }); addChat(ME.name, x, true); $('#ci').value = ''; };
   $('#file').onchange = function () { upload(Array.from(this.files)); this.value = ''; };
-  $('#stage').addEventListener('scroll', onScroll, { passive: true }); bindPinch($('#stage')); bindSwipe($('#stage'));
+  $('#stage').addEventListener('scroll', onScroll, { passive: true }); bindPalm($('#stage')); bindPinch($('#stage')); bindSwipe($('#stage'));
   var rT; new ResizeObserver(function () { clearTimeout(rT); rT = setTimeout(function () { if ($('#stage')) openPage(); }, 180); }).observe($('#stage'));
   $('#fs2').onclick = function () { setFull(!S.full); }; paintFsShot();
   $('#turn').onclick = function () { var v = $('#shot'), a = ((+v.dataset.a || 0) + 90) % 360; v.dataset.a = a; };
