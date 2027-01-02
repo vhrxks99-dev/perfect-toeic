@@ -4193,6 +4193,7 @@ var WT_LIB_R2 = 'https://jaryosil.perfecttoeic99.workers.dev';
 #waOffAsk .oa-go{width:100%;font-size:15.5px;padding:14px}#waOffAsk .oa-go:disabled{opacity:.4}
 .oc-c{border:2px solid #1f5fe0;border-radius:16px;background:#fff;padding:18px;margin:0 0 14px;max-width:560px}
 .oc-c h4{margin:0 0 5px;font-size:18px;line-height:1.45;color:#14213d}.oc-c p{margin:0 0 12px;font-size:14px;color:#46516b}.oc-c .oc-n{margin:10px 0 0;font-size:13px;color:#5c6780}
+.pg-l{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;font-size:13px;color:#46516b}.pg-l>div{font-weight:700;margin-bottom:6px}.pg-l ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.pg-l li{display:flex;gap:10px;align-items:baseline}.pg-l li b{color:#16213d;font-weight:700;white-space:nowrap}.pg-l li span{flex:1}.pg-l li i{font-style:normal;white-space:nowrap}
 .pg-b{border:1px solid var(--line);border-radius:10px;background:#f3f6fd;padding:12px 14px}.pg-t{display:flex;align-items:center;gap:10px;font-size:14px}.pg-t span{white-space:nowrap}.pg-b .btn{width:auto!important;flex:none;margin:0}.pg-t b{font-size:19px;color:#1f5fe0;margin-right:auto}.pg-t .btn{padding:6px 12px;font-size:13px}
 .pg-s{font-size:13px;color:#46516b;line-height:1.55;margin-top:4px}.pg-e{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.pg-e input{flex:1 1 130px;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}.pg-e [data-pg-w]{flex-basis:100%;order:1}.pg-e .btn{white-space:nowrap}.pg-e [data-pg-go]{order:2}
 .pg-c{padding:10px 12px;border-radius:10px;background:#e8f7ee;color:#16683e;font-size:13px;font-weight:700;line-height:1.55}.pg-c.no{background:#fdeaea;color:#a02820}.pg-big{font-size:46px;font-weight:800;line-height:1.2;color:#1f5fe0;margin:6px 0}
@@ -6562,6 +6563,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       </div>
       <label>목표 점수<input type="number" id="cseGoal" min="10" max="990" placeholder="예: 750"></label>
       <label id="cseWhyBox" style="display:none">낮추는 이유 (학원 승인이 필요해요)<input type="text" id="cseWhy" maxlength="100" placeholder="예: 학생이 목표를 700점으로 바꿨어요"></label>
+      <div id="cseLog"></div>
       <div class="wa-hint">이미 등록한 학생의 수료 점수는 회원 목록의 목표 점수를 눌러 바꿉니다.</div>
       <label>메모<textarea id="cseMemo" rows="6" placeholder="상담 내용, 희망 시간대, 고민하는 점 등"></textarea></label>
       <div id="cseMoBox" style="display:none;border-top:1px solid var(--line,#e3e6ea);padding-top:14px">
@@ -8423,6 +8425,22 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
   function passSaid(p){
     return p.said==='ok'?'학생이 확인했어요':p.said==='diff'?'<b style="color:#b3261e">학생은 '+(+p.said_score)+'점으로 알고 있어요</b>':'학생이 아직 확인하지 않았어요';
   }
+  // 점수 바꾼 이력 (2027-01-02 태완쌤). 앱 lib/pass.ts goalLines 와 같은 말
+  function goalLog(log){
+    var cur=null, ask=null, out=[];
+    (log||[]).forEach(function(e){
+      var f=e.from||cur, sc=+e.score, ar=f?(+f)+'점 → '+sc+'점':sc+'점', w=e.what, by=e.by||'', d=kymd(e.at), row=null;
+      if(w==='ask'||w==='yes'||w==='no'){
+        row=[ar,w==='ask'?by+' 요청, 승인 대기':(ask?ask.by+' 요청, ':'')+by+(w==='yes'?' 승인':' 반려'),d];
+        var at=ask?ask.i:out.length; out[at]=row; ask=w==='ask'?{i:at,by:by}:null;
+        if(w==='yes') cur=sc;
+      } else if(w==='consult'||w==='first'||w==='set'||w==='clear'){
+        out.push([w==='consult'?'상담 때 '+sc+'점':w==='first'?'처음 '+sc+'점':w==='clear'?(+f)+'점 지움':ar,by?by+(w==='first'?' 적음':' 바꿈'):'',d]);
+        cur=w==='clear'?null:sc; ask=null;
+      }
+    });
+    return out.length?'<div class="pg-l"><div>바꾼 이력</div><ul>'+out.reverse().map(function(r){ return '<li><b>'+esc(r[0])+'</b><span>'+esc(r[1])+'</span><i>'+esc(r[2])+'</i></li>'; }).join('')+'</ul></div>':'';
+  }
   async function passBox(el,sid,cb){
     if(!el||!sb) return; el.innerHTML='<div class="pg-b">수료 점수를 불러오는 중</div>'; el.setAttribute('data-pg',sid);
     var r=await sb.rpc('pass_info',{p_student:sid}); if(el.getAttribute('data-pg')!==String(sid)) return;
@@ -8432,7 +8450,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     el.innerHTML='<div class="pg-b">'+(p.score
         ? '<div class="pg-t"><span>수료 점수</span><b>'+(+p.score)+'점</b><button type="button" class="btn btn-ghost" data-pg-ed>바꾸기</button></div><div class="pg-s">'+passSaid(p)+(p.ask_score?'<br>'+(+p.ask_score)+'점으로 낮추기는 학원 승인을 기다리고 있어요':'')+'</div>'
         : '<div class="pg-t"><span>수료 점수</span><b>아직 없음</b></div><div class="pg-s">이 점수 이상이 나와야 수료입니다. 처음 정한 목표를 적어 주세요.</div>')
-      +'<div class="pg-e"'+(p.score?' style="display:none"':'')+'><input type="number" min="10" max="990" data-pg-n placeholder="예: 750" value="'+(p.score?'':low)+'"><input type="text" data-pg-w maxlength="100" placeholder="낮추는 이유" style="display:none"><button type="button" class="btn btn-primary" data-pg-go>저장</button></div><p class="wa-err" data-pg-er></p></div>';
+      +'<div class="pg-e"'+(p.score?' style="display:none"':'')+'><input type="number" min="10" max="990" data-pg-n placeholder="예: 750" value="'+(p.score?'':low)+'"><input type="text" data-pg-w maxlength="100" placeholder="낮추는 이유" style="display:none"><button type="button" class="btn btn-primary" data-pg-go>저장</button></div><p class="wa-err" data-pg-er></p>'+goalLog(p.log)+'</div>';
     var n=el.querySelector('[data-pg-n]'), w=el.querySelector('[data-pg-w]'), er=el.querySelector('[data-pg-er]'), go=el.querySelector('[data-pg-go]'), ed=el.querySelector('[data-pg-ed]');
     if(ed) ed.onclick=function(){ el.querySelector('.pg-e').style.display=''; n.focus(); };
     var ask=function(){ return p.score && +n.value<p.score && !(profile&&profile.role==='master'); };
@@ -19131,7 +19149,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     $('cseTeacher').value=c.teacher_id||'';
     $('cseChannel').value=c.channel||'';
     $('cseResult').value=c.result||'pending';
-    $('cseMemo').value=c.memo||''; $('cseGoal').value=c.goal||''; $('cseWhy').value=''; $('cseWhyBox').style.display='none';
+    $('cseMemo').value=c.memo||''; $('cseGoal').value=c.goal||''; $('cseWhy').value=''; $('cseWhyBox').style.display='none'; $('cseLog').innerHTML=goalLog(c.goal_log);
     $('cseErr').textContent='';
     moFill();
     $('waCsEdit').classList.add('on');
