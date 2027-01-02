@@ -5646,7 +5646,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
          선생님 계정에서는 RLS 가 본인 담당 수업만 내려 준다. -->
     <div class="dash-pane" data-dpane="chglog">
       <div id="obBox" style="display:none;margin-bottom:26px">
-        <div class="dash-list-head">휴강 확인 <span style="color:var(--muted);font-weight:700;font-size:13px">두 대표만 보여요</span></div>
+        <div class="dash-list-head">휴강 확인</div>
         <div class="dash-note" style="margin-top:0">수업 날짜 기준이에요. 숫자를 누르면 날짜와 학생이 나와요. 학생 답은 선생님께 보이지 않으니 말씀하실 때 조심해 주세요.</div>
         <div style="display:flex;align-items:center;gap:8px;margin:10px 0"><button class="btn btn-ghost" type="button" id="obPrev" aria-label="지난달">‹</button><b id="obM" style="min-width:96px;text-align:center"></b><button class="btn btn-ghost" type="button" id="obNext" aria-label="다음 달">›</button></div>
         <div class="wa-table-wrap"><table class="wa-table ob-t" id="obT"></table></div>
@@ -6561,6 +6561,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
         </select></label>
       </div>
       <label>목표 점수<input type="number" id="cseGoal" min="10" max="990" placeholder="예: 750"></label>
+      <label id="cseWhyBox" style="display:none">낮추는 이유 (학원 승인이 필요해요)<input type="text" id="cseWhy" maxlength="100" placeholder="예: 학생이 목표를 700점으로 바꿨어요"></label>
       <div class="wa-hint">이미 등록한 학생의 수료 점수는 회원 목록의 목표 점수를 눌러 바꿉니다.</div>
       <label>메모<textarea id="cseMemo" rows="6" placeholder="상담 내용, 희망 시간대, 고민하는 점 등"></textarea></label>
       <div id="cseMoBox" style="display:none;border-top:1px solid var(--line,#e3e6ea);padding-top:14px">
@@ -8429,19 +8430,19 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     var p=r.data||{}; if(cb) cb(p);
     var low=((p.hint||'').match(/[0-9]{2,3}/)||[''])[0];
     el.innerHTML='<div class="pg-b">'+(p.score
-        ? '<div class="pg-t"><span>수료 점수</span><b>'+(+p.score)+'점</b><button type="button" class="btn btn-ghost" data-pg-ed>바꾸기</button></div><div class="pg-s">'+passSaid(p)+(p.ask_score?'<br>'+(+p.ask_score)+'점으로 낮추기는 대표 승인을 기다리고 있어요':'')+'</div>'
+        ? '<div class="pg-t"><span>수료 점수</span><b>'+(+p.score)+'점</b><button type="button" class="btn btn-ghost" data-pg-ed>바꾸기</button></div><div class="pg-s">'+passSaid(p)+(p.ask_score?'<br>'+(+p.ask_score)+'점으로 낮추기는 학원 승인을 기다리고 있어요':'')+'</div>'
         : '<div class="pg-t"><span>수료 점수</span><b>아직 없음</b></div><div class="pg-s">이 점수 이상이 나와야 수료입니다. 처음 정한 목표를 적어 주세요.</div>')
       +'<div class="pg-e"'+(p.score?' style="display:none"':'')+'><input type="number" min="10" max="990" data-pg-n placeholder="예: 750" value="'+(p.score?'':low)+'"><input type="text" data-pg-w maxlength="100" placeholder="낮추는 이유" style="display:none"><button type="button" class="btn btn-primary" data-pg-go>저장</button></div><p class="wa-err" data-pg-er></p></div>';
     var n=el.querySelector('[data-pg-n]'), w=el.querySelector('[data-pg-w]'), er=el.querySelector('[data-pg-er]'), go=el.querySelector('[data-pg-go]'), ed=el.querySelector('[data-pg-ed]');
     if(ed) ed.onclick=function(){ el.querySelector('.pg-e').style.display=''; n.focus(); };
-    var ask=function(){ return p.score && p.started && +n.value<p.score && !(profile&&profile.role==='master'); };
-    n.oninput=function(){ var a=n.value.length>1&&ask(); w.style.display=a?'':'none'; go.textContent=a?'대표 승인 요청':'저장'; };
+    var ask=function(){ return p.score && +n.value<p.score && !(profile&&profile.role==='master'); };
+    n.oninput=function(){ var a=n.value.length>1&&ask(); w.style.display=a?'':'none'; go.textContent=a?'학원 승인 요청':'저장'; };
     go.onclick=async function(){
       var v=parseInt(n.value,10); er.textContent='';
       if(!(v>=10&&v<=990)){ er.textContent='점수를 숫자로 적어 주세요.'; return; }
       go.disabled=true; var q=await sb.rpc('pass_set',{p_student:sid,p_score:v,p_note:w.value.trim()||null}); go.disabled=false;
       if(q.error){ er.textContent=q.error.message; return; }
-      if(q.data&&q.data.result==='asked') alert('수업이 시작된 뒤에 낮추는 것이라 두 대표에게 승인 요청을 보냈어요.');
+      if(q.data&&q.data.result==='asked') alert('학원에 승인 요청을 보냈어요. 승인 전까지는 지금 점수 그대로예요.');
       passBox(el,sid,cb);
     };
   }
@@ -11929,9 +11930,9 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
         $('oaS').style.display=v==='academy'?'':'none';
         $('oaS').querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-oas')===sub); });
         var ask=!boss && (v==='teacher'||soon);
-        $('oaGo').textContent=ask?'대표님께 승인 요청':'휴강하기';
+        $('oaGo').textContent=ask?'학원에 승인 요청':'휴강하기';
         $('oaGo').disabled=!v||(v==='academy'&&!sub);
-        $('oaP').textContent=(ask?(v==='teacher'?'선생님 사정 휴강은 대표님이 승인해야 처리돼요. ':'24시간 안 수업이라 대표님이 승인해야 처리돼요. ')+'승인 전까지 수업은 그대로예요.'
+        $('oaP').textContent=(ask?(v==='teacher'?'선생님 사정 휴강은 학원 승인이 있어야 처리돼요. ':'24시간 안 수업이라 학원 승인이 있어야 처리돼요. ')+'승인 전까지 수업은 그대로예요.'
           :'수업 횟수 1회가 학생에게 돌아가고, 그 시간 강의장이 비워져요.')+' 처리되면 학생에게도 확인을 받아요.';
       }
       function end(x){ ov.classList.remove('on'); ov.onclick=ov.onchange=null; document.removeEventListener('keydown',key,true); done(x); }
@@ -18961,7 +18962,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     rows.forEach(function(c){
       var v=c.result||'pending';
       var col = v==='registered' ? '#0f7a52' : (v==='lost' ? '#c0342b' : 'var(--muted,#888)');
-      h+='<tr><td data-l="상담일" style="white-space:nowrap">'+esc(c.consulted_on||'')+'</td><td data-l="이름">'+esc(c.name||'')+(c.goal?'<div style="margin-top:4px;font-size:12px;font-weight:700;white-space:nowrap;color:#1f5fe0">목표 '+(+c.goal)+'점</div>':'')+moTag(c.id)+'</td><td data-l="연락처" style="white-space:nowrap">'+esc(c.phone||'-')+'</td><td data-l="상담 선생님">'+esc(c.teacher_name||'-')+'</td><td data-l="유입 경로">'+esc(c.channel||'-')+'</td><td data-l="메모">'+esc(c.memo||'')+'</td>'
+      h+='<tr><td data-l="상담일" style="white-space:nowrap">'+esc(c.consulted_on||'')+'</td><td data-l="이름">'+esc(c.name||'')+(c.goal?'<div style="margin-top:4px;font-size:12px;font-weight:700;white-space:nowrap;color:#1f5fe0">목표 '+(+c.goal)+'점'+(c.goal_ask?'<br>'+(+c.goal_ask)+'점으로 낮추기 승인 대기':'')+'</div>':'')+moTag(c.id)+'</td><td data-l="연락처" style="white-space:nowrap">'+esc(c.phone||'-')+'</td><td data-l="상담 선생님">'+esc(c.teacher_name||'-')+'</td><td data-l="유입 경로">'+esc(c.channel||'-')+'</td><td data-l="메모">'+esc(c.memo||'')+'</td>'
        + '<td data-l="결과" style="white-space:nowrap"><select data-cs-result="'+esc(c.id)+'" style="font-weight:700;border-radius:6px;border:1px solid var(--line,#e3e6ea);color:'+col+'">'
        + '<option value="pending"'+(v==='pending'?' selected':'')+'>대기</option>'
        + '<option value="registered"'+(v==='registered'?' selected':'')+'>등록함</option>'
@@ -19130,11 +19131,14 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     $('cseTeacher').value=c.teacher_id||'';
     $('cseChannel').value=c.channel||'';
     $('cseResult').value=c.result||'pending';
-    $('cseMemo').value=c.memo||''; $('cseGoal').value=c.goal||'';
+    $('cseMemo').value=c.memo||''; $('cseGoal').value=c.goal||''; $('cseWhy').value=''; $('cseWhyBox').style.display='none';
     $('cseErr').textContent='';
     moFill();
     $('waCsEdit').classList.add('on');
   }
+  // 저장해 둔 목표 점수를 낮추는 것은 언제나 학원 승인 (2027-01-02 태완쌤). 서버 consult_goal_guard 도 막는다.
+  function cseLow(){ var c=(_consults||[]).filter(function(x){ return String(x.id)===String(_csEditId); })[0]||{}, v=$('cseGoal').value; return !!(c.goal && v.length>1 && +v<c.goal && !(profile&&profile.role==='master')); }
+  if($('cseGoal')) $('cseGoal').addEventListener('input',function(){ $('cseWhyBox').style.display=cseLow()?'':'none'; });
   function closeCsEdit(){ if($('waCsEdit')) $('waCsEdit').classList.remove('on'); _csEditId=null; }
   if($('waCsEditClose')) $('waCsEditClose').onclick=closeCsEdit;
   // 배경 클릭으로 닫지 않는다 — 메모를 길게 적다가 옆을 누르면 통째로 날아간다.
@@ -19144,6 +19148,9 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     if(!name){ $('cseErr').textContent='이름은 필수입니다.'; return; }
     var eg=parseInt($('cseGoal').value,10);
     if($('cseGoal').value && !(eg>=10&&eg<=990)){ $('cseErr').textContent='목표 점수를 숫자로 적어 주세요.'; return; }
+    var low=cseLow(), why=($('cseWhy').value||'').trim(), old0=(_consults||[]).filter(function(x){ return String(x.id)===String(_csEditId); })[0]||{};
+    if(old0.goal && !$('cseGoal').value && !(profile&&profile.role==='master')){ $('cseErr').textContent='목표 점수는 비울 수 없어요. 낮추려면 새 점수와 이유를 적어 주세요.'; return; }
+    if(low && !why){ $('cseErr').textContent='목표 점수를 낮추는 이유를 적어 주세요.'; $('cseWhy').focus(); return; }
     var tid=$('cseTeacher').value||'';
     var tname=(_members||[]).filter(function(m){ return m.id===tid; })[0];
     var v=$('cseResult').value||'pending';
@@ -19153,7 +19160,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       phone:(($('csePhone').value||'').trim()||null),
       channel:(($('cseChannel').value||'').trim()||null),
       teacher_id:(tid||null), teacher_name:(tname?tname.name:null),
-      memo:(($('cseMemo').value||'').trim()||null), goal:(eg||null),
+      memo:(($('cseMemo').value||'').trim()||null), goal:(low?old0.goal:(eg||null)),
       result:v,
       // 결과를 바꿨을 때만 결정일을 새로 찍는다. 안 그러면 메모만 고쳐도 날짜가 밀린다.
       decided_on:(v==='pending' ? null : (old.result===v ? (old.decided_on||kymd()) : kymd()))
@@ -19164,6 +19171,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     if(r.error){ $('cseErr').textContent='저장 실패: '+r.error.message; return; }
     var moErr=await moSave(_csEditId);
     if(moErr){ $('cseMoErr').textContent=moErr; await loadConsults(); return; }
+    if(low){ var ga=await sb.rpc('consult_goal_ask',{p_consult:_csEditId,p_score:eg,p_note:why}); if(ga.error){ $('cseErr').textContent='승인 요청 실패: '+ga.error.message; return; } alert('학원에 승인 요청을 보냈어요. 승인 전까지 목표 점수는 '+old0.goal+'점 그대로예요.'); }
     closeCsEdit();
     await loadConsults();
   };
