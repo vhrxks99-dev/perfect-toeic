@@ -6046,7 +6046,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
         <button type="button" class="btn btn-ghost" data-mst-m="1" style="padding:6px 12px">›</button>
         <button type="button" class="btn" data-mst-print="1" style="margin-left:auto;padding:8px 14px;font-size:13.5px">PDF로 저장·프린트</button>
       </div>
-      <div class="mst-tabs"><button type="button" data-mst-tab="wanto" class="on">김태완 통장</button><button type="button" data-mst-tab="ajlabs">이창희 통장</button><button type="button" data-mst-tab="split">학원 몫 5:5</button></div>
+      <div class="mst-tabs"><button type="button" data-mst-tab="wanto" class="on">김태완 통장</button><button type="button" data-mst-tab="ajlabs">이창희 통장</button><button type="button" data-mst-tab="split">학원 몫</button><button type="button" data-mst-tab="send">보낼 돈</button></div>
       <div id="mstBox"></div>
     </div>
 
@@ -16022,7 +16022,8 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
             return `<div class="pc"><h3>${esc(a.name)} 통장</h3>${rows.map(([l, v, c]) => `<div class="pl ${c}"><span>${l}</span><b>${w(v)}</b></div>`).join('')}</div>`;
         };
         const aj = r.accts.find((a) => a.key === 'ajlabs');
-        const send = r.toCh >= 0 ? `김태완 통장 → 창희쌤 <b>${w(r.toCh)}</b>` : `창희쌤 → 김태완 통장 <b>${w(-r.toCh)}</b>`;
+        const mv = r.how === 'carry' ? -(aj ? aj.academy : 0) || 0 : r.toCh;
+        const send = mv >= 0 ? `김태완 통장 → 이창희 통장 <b>${w(mv)}</b>` : `이창희 통장 → 김태완 통장 <b>${w(-mv)}</b>`;
         const ajNote = !aj || !aj.academy ? ''
             : aj.academy < 0
                 ? `<div class="pnote">※ 창희쌤 통장·카드로 낸 학원 지출 등 ${w(-aj.academy)}원을 보낼 돈에 더해 돌려드려요.</div>`
@@ -16035,7 +16036,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
         return `<div class="blk pay"><h2>학원 몫 5:5 — 새 방식 (창희쌤 수업료만 이창희 통장)</h2>`
             + `<div class="pc"><div class="pl k"><span>학원 몫 합계</span><b>${w(r.academySum)}</b></div>`
             + `<div class="pl"><span>1인 몫 (5:5)</span><b>${w(r.half)}</b></div>`
-            + `<div class="pl fin"><span>보낼 돈</span><b>${send}</b></div></div>${ajNote}`
+            + `<div class="pl fin"><span>${r.how === 'carry' ? '통장 사이 정리 (학원 몫은 학원 통장에서)' : '보낼 돈'}</span><b>${send}</b></div></div>${ajNote}`
             + `<div class="pcs two" style="margin-top:8px">${r.accts.map(col).join('')}</div>`
             + `<div class="pc" style="margin-top:8px"><div class="pl k"><span>카카오뱅크 모임통장으로 보낼 카드 잉여금</span><b>${w(r.moim)}</b></div><div class="pl"><span>${moim}</span><b></b></div></div>`
             + `<div class="pc" style="margin-top:8px"><div class="pl k"><span>통장 맞춰보기 — 실제 잔액이 둘 중 하나와 같으면 맞아요</span><b></b></div>${bank}</div>`
@@ -16106,12 +16107,108 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     `;
     /** 문서 전체 (본문만 — 감싸는 <html> 은 부르는 쪽이) */
     function settleBodyHtml(r, asOf) {
-        return `<div class="stp"><div class="doc-h">${monthTitle(r.month)} 월말 정산</div>${splitHtml(r)}${r.accts.map((a) => acctHtml(a, r.month, asOf)).join('')}</div>`;
+        return `<div class="stp"><div class="doc-h">${monthTitle(r.month)} 월말 정산</div>${r.planHtml || ''}${splitHtml(r)}${r.accts.map((a) => acctHtml(a, r.month, asOf)).join('')}</div>`;
     }
     function settleDocHtml(r, asOf) {
         return `<!doctype html><html><head><meta charset="utf-8"><title>${monthTitle(r.month)} 월말정산</title><style>${SETTLE_CSS}</style></head><body style="margin:0">${settleBodyHtml(r, asOf)}</body></html>`;
     }
-    return { SETTLE_FROM:SETTLE_FROM, SIMPLE_FROM:SIMPLE_FROM, SIDE_FROM:SIDE_FROM, isSimple:isSimple, bankExpect:bankExpect, computeSettle:computeSettle, acctHtml:acctHtml, splitHtml:splitHtml, settleBodyHtml:settleBodyHtml, monthTitle:monthTitle, SETTLE_CSS:SETTLE_CSS, w:w, md:md };
+    /**
+     * 월말 정산 「보낼 돈」 목록 (2027-01-02 원장님). 정산이 끝난 뒤 어느 통장에서 누구에게 얼마를 보내는지 한 줄씩.
+     *
+     * 🚨 계산은 settleCore 결과만 쓴다. 웹(index.html settleCore 덩어리 끝)에도 이 파일을 JS 로 바꿔 그대로 붙였다 — 고치면 둘 다.
+     * how: half = 학원 몫을 두 분이 반씩(마이너스면 반씩 부담) / carry = 학원 통장에서 정리(마이너스면 넘어온 돈으로 메움, 플러스면 남겨 둠)
+     * loan: 김태완 통장이 이창희 통장에 먼저 빌려주는 돈(카드값이 늦게 들어올 때). 나중에 돌려받는 줄이 따로 생긴다.
+     */
+    const PLAN_FROM = '2026-12';
+    const OWNER = { wanto: '김태완', ajlabs: '이창희' };
+    const OTHER = { wanto: 'ajlabs', ajlabs: 'wanto' };
+    /** 고르는 단추 글 — 학원 몫이 마이너스인 달과 플러스인 달이 다르다 */
+    function howLabels(r) {
+        const minus = r.academySum < 0;
+        return [
+            { key: 'half', label: minus ? '두 분이 반씩 부담' : '두 분이 반씩 나누기', desc: minus ? `지급액에서 ${w(-r.half)}원씩 뺍니다` : `지급액에 ${w(r.half)}원씩 더합니다` },
+            { key: 'carry', label: minus ? '넘어온 돈으로 메우기' : '학원 통장에 남겨 두기', desc: '지급액은 그대로입니다' },
+        ];
+    }
+    const vatOf = (a, name) => a?.vat.rows.find((x) => x.label === name)?.vat ?? 0;
+    /** 김태완 통장 → 이창희 통장 (학원 몫 정리만. 음수면 반대로) */
+    function moveToCh(r, how) {
+        const aj = r.accts.find((a) => a.key === 'ajlabs');
+        return how === 'carry' ? -(aj ? aj.academy : 0) || 0 : r.toCh;
+    }
+    function sendPlan(r, p) {
+        if (!p.how)
+            return null;
+        const by = (k) => r.accts.find((a) => a.key === k);
+        const half = p.how === 'half' ? r.half : 0;
+        const base = moveToCh(r, p.how);
+        const chVat = vatOf(by('wanto'), OWNER.ajlabs);
+        const twVat = vatOf(by('ajlabs'), OWNER.wanto);
+        const loan = Math.max(0, p.loan || 0);
+        const net = base + chVat - twVat + loan;
+        const parts = (x) => x.filter(([, v]) => v).map(([l, v], i) => (i ? (v < 0 ? ` − ${l} ${w(-v)}` : ` + ${l} ${w(v)}`) : `${l} ${w(v)}`)).join('');
+        const groups = r.accts.map((a) => {
+            const me = OWNER[a.key];
+            const rows = [];
+            const cards = a.pay.cards.some((c) => c.name === me) || !half ? a.pay.cards : [...a.pay.cards, { name: me, lines: [], final: 0, academy: 0 }];
+            // 선생님 먼저, 대표는 그다음
+            for (const c of [...cards].sort((x, y) => Number(x.name === me) - Number(y.name === me))) {
+                const owner = c.name === me;
+                // 상대 통장에 들어 있던 본인 부가세까지 (통장 사이 줄로 같이 넘어온다)
+                const own = owner ? vatOf(a, me) + vatOf(by(OTHER[a.key]), me) : 0;
+                const amount = c.final + (owner ? own + half : 0);
+                if (!amount)
+                    continue;
+                rows.push({
+                    key: `${a.key}:pay:${c.name}`,
+                    name: owner ? c.name : `${c.name} 선생님`,
+                    note: amount < 0 ? '이 통장으로 받을 돈' : owner ? parts([['지급액', c.final], ['본인 부가세', own], ['학원 몫 절반', half]]) : '지급액',
+                    amount: Math.abs(amount),
+                    dir: amount < 0 ? 'in' : 'out',
+                });
+            }
+            const out = a.key === 'wanto' ? net : -net;
+            if (out > 0) {
+                const s = a.key === 'wanto' ? 1 : -1;
+                rows.push({
+                    key: `${a.key}:move`,
+                    name: `${OWNER[OTHER[a.key]]} 통장`,
+                    note: parts([['정산', s * base], ['창희쌤 부가세', s * chVat], ['태완쌤 부가세', -s * twVat], ['빌려주는 돈', s * loan]]),
+                    amount: out,
+                    dir: 'out',
+                });
+            }
+            if (a.card.f11 > 0)
+                rows.push({ key: `${a.key}:moim`, name: '모임통장', note: '카드 잉여금', amount: a.card.f11, dir: 'out' });
+            return {
+                acct: a.key,
+                title: `${a.name} 통장에서 보낼 돈`,
+                rows,
+                total: rows.reduce((t, x) => t + (x.dir === 'out' ? x.amount : 0), 0),
+                inflow: out < 0 ? -out : 0,
+            };
+        });
+        const back = loan
+            ? { key: 'loan:back', name: '이창희 통장 → 김태완 통장', note: `빌려준 돈 돌려받기${p.loan_note ? ` (${p.loan_note})` : ''}`, amount: loan, dir: 'out' }
+            : null;
+        return { groups, back };
+    }
+    const pe = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] || c);
+    /** PDF 첫 쪽 — 보낼 때 네모에 표시하는 목록 */
+    function planHtml(r, p) {
+        const L = sendPlan(r, p);
+        if (!L)
+            return '';
+        const how = howLabels(r).find((x) => x.key === p.how);
+        const line = (x) => `<tr><td style="width:26px">${p.sent[x.key] ? '☑' : '☐'}</td><td style="white-space:nowrap"><b>${pe(x.name)}</b></td><td>${pe(x.note)}</td><td><b>${w(x.amount)}</b></td></tr>`;
+        const tb = (title, sub, rows, total) => `<div class="blk"><h2>${title}</h2>${sub}<table><tr><th style="width:38px;white-space:nowrap">보냄</th><th>받는 곳</th><th>내용</th><th>금액</th></tr>${rows}${total}</table></div>`;
+        return `<div style="page-break-after:always">`
+            + `<div class="sub" style="margin-bottom:8px">${monthTitle(r.month)} 학원 몫 ${w(r.academySum)}원 · ${pe(how?.label)}</div>`
+            + L.groups.map((g) => tb(pe(g.title), g.inflow ? `<div class="sub">김태완·이창희 통장 사이 ${w(g.inflow)}원을 받은 뒤에 보냅니다.</div>` : '', g.rows.map(line).join(''), `<tr class="sum"><td></td><td>합계</td><td></td><td>${w(g.total)}</td></tr>`)).join('')
+            + (L.back ? tb('나중에 돌려받을 돈', '', line(L.back), '') : '')
+            + `</div>`;
+    }
+    return { PLAN_FROM:PLAN_FROM, sendPlan:sendPlan, howLabels:howLabels, planHtml:planHtml, SETTLE_FROM:SETTLE_FROM, SIMPLE_FROM:SIMPLE_FROM, SIDE_FROM:SIDE_FROM, isSimple:isSimple, bankExpect:bankExpect, computeSettle:computeSettle, acctHtml:acctHtml, splitHtml:splitHtml, settleBodyHtml:settleBodyHtml, monthTitle:monthTitle, SETTLE_CSS:SETTLE_CSS, w:w, md:md };
   })();
   var _st = { month:'', tab:'wanto', data:null, open:false, editId:null, busy:false };
   var ST_COLS='id,biz,kind,student_id,student_name,teacher_id,teacher_name,method,amount,vat,pay_rate,withhold_rate,card_fee_rate,paid_at,month,memo,sessions';
@@ -16169,6 +16266,46 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       side:side
     }, { payShare:payShare, cardFeeRate:cardFeeRate });
   }
+  // 「보낼 돈」 (2027-01-02 원장님) — 고른 방식·빌려주는 돈·보냄 표시. 표 settle_plans, 쓰기는 함수로만. 앱 lib/settle.ts 와 같다
+  async function stFetchPlan(month){
+    if(month < settleCore.PLAN_FROM) return null;
+    var r=await sb.from('settle_plans').select('how,loan,loan_note,sent').eq('month',month).maybeSingle();
+    if(r.error) return null;
+    var d=r.data||{}; return { how:d.how||null, loan:d.loan||0, loan_note:d.loan_note||null, sent:d.sent||{} };
+  }
+  function stSendRow(x){
+    var s=_st.plan.sent[x.key];
+    return '<label class="mst-send"><input type="checkbox" data-mst-sent="'+stEsc(x.key)+'" data-amt="'+x.amount+'"'+(s?' checked':'')+'>'
+      + '<span class="mst-send-t"><b>'+stEsc(x.name)+'</b><small>'+stEsc(x.note)+'</small>'
+      + (s?'<small class="mst-grn">'+(x.dir==='in'?'받음 ':'보냄 ')+stEsc(settleCore.md(kymd(new Date(s.at))))+(s.by?' · '+stEsc(s.by):'')+'</small>':'')
+      + (s&&s.amount!==x.amount?'<small class="mst-red">표시할 때는 '+settleCore.w(s.amount)+'원이었어요. 금액이 바뀌었으니 확인해 주세요.</small>':'')
+      + '</span><span class="mst-send-v">'+settleCore.w(x.amount)+'</span></label>';
+  }
+  function stSendHtml(){
+    var d=_st.data, p=_st.plan;
+    if(!p) return '<div class="wa-empty">보낼 돈을 불러오지 못했어요. 새로고침해 주세요.</div>';
+    var h='<div class="mst-box"><h4>이번 달 학원 몫 <span class="'+(d.academySum<0?'mst-red':'')+'">'+settleCore.w(d.academySum)+'원</span></h4><div class="mst-hows">'
+      + settleCore.howLabels(d).map(function(o){ return '<label class="mst-how'+(p.how===o.key?' on':'')+'"><input type="radio" name="mstHow" data-mst-how="'+o.key+'"'+(p.how===o.key?' checked':'')+'><span class="mst-send-t"><b>'+stEsc(o.label)+'</b><small>'+stEsc(o.desc)+'</small></span></label>'; }).join('')+'</div>'
+      + (p.how?'':'<div class="mst-hint">하나를 고르면 보낼 돈 목록이 나와요.</div>')+'</div>';
+    var L=settleCore.sendPlan(d,p); if(!L) return h;
+    h+='<div class="mst-sends">'+L.groups.map(function(g){
+      return '<div class="mst-box"><h4>'+stEsc(g.title)+'</h4>'+(g.inflow?'<div class="mst-hint">다른 통장에서 '+settleCore.w(g.inflow)+'원을 받은 뒤에 보내요.</div>':'')
+        + g.rows.map(stSendRow).join('')+'<div class="mst-sum"><span>보낼 돈 합계</span><b>'+settleCore.w(g.total)+'원</b></div></div>'; }).join('')+'</div>';
+    h+='<div class="mst-box"><h4>먼저 빌려주는 돈</h4><div class="mst-hint">카드값이 늦게 들어와 이창희 통장이 모자랄 때, 김태완 통장에서 먼저 보내고 나중에 돌려받아요.</div>'
+      + (L.back?stSendRow(L.back):'')
+      + '<div class="mst-loan"><label>금액<input id="mstLoan" inputmode="numeric" placeholder="0" value="'+(p.loan||'')+'"></label><label>어떤 돈인지 (선택)<input id="mstLoanNote" value="'+stEsc(p.loan_note||'')+'"></label><button type="button" class="btn btn-ghost" data-mst-loan="1">저장</button></div></div>';
+    return h;
+  }
+  async function stPlanRun(fn,args){
+    if(_st.busy) return; _st.busy=true;
+    var month=_st.month, r=await sb.rpc(fn,args);
+    var p=r.error?null:await stFetchPlan(month);
+    _st.busy=false;
+    if(r.error) alert('저장하지 못했어요: '+r.error.message);
+    if(_st.month!==month) return;
+    if(p){ _st.plan=p; if(_st.data) _st.data.how=p.how; }
+    stDraw();
+  }
   function stCssOnce(){
     if($('mstCss')) return;
     var st=document.createElement('style'); st.id='mstCss';
@@ -16192,6 +16329,14 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       + '.mst-adj-form label{font-size:12px;font-weight:700;color:#6E6E78;display:flex;flex-direction:column;gap:3px}'
       + '.mst-adj-form .mst-full{grid-column:1/-1}'
       + '.mst-grn{color:#1E8A4C}.mst-red{color:#C8443A}'
+      + '.mst-box{border:1px solid #e3dfda;border-radius:14px;padding:14px 16px;margin-bottom:12px;background:#fff}.mst-box h4{margin:0 0 8px;font-size:15.5px;color:#1A1A1F}'
+      + '.mst-sends{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.mst-hows{display:grid;grid-template-columns:1fr 1fr;gap:8px}'
+      + '.mst-how,.mst-send{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.mst-how{border:1.5px solid #ddd;border-radius:11px;padding:11px 12px}.mst-how.on{border-color:var(--accent,#1F62E0)}'
+      + '.mst-how input,.mst-send input{width:19px;height:19px;flex:none;margin:1px 0 0;accent-color:var(--accent,#1F62E0)}'
+      + '.mst-send{padding:10px 0;border-bottom:1px solid #eee}.mst-send-t{flex:1;min-width:0;font-size:14.5px}.mst-send-t small{display:block;font-size:12.5px;color:#6E6E78;margin-top:1px}.mst-send-t small.mst-grn{color:#1E8A4C}.mst-send-t small.mst-red{color:#C8443A}'
+      + '.mst-send-v{font-weight:800;font-size:15px;white-space:nowrap}.mst-sum{display:flex;justify-content:space-between;padding-top:10px;font-weight:700;font-size:14.5px}.mst-hint{font-size:12.5px;color:#6E6E78;margin:2px 0 6px}'
+      + '.mst-loan{display:flex;gap:8px;align-items:flex-end;margin-top:10px;flex-wrap:wrap}.mst-loan label{font-size:12px;font-weight:700;color:#6E6E78;display:flex;flex-direction:column;gap:3px;flex:1;min-width:130px}.mst-loan input{padding:9px 10px;border:1.5px solid #ccc;border-radius:9px;font-size:14px;width:100%;box-sizing:border-box}'
+      + '@media(max-width:760px){.mst-sends,.mst-hows{grid-template-columns:1fr}.mst-tabs button{font-size:12.5px;padding:9px 2px}}'
       + '@media(max-width:640px){.mst-view .stp .hd{flex-direction:column}.mst-view .stp .sumt{width:100%}.mst-view .stp .pcs,.mst-view .stp .pcs.two{grid-template-columns:1fr}.mst-adj-form{grid-template-columns:1fr}}';
     document.head.appendChild(st);
   }
@@ -16206,7 +16351,10 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     if(prev) prev.disabled = stAddMonth(_st.month,-1) < settleCore.SETTLE_FROM;
     if(next) next.disabled = stAddMonth(_st.month,1) > now;
     box.innerHTML='<div class="wa-empty">정산을 계산하는 중…</div>';
-    try{ _st.data=await stFetch(_st.month); }
+    var tb=$('mstPane') && $('mstPane').querySelector('[data-mst-tab="send"]'); if(tb) tb.hidden = _st.month < settleCore.PLAN_FROM;
+    if(_st.tab==='send' && _st.month < settleCore.PLAN_FROM) _st.tab='split';
+    var want=_st.month;
+    try{ var got=await Promise.all([stFetch(want), stFetchPlan(want)]); if(_st.month!==want) return; _st.data=got[0]; _st.plan=got[1]; _st.data.how=got[1]?got[1].how:null; }
     catch(e){ _st.data=null; box.innerHTML='<div class="wa-empty">지금은 볼 수 없습니다. ('+stEsc(e.message||e)+')</div>'; return; }
     stDraw();
   }
@@ -16248,8 +16396,8 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
   }
   document.addEventListener('input', function(ev){
     var el=ev.target; if(!el.classList || !el.classList.contains('st-bank')) return;
-    var r=el.parentNode.querySelector('.st-bank-r'), v=el.value.replace(/[,s원]/g,''), b=+el.getAttribute('data-b'), a=+el.getAttribute('data-a');
-    if(!/^-?d+$/.test(v)){ r.textContent=''; return; }
+    var r=el.parentNode.querySelector('.st-bank-r'), v=el.value.replace(/[,\s원]/g,''), b=+el.getAttribute('data-b'), a=+el.getAttribute('data-a');
+    if(!/^-?\d+$/.test(v)){ r.textContent=''; return; }
     var g=+v;
     if(g===b){ r.style.color='#1E8A4C'; r.textContent='✓ 맞아요 (아직 안 옮긴 상태)'; }
     else if(g===a){ r.style.color='#1E8A4C'; r.textContent='✓ 맞아요 (부가세·원천세·잉여금 옮긴 뒤)'; }
@@ -16259,6 +16407,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     var box=$('mstBox'), d=_st.data; if(!box || !d) return;
     if($('mstPane')) $('mstPane').querySelectorAll('[data-mst-tab]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-mst-tab')===_st.tab); });
     var asOf=stAsOf(_st.month);
+    if(_st.tab==='send'){ box.innerHTML=stSendHtml(); return; }
     if(_st.tab==='split'){
       box.innerHTML='<div class="mst-view"><div class="stp">'+settleCore.splitHtml(d)+'</div></div>'
         + (d.simple ? stBankBox(d) : '')
@@ -16295,6 +16444,7 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
     var d=_st.data; if(!d){ alert('정산을 다 불러온 뒤에 눌러 주세요.'); return; }
     var old=$('stPrint'); if(old) old.remove();
     var div=document.createElement('div'); div.id='stPrint';
+    d.planHtml = _st.plan && _st.plan.how ? settleCore.planHtml(d,_st.plan) : '';
     div.innerHTML=settleCore.settleBodyHtml(d, stAsOf(d.month));
     document.body.appendChild(div);
     var css=document.createElement('style'); css.id='stPrintCss';
@@ -16332,6 +16482,18 @@ body:has(#vwBar):has(#tkFab) .floaty{bottom:170px}
       if(r.error){ alert('지우지 못했어요: '+r.error.message); return; }
       stLoad(); return;
     }
+  });
+  if($('mstPane')) $('mstPane').addEventListener('change', function(e){
+    var t=e.target; if(!t || !t.getAttribute || !_st.plan) return;
+    if(_st.busy){ stDraw(); return; }
+    var how=t.getAttribute('data-mst-how'), key=t.getAttribute('data-mst-sent');
+    if(how) stPlanRun('settle_plan_set',{p_month:_st.month,p_how:how,p_loan:_st.plan.loan,p_loan_note:_st.plan.loan_note});
+    else if(key) stPlanRun('settle_plan_mark',{p_month:_st.month,p_key:key,p_amount:+t.getAttribute('data-amt'),p_on:t.checked});
+  });
+  if($('mstPane')) $('mstPane').addEventListener('click', function(e){
+    if(!e.target || !e.target.closest || !e.target.closest('[data-mst-loan]')) return;
+    var v=stParse($('mstLoan').value); if(isNaN(v) || v<0){ alert('금액은 숫자만 적어 주세요.'); return; }
+    stPlanRun('settle_plan_set',{p_month:_st.month,p_how:_st.plan.how,p_loan:v,p_loan_note:$('mstLoanNote').value.trim()||null});
   });
   // 김태완 통장에 적으면 이창희 통장은 반대 부호로 채워 둔다(손대기 전까지) — 한쪽에서 빠진 돈은 보통 다른 쪽으로 간다
   if($('mstPane')) $('mstPane').addEventListener('input', function(e){
